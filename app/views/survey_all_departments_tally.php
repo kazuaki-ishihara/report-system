@@ -33,6 +33,7 @@ $overallTextAnswerList = $overallTextAnswerList ?? [];
         <td class="survey-bar-cell"><?= survey_bar_svg($optionTally['percent']) ?></td></tr>
     <?php endforeach; ?>
       <?php if ($tally['unanswered_count'] !== null): ?><tr class="muted"><td>未回答</td><td class="num"><?= (int) $tally['unanswered_count'] ?></td><td></td><td></td></tr><?php endif; ?>
+      <?php if (($tally['not_applicable_count'] ?? null) !== null): ?><tr class="muted"><td>対象外（条件に合わず出なかった）</td><td class="num"><?= (int) $tally['not_applicable_count'] ?></td><td></td><td></td></tr><?php endif; ?>
     </tbody>
   </table>
   <div class="table-input">
@@ -55,7 +56,7 @@ $overallTextAnswerList = $overallTextAnswerList ?? [];
 <?php endforeach; ?>
 <?php foreach ($overallTextAnswerList as $textAnswer): ?>
 <div class="survey-tally survey-text-answers">
-  <<?= $headingTag ?>><?= h($textAnswer['question']['label']) ?><span class="note">（自由記入。<?= count($textAnswer['text_list']) ?> 件・未回答 <?= (int) $textAnswer['unanswered_count'] ?> 人）</span></<?= $headingTag ?>>
+  <<?= $headingTag ?>><?= h($textAnswer['question']['label']) ?><span class="note">（自由記入。<?= count($textAnswer['text_list']) ?> 件・未回答 <?= (int) $textAnswer['unanswered_count'] ?> 人<?= $textAnswer['not_applicable_count'] !== null ? '・対象外 ' . (int) $textAnswer['not_applicable_count'] . ' 人' : '' ?>）</span></<?= $headingTag ?>>
   <p class="note"><?= h_phrases('全課の答えを、名前を付けずに文の順に並べています（課ごとには出しません）。') ?></p>
   <?php if (!$textAnswer['text_list']): ?><p class="note">答えはありません。</p><?php endif; ?>
   <ul class="list survey-text-list">

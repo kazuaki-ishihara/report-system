@@ -169,6 +169,7 @@ if (is_post()) {
                 error_page(400);
             }
             $def = form_row_to_def($f, form_field_options($fid, true));
+            unset($def['settings']['show_when']);   // 月次報告の表示の条件は、調査では使わない（指す項目が調査に無い）
             db_exec(
                 'INSERT INTO adhoc_request_fields (request_id, source_field_id, label, field_type, confidentiality, is_required, help_text, settings_json, options_json, sort_order)
                  VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, (SELECT COALESCE(MAX(sort_order), 0) + 10 FROM adhoc_request_fields WHERE request_id = ?))',
@@ -207,11 +208,38 @@ if (is_post()) {
                     $errors[] = msg('選択肢を 1 行に 1 つずつ入れてください');
                 }
             }
+            // 表示の条件（任意。G-11 §11）: 前にある 1 つだけ選ぶ質問（プルダウン・ラジオ・チェック 1 つ）の、選んだ値のどれかのときだけ出す
+            $settings = [];
+            $showWhenQuestionIdText = post_str('show_when_field');
+            if ($showWhenQuestionIdText !== '') {
+                $showWhenSource = null;
+                foreach (survey_fields($rid) as $existingQuestion) {
+                    if ('q' . $existingQuestion['id'] === $showWhenQuestionIdText && in_array($existingQuestion['type'], SURVEY_CONDITION_SOURCE_TYPES, true)) {
+                        $showWhenSource = $existingQuestion;
+                    }
+                }
+                if ($showWhenSource === null) {
+                    error_page(400);
+                }
+                $allowedValueList = $showWhenSource['type'] === 'checkbox' ? ['1'] : array_column($showWhenSource['options'], 'code');
+                $postedValueList = $_POST['show_when_value'] ?? [];
+                $showWhenValueList = [];
+                foreach (is_array($postedValueList) ? $postedValueList : [] as $postedValue) {
+                    if (!is_string($postedValue) || !in_array($postedValue, $allowedValueList, true)) {
+                        error_page(400);
+                    }
+                    $showWhenValueList[] = $postedValue;
+                }
+                if (!$showWhenValueList) {
+                    $errors[] = msg('表示の条件の、出すときの答えを 1 つ以上選んでください');
+                }
+                $settings['show_when'] = ['field' => $showWhenQuestionIdText, 'values' => array_values(array_unique($showWhenValueList))];
+            }
             if (!$errors) {
                 db_exec(
                     'INSERT INTO adhoc_request_fields (request_id, label, field_type, confidentiality, is_required, help_text, settings_json, options_json, sort_order)
                      VALUES (?, ?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(sort_order), 0) + 10 FROM adhoc_request_fields WHERE request_id = ?))',
-                    [$rid, $label, $type, $conf, ($_POST['q_required'] ?? '') === '1' ? 1 : 0, $help, '{}', json_encode($options, JSON_UNESCAPED_UNICODE), $rid]
+                    [$rid, $label, $type, $conf, ($_POST['q_required'] ?? '') === '1' ? 1 : 0, $help, $settings ? json_encode($settings, JSON_UNESCAPED_UNICODE) : '{}', json_encode($options, JSON_UNESCAPED_UNICODE), $rid]
                 );
                 rk_done($back($rid));
             }

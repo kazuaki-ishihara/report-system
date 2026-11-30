@@ -116,7 +116,7 @@ if ($type === 'report') {
     $visibleQuestions = array_values(array_filter($questions, function ($q) use ($withRestricted) {
         return $q['conf'] !== 'restricted' || $withRestricted;
     }));
-    $surveyTallyList = survey_tally($visibleQuestions, $responses, $answers);
+    $surveyTallyList = survey_tally($visibleQuestions, $responses, $answers, $questions);
     // xlsx・CSV は 1 行 1 選択肢の表のまま（並べ替え・絞り込みに使えるように）。印刷は質問ごとの表とグラフ（views/export_print.php）
     $header = ['質問', '選択肢', '件数', '割合'];
     $rows = [];
@@ -124,6 +124,9 @@ if ($type === 'report') {
         $questionLabel = $tally['question']['label'] . ($tally['is_multiple'] ? '（複数回答）' : '');
         foreach ($tally['option_tally_list'] as $optionTally) {
             $rows[] = [$questionLabel, $optionTally['label'], (string) $optionTally['count'], $optionTally['percent'] === null ? '' : $optionTally['percent'] . '%'];
+        }
+        if ($tally['not_applicable_count'] !== null) {
+            $rows[] = [$questionLabel, '対象外（条件に合わず出なかった）', (string) $tally['not_applicable_count'], ''];
         }
     }
     $summaryRows = [];

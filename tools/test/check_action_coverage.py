@@ -31,6 +31,7 @@ UI_COVERAGE = {
     "客先名らしい言葉の注意": ("ui_check.py", "客先名らしい言葉で注意が出る"),
     "保存していない入力": ("ui_check.py", "LEAVE_PROBE"),
     "表示の条件": ("ui_check.py", "「進捗の補足」は最初は隠れている"),
+    "臨時の調査の編集: 表示の条件": ("ui_misc.py", "編集の画面: 条件の質問を選ぶと、その質問の答えだけを出す"),
     "案件ブロックの内容": ("ui_check.py", "duplicate-block"),
     "項目の編集": ("ui_check.py", "add-option-row"),
     "ページの中のタブ": ("ui_check.py", "section-tabs"),

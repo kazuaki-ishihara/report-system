@@ -322,6 +322,102 @@ def main():
           and hr_client.get("/surveys/result.php?id=%d" % hr_survey_id)[0] == 403, (status_code, flag_row))
     check("印を外すと、ホームの札と権限からも消える", role_card(hr_client) == (["一般"], "", ["自分の月次報告を作って提出する"]), role_card(hr_client))
 
+    # ---- 表示の条件（G-11 §11）: ラジオで選んだ答えによって、複数回答・自由記入の質問を出す ----
+    section("G-11", "臨時の調査の表示の条件（前の質問の答えで出す・出さない）")
+    _, _, edit_html = admin_client.get("/surveys/survey_edit.php")
+    status_code, location, _ = admin_client.post("/surveys/survey_edit.php", {
+        "csrf_token": csrf(edit_html), "request_key": rkey(edit_html), "action": "save_meta", "department_id": "all",
+        "title": "条件つきの調査", "requester": "", "purpose": "", "due_at": due_date_text, "result_visibility": "summary", "target_type": "all"})
+    condition_match = re.search(r"id=(\d+)", location or "")
+    condition_survey_id = int(condition_match.group(1)) if condition_match else 0
+
+    def condition_edit(form_values):
+        _, _, page_html = admin_client.get("/surveys/survey_edit.php?id=%d" % condition_survey_id)
+        return admin_client.post("/surveys/survey_edit.php?id=%d" % condition_survey_id, dict(form_values, csrf_token=csrf(page_html), request_key=rkey(page_html)))
+
+    def question_id_of(label):
+        row = database.execute("SELECT id FROM adhoc_request_fields WHERE request_id = ? AND label = ?", (condition_survey_id, label)).fetchone()
+        return row[0] if row else None
+
+    condition_edit({"action": "add_custom", "q_label": "使いやすさ", "q_type": "radio", "q_options": "使いやすい\n使いにくい", "q_conf": "internal", "q_required": "1"})
+    ease_id = question_id_of("使いやすさ")
+    status_code, _, _ = condition_edit({"action": "add_custom", "q_label": "どこが使いにくいか", "q_type": "multi_check", "q_options": "入力\n画面",
+                                        "q_conf": "internal", "q_required": "1", "show_when_field": "q%d" % ease_id, "show_when_value[]": ["o2"]})
+    where_id = question_id_of("どこが使いにくいか")
+    where_settings = database.execute("SELECT settings_json FROM adhoc_request_fields WHERE id = ?", (where_id,)).fetchone() if where_id else None
+    check("ラジオの答え（使いにくい）のときだけ出す、複数回答の質問を足せる",
+          status_code == 303 and where_settings is not None and json.loads(where_settings[0]) == {"show_when": {"field": "q%d" % ease_id, "values": ["o2"]}}, (status_code, where_settings))
+    condition_edit({"action": "add_custom", "q_label": "ほかに使いにくいところ", "q_type": "multi_text", "q_options": "", "q_conf": "internal",
+                    "show_when_field": "q%d" % ease_id, "show_when_value[]": ["o2"]})
+    other_id = question_id_of("ほかに使いにくいところ")
+    check("同じ答えのときだけ出す、自由記入の質問も足せる", other_id is not None)
+    question_count_before = database.execute("SELECT COUNT(*) FROM adhoc_request_fields WHERE request_id = ?", (condition_survey_id,)).fetchone()[0]
+    check("複数回答の質問は、条件のもとにできない（400）",
+          condition_edit({"action": "add_custom", "q_label": "x", "q_type": "radio", "q_options": "a", "q_conf": "internal",
+                          "show_when_field": "q%d" % where_id, "show_when_value[]": ["o1"]})[0] == 400)
+    check("無い答えを条件にできない（400）",
+          condition_edit({"action": "add_custom", "q_label": "x", "q_type": "radio", "q_options": "a", "q_conf": "internal",
+                          "show_when_field": "q%d" % ease_id, "show_when_value[]": ["o9"]})[0] == 400)
+    status_code, _, no_value_html = condition_edit({"action": "add_custom", "q_label": "x", "q_type": "radio", "q_options": "a", "q_conf": "internal", "show_when_field": "q%d" % ease_id})
+    check("条件の答えを選ばないと足さず、知らせる",
+          status_code == 200 and "出すときの答えを 1 つ以上選んでください" in no_value_html
+          and database.execute("SELECT COUNT(*) FROM adhoc_request_fields WHERE request_id = ?", (condition_survey_id,)).fetchone()[0] == question_count_before, status_code)
+    _, _, edit_html = admin_client.get("/surveys/survey_edit.php?id=%d" % condition_survey_id)
+    check("質問の一覧に、表示の条件が出る", without_phrase_markup(edit_html).count("表示の条件: 1. で『使いにくい』のときだけ") == 2)
+    check("編集の画面に、条件のもとに選べる質問と答えが出る（複数回答の質問は出ない）",
+          'id="survey_show_when_field"' in edit_html and 'data-question-code="q%d"' % ease_id in edit_html and 'data-question-code="q%d"' % where_id not in edit_html)
+    condition_edit({"action": "publish"})
+
+    def condition_answer(login_id, form_values):
+        answer_client = login(arguments.base, login_id, user_info_by_login_id[login_id])
+        _, _, answer_html = answer_client.get("/surveys/answer.php?id=%d" % condition_survey_id)
+        status_code, _, page_html = answer_client.post("/surveys/answer.php?id=%d" % condition_survey_id,
+                                                       dict(form_values, csrf_token=csrf(answer_html), request_key=rkey(answer_html), id=str(condition_survey_id)))
+        return status_code, answer_html, page_html
+
+    def stored_question_ids(login_id):
+        return sorted(row[0] for row in database.execute(
+            "SELECT v.request_field_id FROM adhoc_response_values v JOIN adhoc_responses r ON r.id = v.response_id WHERE r.request_id = ? AND r.user_id = ?",
+            (condition_survey_id, user_info_by_login_id[login_id]["id"])))
+
+    status_code, answer_html, _ = condition_answer("ippan_a1", {"q[%d]" % ease_id: "o2", "q[%d][]" % where_id: ["o1"], "q[%d]" % other_id: "入力が重い"})
+    check("答える画面で、条件つきの質問に条件の印が付き、切り替える範囲の印がある",
+          'data-show-field="q%d" data-show-values="o2"' % ease_id in answer_html and "show-when-scope" in answer_html)
+    check("条件に合う答え（使いにくい）では、条件つきの質問の答えを残す", status_code == 303 and stored_question_ids("ippan_a1") == sorted([ease_id, where_id, other_id]), status_code)
+    status_code, _, _ = condition_answer("ippan_a2", {"q[%d]" % ease_id: "o1", "q[%d][]" % where_id: ["o2"], "q[%d]" % other_id: "捨てられる答え"})
+    check("条件に合わない答え（使いやすい）では、条件つきの質問は必須でも答えなくてよく、送られた値は捨てる",
+          status_code == 303 and stored_question_ids("ippan_a2") == [ease_id], (status_code, stored_question_ids("ippan_a2")))
+    status_code, _, error_html = condition_answer("dairi_a", {"q[%d]" % ease_id: "o2"})
+    check("条件に合うときは、条件つきの必須の質問を空にできない", status_code == 200 and "入力が必要な質問があります" in error_html and stored_question_ids("dairi_a") == [], status_code)
+    condition_answer("dairi_a", {"q[%d]" % ease_id: "o2", "q[%d][]" % where_id: ["o2"]})
+
+    _, _, condition_result_html = admin_client.get("/surveys/result.php?id=%d" % condition_survey_id)
+    where_table = re.search(r"どこが使いにくいか<span class=\"note\">（複数回答）</span></h3>(.*?)</table>", condition_result_html, re.S)
+    check("結果: 条件で出なかった人は「対象外」に数え、割合は出た人（2 人）に対する %",
+          where_table is not None and "対象外（条件に合わず出なかった）</td><td class=\"num\">1<" in where_table.group(1)
+          and re.search(r"<td>入力</td><td class=\"num\">1</td>\s*<td class=\"num\">50%", where_table.group(1)) is not None,
+          where_table.group(1)[:400] if where_table else None)
+    check("結果: 自由記入も、出なかった人は未回答でなく対象外に数える", "（自由記入。1 件・未回答 1 人・対象外 1 人）" in condition_result_html)
+    ease_table = re.search(r"使いやすさ</h3>(.*?)</table>", condition_result_html, re.S)
+    check("条件の無い質問には「対象外」の行を出さない", ease_table is not None and "対象外" not in ease_table.group(1))
+    admin_client.post("/surveys/result.php?id=%d" % condition_survey_id, {"csrf_token": csrf(condition_result_html), "request_key": rkey(condition_result_html), "format": "csv"})
+    condition_csv_rows = [row for row in csv.reader(io.StringIO(admin_client.last_raw.decode("utf-8-sig", "replace")))]
+    check("CSV にも対象外の行が入り、割合は出た人に対する %",
+          ["全課", "どこが使いにくいか（複数回答）", "入力", "1", "50%"] in condition_csv_rows
+          and ["全課", "どこが使いにくいか（複数回答）", "対象外（条件に合わず出なかった）", "1", ""] in condition_csv_rows
+          and ["全課", "ほかに使いにくいところ（自由記入）", "対象外（条件に合わず出なかった）", "1", ""] in condition_csv_rows,
+          [row for row in condition_csv_rows if len(row) > 2 and "対象外" in row[2]])
+
+    _, _, edit_html = admin_client.get("/surveys/survey_edit.php?id=%d" % condition_survey_id)
+    status_code, copy_location, _ = admin_client.post("/surveys/survey_edit.php?id=%d" % condition_survey_id, {"csrf_token": csrf(edit_html), "request_key": rkey(edit_html), "action": "copy"})
+    copy_match = re.search(r"id=(\d+)", copy_location or "")
+    copied_rows = database.execute("SELECT id, label, settings_json FROM adhoc_request_fields WHERE request_id = ? ORDER BY sort_order, id", (int(copy_match.group(1)),)).fetchall() if copy_match else []
+    copied_id_by_label = {row[1]: row[0] for row in copied_rows}
+    copied_settings = {row[1]: json.loads(row[2]) for row in copied_rows}
+    check("複製すると、表示の条件は複製した先の質問を指す",
+          len(copied_rows) == 3 and copied_settings.get("どこが使いにくいか") == {"show_when": {"field": "q%d" % copied_id_by_label.get("使いやすさ", 0), "values": ["o2"]}}
+          and copied_id_by_label.get("使いやすさ") != ease_id, copied_rows)
+
     return summary()
 
 
