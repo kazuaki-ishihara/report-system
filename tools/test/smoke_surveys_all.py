@@ -2,7 +2,8 @@
 """全課共通の臨時の調査の確認（K-066。ローカル検証環境専用。dev_seed.php の直後に実行する）。
 
 - システム管理者・補佐が、課をまたいで同じ質問の調査（全課共通）を作り、公開できる
-- 対象は有効な課に所属する全員。答え方は選択式とチェックだけ。「限定」・月次の項目は使えない
+- 対象は有効な課に所属する全員。答え方は選択式・チェックと自由記入。「限定」・月次の項目は使えない
+- 自由記入の答えは、全課の分だけを名前なしで文の順に並べて出す（課ごとには出さない）
 - 課長は全課共通の調査を管理できない（一覧に出ない・開けない）
 - 結果は全課の集計と課ごとのまとめだけ（個人の回答・未回答者の名前は出さない。回答が少ない課は内訳を出さない）
 - 出力（印刷・CSV・xlsx）
@@ -21,7 +22,7 @@ import sqlite3
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from lib_http import check, csrf, login, rkey, section, summary  # noqa: E402
+from lib_http import without_phrase_markup, check, csrf, login, rkey, section, summary  # noqa: E402
 
 
 def main():
@@ -58,8 +59,6 @@ def main():
         form_values = dict(form_values, csrf_token=csrf(page_html), request_key=rkey(page_html))
         return admin_client.post("/surveys/survey_edit.php?id=%d" % survey_id, form_values)
 
-    status_code, _, _ = post_edit({"action": "add_custom", "q_label": "自由に書いて", "q_type": "multi_text", "q_options": "", "q_conf": "internal"})
-    check("全課共通の調査には文の質問を足せない（400）", status_code == 400, status_code)
     status_code, _, _ = post_edit({"action": "add_custom", "q_label": "限定の質問", "q_type": "radio", "q_options": "a\nb", "q_conf": "restricted"})
     check("全課共通の調査には「限定」の質問を足せない（400）", status_code == 400, status_code)
     phase_field_id = database.execute("SELECT id FROM report_fields WHERE code = 'phase'").fetchone()[0]
@@ -68,6 +67,9 @@ def main():
     post_edit({"action": "add_custom", "q_label": "AI を業務で使っていますか", "q_type": "radio", "q_options": "毎日\nときどき\n使わない", "q_conf": "internal", "q_required": "1"})
     post_edit({"action": "add_custom", "q_label": "何を使っていますか", "q_type": "multi_check", "q_options": "GPT\nGemini\nClaude", "q_conf": "internal"})
     post_edit({"action": "add_custom", "q_label": "研修を受けたい", "q_type": "checkbox", "q_options": "", "q_conf": "internal"})
+    status_code, _, _ = post_edit({"action": "add_custom", "q_label": "改善してほしいこと", "q_type": "multi_text", "q_options": "", "q_conf": "internal"})
+    check("全課共通の調査に自由記入（複数行）の質問を足せる", status_code == 303
+          and database.execute("SELECT field_type FROM adhoc_request_fields WHERE request_id = ? AND label = '改善してほしいこと'", (survey_id,)).fetchone() == ("multi_text",), status_code)
     _, _, edit_html = admin_client.get("/surveys/survey_edit.php?id=%d" % survey_id)
     check("選択式の質問は足せる（2 問）", edit_html.count("<li>") >= 2 and "全課共通" in edit_html)
     check("全課共通の調査の画面には、月次の項目を使う欄と「限定」を出さない", "月次報告の項目を使う" not in edit_html and 'value="restricted"' not in edit_html)
@@ -87,12 +89,16 @@ def main():
 
     section("G-07", "全課共通の調査に答える")
     question_id_list = [row[0] for row in database.execute("SELECT id FROM adhoc_request_fields WHERE request_id = ? ORDER BY sort_order, id", (survey_id,))]
-    answer_plan = [("ippan_a1", "o1", ["o1", "o3"]), ("ippan_a2", "o1", ["o3"]), ("dairi_a", "o2", ["o2", "o3"]), ("ippan_b1", "o3", [])]
-    for login_id, radio_code, check_code_list in answer_plan:
+    answer_plan = [("ippan_a1", "o1", ["o1", "o3"], "入力が速くなった"), ("ippan_a2", "o1", ["o3"], "コメントの通知がほしい\n2 行目"),
+                   ("dairi_a", "o2", ["o2", "o3"], ""), ("ippan_b1", "o3", [], "スマホで見づらい")]
+    for login_id, radio_code, check_code_list, free_text in answer_plan:
         answer_client = login(arguments.base, login_id, user_info_by_login_id[login_id])
         _, _, answer_home_html = answer_client.get("/index.php")
         _, _, answer_html = answer_client.get("/surveys/answer.php?id=%d" % survey_id)
-        form_values = {"csrf_token": csrf(answer_html), "request_key": rkey(answer_html), "id": str(survey_id), "q[%d]" % question_id_list[0]: radio_code}
+        if login_id == "ippan_a1":
+            check("答える画面に、自由記入の文は名前なしで結果を見る人に見えると出る", "名前を付けずに、そのまま結果を見る人に見えます" in without_phrase_markup(answer_html))
+        form_values = {"csrf_token": csrf(answer_html), "request_key": rkey(answer_html), "id": str(survey_id), "q[%d]" % question_id_list[0]: radio_code,
+                       "q[%d]" % question_id_list[3]: free_text}
         if check_code_list:
             form_values["q[%d][]" % question_id_list[1]] = check_code_list
         if login_id == "ippan_a1":
@@ -111,6 +117,13 @@ def main():
     check("回答が 3 人の課（A課）は選択肢ごとの内訳を出す（毎日 2）", a_row is not None and ">2<span" in a_row.group(1), a_row.group(1)[:200] if a_row else None)
     b_row = re.search(r"B課<span class=\"note\">（回答 1 人）</span></td>(.*?)</tr>", result_html, re.S)
     check("回答が少ない課（B課・1 人）も内訳を出す（使わない 1・100%）", b_row is not None and ">1<span" in b_row.group(1) and "100%" in b_row.group(1), b_row.group(1)[:200] if b_row else None)
+    text_section = re.search(r'class="survey-tally survey-text-answers">(.*?)</div>', result_html, re.S)
+    text_item_list = re.findall(r"<li>(.*?)</li>", text_section.group(1), re.S) if text_section else []
+    check("自由記入の答えを、名前なしで文の順に並べる（3 件・未回答 1 人。改行はそのまま）",
+          text_section is not None and "自由記入。3 件・未回答 1 人" in text_section.group(1)
+          and [re.sub(r"<br\s*/?>\s*", "\n", item).strip() for item in text_item_list] == sorted(["入力が速くなった", "コメントの通知がほしい\n2 行目", "スマホで見づらい"]),
+          text_item_list)
+    check("自由記入の答えは全課の分だけ（課ごとの表には出さない）", result_html.count("スマホで見づらい") == 1)
     status_code, _, detail_html = admin_client.get("/surveys/result.php?id=%d&detail=1" % survey_id)
     check("detail=1 でも個人の回答を出さない", "A一般1" not in detail_html)
 
@@ -123,12 +136,17 @@ def main():
           ["全課", "AI を業務で使っていますか", "毎日", "2", "50%"] in csv_row_list and ["A課", "何を使っていますか（複数回答）", "Claude", "3", "100%"] in csv_row_list
           and ["B課", "AI を業務で使っていますか", "使わない", "1", "100%"] in csv_row_list and ["A課", "5", "3", "60%"] in csv_row_list
           and "回答率 57%" in csv_text and "A一般1" not in csv_text, csv_row_list[:8])
+    check("CSV に自由記入の答え（全課の分だけ・名前なし）と未回答の数が入る",
+          ["全課", "改善してほしいこと（自由記入）", "スマホで見づらい", "", ""] in csv_row_list
+          and ["全課", "改善してほしいこと（自由記入）", "未回答", "1", ""] in csv_row_list
+          and not any(row[0] == "B課" and "自由記入" in row[1] for row in csv_row_list if len(row) > 1), [row for row in csv_row_list if len(row) > 1 and "自由記入" in row[1]])
     check("チェックの質問は「はい」と「チェックなし」で数える（未回答にしない）",
           ["全課", "研修を受けたい", "はい", "1", "25%"] in csv_row_list and ["全課", "研修を受けたい", "チェックなし", "3", "75%"] in csv_row_list,
           [row for row in csv_row_list if len(row) > 1 and row[1] == "研修を受けたい"])
     _, _, result_html = admin_client.get("/surveys/result.php?id=%d" % survey_id)
     status_code, _, print_html = admin_client.post("/surveys/result.php?id=%d" % survey_id, {"csrf_token": csrf(result_html), "request_key": rkey(result_html), "format": "print"})
-    check("印刷用の画面に全課の集計と課ごとのまとめが出る", status_code == 200 and "課ごとの回答の状況" in print_html and "社外秘" in print_html, status_code)
+    check("印刷用の画面に全課の集計と課ごとのまとめ・自由記入の答えが出る",
+          status_code == 200 and "課ごとの回答の状況" in print_html and "社外秘" in print_html and "スマホで見づらい" in print_html, status_code)
     export_log_count = database.execute("SELECT COUNT(*) FROM access_logs WHERE action = 'export' AND target LIKE ?", ("export:survey;id=%d;%%scope=all_departments" % survey_id,)).fetchone()[0]
     check("出力が記録に残る", export_log_count == 2, export_log_count)
     _, _, result_html = admin_client.get("/surveys/result.php?id=%d" % survey_id)
@@ -233,8 +251,10 @@ def main():
         _, _, page_html = hr_client.get("/surveys/survey_edit.php?id=%d" % hr_survey_id)
         return hr_client.post("/surveys/survey_edit.php?id=%d" % hr_survey_id, dict(form_values, csrf_token=csrf(page_html), request_key=rkey(page_html)))
 
-    check("人財管理者の調査にも、文の質問は足せない（400）",
-          hr_edit({"action": "add_custom", "q_label": "自由に", "q_type": "multi_text", "q_options": "", "q_conf": "internal"})[0] == 400)
+    check("人財管理者の調査にも、自由記入（1 行）の質問を足せる",
+          hr_edit({"action": "add_custom", "q_label": "自由に", "q_type": "single_text", "q_options": "", "q_conf": "internal"})[0] == 303)
+    check("全課共通の調査でも、数値・日付の質問は足せない（400）",
+          hr_edit({"action": "add_custom", "q_label": "数", "q_type": "number", "q_options": "", "q_conf": "internal"})[0] == 400)
     hr_edit({"action": "add_custom", "q_label": "研修の希望", "q_type": "radio", "q_options": "ある\nない", "q_conf": "internal"})
     hr_expected_count = database.execute(
         "SELECT COUNT(*) FROM users u JOIN departments d ON d.id = u.department_id WHERE u.is_active = 1 AND d.is_active = 1").fetchone()[0]

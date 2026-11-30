@@ -3,7 +3,9 @@
 /** @var array $overallTallyList survey_tally() の結果（全課） */
 /** @var array $departmentBreakdownList survey_department_breakdown() の結果 */
 /** @var string $headingTag 質問の見出しのタグ（h2 か h3） */
+/** @var array $overallTextAnswerList survey_text_answers() の結果（自由記入。全課の分だけ） */
 $headingTag = $headingTag ?? 'h3';
+$overallTextAnswerList = $overallTextAnswerList ?? [];
 ?>
 <<?= $headingTag ?>>課ごとの回答の状況</<?= $headingTag ?>>
 <table class="table print-table survey-tally-table">
@@ -49,5 +51,15 @@ $headingTag = $headingTag ?? 'h3';
     </tbody>
   </table>
   </div>
+</div>
+<?php endforeach; ?>
+<?php foreach ($overallTextAnswerList as $textAnswer): ?>
+<div class="survey-tally survey-text-answers">
+  <<?= $headingTag ?>><?= h($textAnswer['question']['label']) ?><span class="note">（自由記入。<?= count($textAnswer['text_list']) ?> 件・未回答 <?= (int) $textAnswer['unanswered_count'] ?> 人）</span></<?= $headingTag ?>>
+  <p class="note"><?= h_phrases('全課の答えを、名前を付けずに文の順に並べています（課ごとには出しません）。') ?></p>
+  <?php if (!$textAnswer['text_list']): ?><p class="note">答えはありません。</p><?php endif; ?>
+  <ul class="list survey-text-list">
+    <?php foreach ($textAnswer['text_list'] as $answerText): ?><li><?= h_lines($answerText) ?></li><?php endforeach; ?>
+  </ul>
 </div>
 <?php endforeach; ?>

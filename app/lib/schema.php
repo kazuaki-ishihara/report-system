@@ -67,6 +67,7 @@ function schema_ensure(PDO $pdo): array
         'specialist_title'     => "TEXT NOT NULL DEFAULT '' CHECK (specialist_title IN ('', '技師', '担当課長', '担当部長'))",   // 専門職（K-074）。表示する役職。ラインを管理しない
         'is_hr_manager'        => 'INTEGER NOT NULL DEFAULT 0 CHECK (is_hr_manager IN (0, 1))',   // 人財管理者: 全課共通の調査を作り、結果（集計）を見られる（K-071）
         'is_admin_deputy_lead' => 'INTEGER NOT NULL DEFAULT 0 CHECK (is_admin_deputy_lead IN (0, 1))',   // 補佐（開発担当）。補佐のうち 1 名。管理者・補佐の予備のコードも初期化できる（G-14 §6.9。K-059）
+        'personal_user_id'     => 'INTEGER REFERENCES users(id)',   // 管理のアカウントの本人のふだんのアカウント（K-080。ログインの知らせと点検の依頼を出す先）
         'ui_custom_colors'     => "TEXT NOT NULL DEFAULT ''",   // 自分の色（G-16 §4.6。JSON: base・accent・background）   // システム管理者補佐（G-14 §6.9。最大 3 名）
     ];
     $existing = [];
@@ -93,7 +94,7 @@ function schema_ensure(PDO $pdo): array
         "CREATE TABLE IF NOT EXISTS security_notices (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             user_id INTEGER NOT NULL REFERENCES users(id),
-            kind TEXT NOT NULL CHECK (kind IN ('codes_view', 'recovery_issue', 'recovery_used', 'reinit', 'mass_reset', 'codes_issue')),
+            kind TEXT NOT NULL CHECK (kind IN ('codes_view', 'recovery_issue', 'recovery_used', 'reinit', 'mass_reset', 'codes_issue', 'admin_report')),
             actor_id INTEGER NOT NULL REFERENCES users(id),
             actor_name TEXT NOT NULL,
             actor_role TEXT NOT NULL,
@@ -616,6 +617,34 @@ function schema_ensure(PDO $pdo): array
             created_at TEXT NOT NULL
         )",
         "CREATE INDEX IF NOT EXISTS ix_goal_sheet_history_sheet ON goal_sheet_history (sheet_id, id)",
+        // 管理のアカウントの点検（K-080）: ふだんのアカウントへの知らせ（ログイン・ひも付けの変更）と、点検の依頼
+        "CREATE UNIQUE INDEX IF NOT EXISTS ux_users_personal_user ON users (personal_user_id) WHERE personal_user_id IS NOT NULL",
+        "CREATE TABLE IF NOT EXISTS admin_account_notices (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            admin_user_id INTEGER NOT NULL REFERENCES users(id),
+            personal_user_id INTEGER NOT NULL REFERENCES users(id),
+            kind TEXT NOT NULL CHECK (kind IN ('login', 'link', 'unlink')),
+            detail TEXT NOT NULL DEFAULT '',   -- ログイン: 端末（Windows の Chrome など）。ひも付け: 操作した人と理由
+            acknowledged_at TEXT,
+            reported_at TEXT,
+            created_at TEXT NOT NULL
+        )",
+        "CREATE INDEX IF NOT EXISTS ix_admin_account_notices_personal ON admin_account_notices (personal_user_id, id)",
+        "CREATE INDEX IF NOT EXISTS ix_admin_account_notices_admin ON admin_account_notices (admin_user_id, id)",
+        "CREATE TABLE IF NOT EXISTS admin_account_checks (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            admin_user_id INTEGER NOT NULL REFERENCES users(id),
+            personal_user_id INTEGER NOT NULL REFERENCES users(id),
+            requester_id INTEGER REFERENCES users(id),   -- NULL はシステムが決まった間隔で出したもの
+            requester_name TEXT NOT NULL,
+            requester_role TEXT NOT NULL DEFAULT '',
+            since_at TEXT NOT NULL,   -- 点検する期間の始まり（前の点検の依頼か、ひも付けた日）
+            status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'ok', 'reported', 'cancelled')),
+            answered_at TEXT,
+            created_at TEXT NOT NULL
+        )",
+        "CREATE INDEX IF NOT EXISTS ix_admin_account_checks_admin ON admin_account_checks (admin_user_id, id)",
+        "CREATE INDEX IF NOT EXISTS ix_admin_account_checks_personal ON admin_account_checks (personal_user_id, status)",
     ];
     foreach ($statements as $sql) {
         $pdo->exec($sql);
@@ -736,14 +765,15 @@ function schema_ensure(PDO $pdo): array
 }
 
 /**
- * 知らせ（security_notices）の種類に codes_issue（補佐（開発担当）が予備のコードを発行した。2026-11-26）を足す。
+ * 知らせ（security_notices）の種類を足す: codes_issue（補佐（開発担当）が予備のコードを発行した。2026-11-26）・
+ * admin_report（管理のアカウントの点検で、ふだんのアカウントから「心当たりがない」と知らせた。K-080）。
  * SQLite は CHECK を変えられないので、表を作り直す（adhoc_requests と同じ手順。外部キーを止めて、トランザクションの外の migrate.php で呼ぶ）。
  * 作り直す必要がなければ何もしない。作り直したら記録の行を返す。
  */
 function schema_widen_security_notice_kinds(PDO $pdo): ?string
 {
     $tableSql = (string) $pdo->query("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'security_notices'")->fetchColumn();
-    if ($tableSql === '' || strpos($tableSql, "'codes_issue'") !== false) {
+    if ($tableSql === '' || strpos($tableSql, "'admin_report'") !== false) {
         return null;   // 表がまだない（schema_ensure() が新しい形で作る）か、作り直し済み
     }
     $columnNameList = array_map(function (array $columnInfo): string { return (string) $columnInfo['name']; }, $pdo->query('PRAGMA table_info(security_notices)')->fetchAll());
@@ -754,7 +784,7 @@ function schema_widen_security_notice_kinds(PDO $pdo): ?string
             $pdo->exec("CREATE TABLE security_notices_rebuild (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 user_id INTEGER NOT NULL REFERENCES users(id),
-                kind TEXT NOT NULL CHECK (kind IN ('codes_view', 'recovery_issue', 'recovery_used', 'reinit', 'mass_reset', 'codes_issue')),
+                kind TEXT NOT NULL CHECK (kind IN ('codes_view', 'recovery_issue', 'recovery_used', 'reinit', 'mass_reset', 'codes_issue', 'admin_report')),
                 actor_id INTEGER NOT NULL REFERENCES users(id),
                 actor_name TEXT NOT NULL,
                 actor_role TEXT NOT NULL,
@@ -781,7 +811,7 @@ function schema_widen_security_notice_kinds(PDO $pdo): ?string
     } finally {
         $pdo->exec('PRAGMA foreign_keys = ON');
     }
-    return 'security_notices の種類に codes_issue を足した（予備のコードの発行の知らせ。' . $rowCountAfter . ' 件を写した）';
+    return 'security_notices の種類に codes_issue・admin_report を足した（予備のコードの発行・管理のアカウントの点検の知らせ。' . $rowCountAfter . ' 件を写した）';
 }
 
 /**

@@ -769,3 +769,12 @@ tomato の DB は、この DB と同じ名前で中身の違う表（`users`・`
 | `users.was_admin_deputy_lead` | 一度でも補佐（開発担当）になった印（トリガー `tr_users_was_lead_*` で付き、外れない） |
 | `lead_recovery_requests` | 補佐（開発担当）の復旧の申請（対象・申請した管理者の名前と役割・理由・仮のパスワードの前半の暗号文・状態・承認した補佐） |
 | `mass_reset_requests`・`mass_credential_resets` | 総入れ替えの申請と承認・実施 |
+
+### 管理のアカウントの点検（K-080。G-14 §6.12）
+
+| 表・列 | 内容 |
+|---|---|
+| `users.personal_user_id` | 管理のアカウント（管理者・補佐）の本人のふだんのアカウント。一意（`ux_users_personal_user`。NULL は除く） |
+| `admin_account_notices` | ふだんのアカウントへの知らせ（管理のアカウント・ふだんのアカウント・種類 `login`／`link`／`unlink`・端末か操作した人と理由・「心当たりがある」と「心当たりがない」を押した日時） |
+| `admin_account_checks` | 点検の依頼（管理のアカウント・ふだんのアカウント・出した人（NULL はシステム）の名前と役割・点検する期間の始まり・状態 `pending`／`ok`／`reported`／`cancelled`・答えた日時） |
+| `security_notices.kind` の `admin_report` | ふだんのアカウントから「心当たりがない」と知らせて凍結した。種類を足すため、`migrate.php` が表を作り直す（`schema_widen_security_notice_kinds()`。`codes_issue` だけがある形からも作り直す） |

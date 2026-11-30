@@ -52,6 +52,7 @@ $finishLogin = function (array $user, string $next) use ($refuseDuringMaintenanc
     auth_reset_failures((int) $user['id']);
     session_login($user, 'full');
     audit_log('auth', 'login:ok', (int) $user['id']);
+    admin_check_notify_login($user);   // 管理のアカウントなら、本人のふだんのアカウントに知らせる（K-080）
     redirect($next);
 };
 
@@ -102,6 +103,7 @@ if (is_post()) {
                     session_login($user, 'setup');
                     $_SESSION['after_setup_next'] = $next;
                     audit_log('auth', 'login:pw_ok_setup', (int) $user['id']);
+                    admin_check_notify_login($user);
                     redirect('/account.php?tab=totp');
                 }
                 if (auth_remembered_device_id((int) $user['id']) !== null) {
@@ -146,6 +148,7 @@ if (is_post()) {
             session_login(db_one('SELECT * FROM users WHERE id = ?', [(int) $user['id']]), 'setup');
             $_SESSION['after_setup_next'] = is_safe_local_path($next) ? $next : '/index.php';
             audit_log('auth', 'login:recovery_code', (int) $user['id']);
+            admin_check_notify_login($user);
             redirect('/account.php?tab=totp');
         }
         $locked = auth_register_failure((int) $user['id']);

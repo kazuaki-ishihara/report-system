@@ -36,7 +36,7 @@ $statusLabel = $req === null ? '新規' : ((int) $req['is_template'] === 1 ? '�
         <?php if ($canCreateAllDepartments): ?><option value="all" <?= !$depts ? 'selected' : '' ?>>全課共通（すべての課の全員）</option><?php endif; ?>
       </select>
       <?php if ($canCreateAllDepartments): ?>
-        <p class="note"><?= h_phrases('全課共通の調査は、すべての課の全員が対象で、結果は集計だけです（個人の回答は、だれも見られません）。答え方は選択式とチェックだけです。') ?></p>
+        <p class="note"><?= h_phrases('全課共通の調査は、すべての課の全員が対象で、結果は集計だけです（個人の回答は、だれも見られません）。答え方は選択式・チェックと、自由記入（1 行・複数行）です。自由記入の答えは、全課の分を名前なしで結果に並べます（課ごとには出しません）。') ?></p>
       <?php endif; ?>
     <?php endif; ?>
     <label for="title">題名</label>

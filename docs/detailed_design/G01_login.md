@@ -97,7 +97,7 @@ ID かパスワードが空のときは「ログイン ID とパスワードを�
 2. 利用者がロック中なら、状態を消し、ロックの文言を出して手順 1 へ戻す。
 3. TOTP（RFC 6238。HMAC-SHA1、30 秒、6 桁）を、前後 1 区間まで許して確かめる。最後に使った区間（`users.totp_last_step`）以前の区間は断る（同じコードの 2 回目を防ぐ）。一致したら `totp_last_step` を更新する。
 4. 予備のコードのときは、その人の `user_backup_codes` と `password_verify` で照合し、一致したら `used_at`（最後に使った日時）を入れる。**予備のコードは何度でも使える**（使っても使えなくしない。2 段階認証を入れられない人の恒久の対策のため。2026-11-26 指示）。
-5. 成功したら、`failed_count = 0`、`locked_until = NULL` にし、セッションを作り直して段階 `full` でログインさせる（利用者 ID・`session_version`・ログインの時刻・最終操作の時刻を持つ）。記録 `auth login:ok`。
+5. 成功したら、`failed_count = 0`、`locked_until = NULL` にし、セッションを作り直して段階 `full` でログインさせる（利用者 ID・`session_version`・ログインの時刻・最終操作の時刻を持つ）。記録 `auth login:ok`。管理のアカウント（管理者・補佐）で、ふだんのアカウントをひも付けてあれば、ふだんのアカウントにログインを知らせる（端末の名前。2 段階認証の設定に進んだとき・復旧コードで入ったときも。G-14 §6.12。K-080）。
 6. 「この端末を記憶する」がオンなら、32 バイトの乱数（16 進）を Cookie `mr_device`（`HttpOnly`、`SameSite=Lax`、`Secure` は設定 `https` に従う、パスは `base_path`、90 日）に入れ、SHA-256 と端末の名前（User-Agent から「iPhone の Safari」など）・期限を `remembered_devices` に保存する。
 7. `next`（自サイトのパスのみ）かホームへ転送する。仮のパスワードの間（`must_change_password = 1`）は、次の画面の共通処理が G-16 のパスワード変更へ転送する（共通編 §3）。
 8. 失敗は手順 1 と同じ回数に数え、ロックの対象にする。記録 `auth login:2fa_fail`（ロックしたら `login:locked` を残し、手順 1 へ戻す）。

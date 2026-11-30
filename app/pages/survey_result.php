@@ -26,6 +26,7 @@ if (survey_is_all_departments($req)) {
     $allResponseList = db_all('SELECT id FROM adhoc_responses WHERE request_id = ? AND submitted_at IS NOT NULL', [$id]);
     $allAnswerByResponseId = survey_answers($id);
     $overallTallyList = survey_tally($questions, $allResponseList, $allAnswerByResponseId);
+    $overallTextAnswerList = survey_text_answers($questions, $allResponseList, $allAnswerByResponseId);   // 自由記入（全課の分だけ。名前なし）
     $departmentBreakdownList = survey_department_breakdown($id, $questions, $allAnswerByResponseId);
     $targetCount = (int) db_val('SELECT COUNT(*) FROM adhoc_request_targets WHERE request_id = ?', [$id]);
     $responseRateText = survey_response_rate_text($targetCount, count($allResponseList));
@@ -46,11 +47,11 @@ if (survey_is_all_departments($req)) {
             $responseRateText . '  割合は回答者数に対する %（複数回答の質問は、足すと 100% を超えます）',
         ];
         audit_log('export', 'export:survey;id=' . $id . ';format=' . $format . ';scope=all_departments');
-        $exportTable = survey_all_departments_export_table($overallTallyList, $departmentBreakdownList);
+        $exportTable = survey_all_departments_export_table($overallTallyList, $departmentBreakdownList, $overallTextAnswerList);
         if ($format === 'print') {
             render('export_print', [
                 'title' => $title, 'user' => $user, 'headerLines' => $headerLines, 'header' => [], 'rows' => [], 'summaryRows' => [],
-                'surveyTallyList' => $overallTallyList, 'departmentBreakdownList' => $departmentBreakdownList,
+                'surveyTallyList' => $overallTallyList, 'departmentBreakdownList' => $departmentBreakdownList, 'overallTextAnswerList' => $overallTextAnswerList,
             ]);
             exit;
         }
@@ -76,7 +77,7 @@ if (survey_is_all_departments($req)) {
 
     render('survey_result_all', [
         'title' => '調査の結果（全課共通）', 'user' => $user, 'req' => $req, 'questions' => $questions,
-        'overallTallyList' => $overallTallyList, 'departmentBreakdownList' => $departmentBreakdownList,
+        'overallTallyList' => $overallTallyList, 'departmentBreakdownList' => $departmentBreakdownList, 'overallTextAnswerList' => $overallTextAnswerList,
         'responseRateText' => $responseRateText, 'isMobile' => is_mobile_request(), 'canManage' => survey_can_manage($user, $req),
     ]);
     exit;

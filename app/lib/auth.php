@@ -296,6 +296,15 @@ function housekeeping_daily(): void
     db_exec('DELETE FROM remembered_devices WHERE expires_at < ?', [now()]);
     db_exec('DELETE FROM login_throttle WHERE (locked_until IS NULL OR locked_until < ?) AND updated_at < ?', [now(), $rkLimit]);
     try {
+        // 決まった間隔の、管理のアカウントの点検の依頼（K-080）
+        $issuedCheckCount = admin_check_issue_due();
+        if ($issuedCheckCount > 0) {
+            app_log('housekeeping: 管理のアカウントの点検の依頼を ' . $issuedCheckCount . ' 件出した');
+        }
+    } catch (Throwable $e) {
+        app_log('housekeeping admin_check failed: ' . $e->getMessage());
+    }
+    try {
         foreach (retention_run() as $line) {
             app_log('housekeeping: ' . $line);
         }
