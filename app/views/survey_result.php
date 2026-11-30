@@ -29,6 +29,7 @@ $total = count($responses);
           <td class="survey-bar-cell"><?= survey_bar_svg($optionTally['percent']) ?></td></tr>
       <?php endforeach; ?>
       <?php if ($tally['unanswered_count'] !== null): ?><tr class="muted"><td>未回答</td><td class="num"><?= (int) $tally['unanswered_count'] ?></td><td></td><td></td></tr><?php endif; ?>
+      <?php if (($tally['not_applicable_count'] ?? null) !== null): ?><tr class="muted"><td>対象外（条件に合わず出なかった）</td><td class="num"><?= (int) $tally['not_applicable_count'] ?></td><td></td><td></td></tr><?php endif; ?>
       </tbody>
     </table>
   <?php endforeach; ?>

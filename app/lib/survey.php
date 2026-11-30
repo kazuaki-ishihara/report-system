@@ -134,7 +134,14 @@ function survey_all_departments_members(): array
     );
 }
 
-/** 質問を様式の仕組みで扱える形にする */
+/** 表示の条件のもとにできる答え方（1 つだけ選ぶもの。月次報告の項目と同じ。G-12） */
+const SURVEY_CONDITION_SOURCE_TYPES = ['select', 'radio', 'checkbox'];
+
+/**
+ * 質問を様式の仕組みで扱える形にする。
+ * 表示の条件（settings.show_when = {field: 'q<質問の ID>', values: [...]}）は、同じ調査の質問を指すものだけを残す
+ * （月次の項目から写した条件・消した質問を指す条件は外す。外さないと、答える画面でいつも隠れてしまう）。
+ */
 function survey_fields(int $requestId): array
 {
     $out = [];
@@ -149,7 +156,60 @@ function survey_fields(int $requestId): array
             'sort' => (int) $q['sort_order'], 'active' => true, 'source' => $q['source_field_id'] === null ? null : (int) $q['source_field_id'],
         ];
     }
+    $codeList = array_column($out, 'code');
+    foreach ($out as $index => $question) {
+        if (isset($question['settings']['show_when']) && !in_array((string) ($question['settings']['show_when']['field'] ?? ''), $codeList, true)) {
+            unset($out[$index]['settings']['show_when']);
+        }
+    }
     return $out;
+}
+
+/**
+ * その答えのとき、質問が出るか（表示の条件。G-11 §11）。条件の無い質問はいつも出る。
+ * 条件のもとの質問が出ていないときは、出ない（条件がつながっているとき）。
+ *
+ * @param array<string, mixed> $question survey_fields() の 1 件
+ * @param array<int, string|null> $valueByQuestionId その人の答え（質問の ID => 値）
+ * @param array<int, array<string, mixed>> $questionList 同じ調査の質問（survey_fields()）
+ */
+function survey_question_is_shown(array $question, array $valueByQuestionId, array $questionList, int $depth = 0): bool
+{
+    $showWhen = $question['settings']['show_when'] ?? null;
+    if (!is_array($showWhen) || empty($showWhen['field'])) {
+        return true;
+    }
+    foreach ($questionList as $sourceQuestion) {
+        if ($sourceQuestion['code'] !== (string) $showWhen['field']) {
+            continue;
+        }
+        if ($depth > count($questionList) || !survey_question_is_shown($sourceQuestion, $valueByQuestionId, $questionList, $depth + 1)) {
+            return false;
+        }
+        return in_array((string) ($valueByQuestionId[(int) $sourceQuestion['id']] ?? ''), array_map('strval', (array) ($showWhen['values'] ?? [])), true);
+    }
+    return true;
+}
+
+/** 表示の条件の説明（編集の画面の質問の一覧。例「1. で『使いにくい』のときだけ」）。条件が無ければ空 */
+function survey_condition_text(array $question, array $questionList): string
+{
+    $showWhen = $question['settings']['show_when'] ?? null;
+    if (!is_array($showWhen) || empty($showWhen['field'])) {
+        return '';
+    }
+    foreach ($questionList as $number => $sourceQuestion) {
+        if ($sourceQuestion['code'] !== (string) $showWhen['field']) {
+            continue;
+        }
+        $labelByCode = $sourceQuestion['type'] === 'checkbox' ? ['1' => 'チェックあり'] : array_column($sourceQuestion['options'], 'label', 'code');
+        $valueLabelList = [];
+        foreach ((array) ($showWhen['values'] ?? []) as $valueCode) {
+            $valueLabelList[] = '『' . ($labelByCode[(string) $valueCode] ?? (string) $valueCode) . '』';
+        }
+        return ($number + 1) . '. で' . implode('か', $valueLabelList) . 'のときだけ';
+    }
+    return '';
 }
 
 function survey_aad(int $responseId, int $questionId): string
@@ -186,11 +246,13 @@ const SURVEY_TALLY_TYPES = ['select', 'radio', 'multi_check', 'checkbox'];
  * @param array<int, array<string, mixed>> $questionList survey_fields() の質問
  * @param array<int, array<string, mixed>> $responseList 提出済みの回答（id を持つ）
  * @param array<int, array<int, string|null>> $answerByResponseId survey_answers() の値
- * @return array<int, array{question: array<string, mixed>, is_multiple: bool, option_tally_list: array<int, array{label: string, count: int, percent: int|null}>, unanswered_count: int|null}>
+ * 表示の条件のある質問は、条件に合わず出なかった人を「対象外」（not_applicable_count）に数え、割合と「チェックなし」は出た人だけで数える。
+ *
+ * @return array<int, array{question: array<string, mixed>, is_multiple: bool, option_tally_list: array<int, array{label: string, count: int, percent: int|null}>, unanswered_count: int|null, not_applicable_count: int|null}>
  */
-function survey_tally(array $questionList, array $responseList, array $answerByResponseId): array
+function survey_tally(array $questionList, array $responseList, array $answerByResponseId, ?array $conditionQuestionList = null): array
 {
-    $respondentCount = count($responseList);
+    $conditionQuestionList = $conditionQuestionList ?? $questionList;   // 表示の条件のもとを探す質問（出力で一部の質問を外すときも、条件は全部の質問で見る）
     $tallyList = [];
     foreach ($questionList as $question) {
         if (!in_array($question['type'], SURVEY_TALLY_TYPES, true)) {
@@ -199,7 +261,14 @@ function survey_tally(array $questionList, array $responseList, array $answerByR
         $isMultiple = $question['type'] === 'multi_check';
         $countByCode = [];
         $unansweredCount = 0;
+        // 表示の条件で出なかった人は「対象外」。割合は、その質問が出た人の数に対する %（G-11 §11）
+        $hasCondition = isset($question['settings']['show_when']);
+        $notApplicableCount = 0;
         foreach ($responseList as $response) {
+            if (!survey_question_is_shown($question, $answerByResponseId[(int) $response['id']] ?? [], $conditionQuestionList)) {
+                $notApplicableCount++;
+                continue;
+            }
             $valueText = (string) ($answerByResponseId[(int) $response['id']][$question['id']] ?? '');
             $codeList = $valueText === '' ? [] : ($isMultiple ? array_map('strval', (array) json_decode($valueText, true)) : [$valueText]);
             if (!$codeList) {
@@ -210,6 +279,7 @@ function survey_tally(array $questionList, array $responseList, array $answerByR
                 $countByCode[$code] = ($countByCode[$code] ?? 0) + 1;
             }
         }
+        $respondentCount = count($responseList) - $notApplicableCount;
         $isCheckbox = $question['type'] === 'checkbox';
         if ($isCheckbox) {
             // チェックしなかった人（値が空・「1」以外）を「チェックなし」として数える
@@ -225,7 +295,10 @@ function survey_tally(array $questionList, array $responseList, array $answerByR
                 'percent' => $respondentCount > 0 ? (int) round($count * 100 / $respondentCount) : null,
             ];
         }
-        $tallyList[] = ['question' => $question, 'is_multiple' => $isMultiple, 'option_tally_list' => $optionTallyList, 'unanswered_count' => $isCheckbox ? null : $unansweredCount];
+        $tallyList[] = [
+            'question' => $question, 'is_multiple' => $isMultiple, 'option_tally_list' => $optionTallyList, 'unanswered_count' => $isCheckbox ? null : $unansweredCount,
+            'not_applicable_count' => $hasCondition ? $notApplicableCount : null,
+        ];
     }
     return $tallyList;
 }
@@ -237,7 +310,7 @@ function survey_tally(array $questionList, array $responseList, array $answerByR
  * @param array<int, array<string, mixed>> $questionList survey_fields() の質問
  * @param array<int, array<string, mixed>> $responseList 提出済みの回答（id を持つ）
  * @param array<int, array<int, string|null>> $answerByResponseId survey_answers() の値
- * @return array<int, array{question: array<string, mixed>, text_list: string[], unanswered_count: int}>
+ * @return array<int, array{question: array<string, mixed>, text_list: string[], unanswered_count: int, not_applicable_count: int|null}>
  */
 function survey_text_answers(array $questionList, array $responseList, array $answerByResponseId): array
 {
@@ -248,7 +321,12 @@ function survey_text_answers(array $questionList, array $responseList, array $an
         }
         $textList = [];
         $unansweredCount = 0;
+        $notApplicableCount = 0;
         foreach ($responseList as $response) {
+            if (!survey_question_is_shown($question, $answerByResponseId[(int) $response['id']] ?? [], $questionList)) {
+                $notApplicableCount++;   // 表示の条件で出なかった人は、未回答に数えない
+                continue;
+            }
             $answerText = trim((string) ($answerByResponseId[(int) $response['id']][$question['id']] ?? ''));
             if ($answerText === '') {
                 $unansweredCount++;
@@ -257,7 +335,7 @@ function survey_text_answers(array $questionList, array $responseList, array $an
             }
         }
         sort($textList, SORT_STRING);
-        $textAnswerList[] = ['question' => $question, 'text_list' => $textList, 'unanswered_count' => $unansweredCount];
+        $textAnswerList[] = ['question' => $question, 'text_list' => $textList, 'unanswered_count' => $unansweredCount, 'not_applicable_count' => isset($question['settings']['show_when']) ? $notApplicableCount : null];
     }
     return $textAnswerList;
 }
@@ -329,6 +407,9 @@ function survey_all_departments_export_table(array $overallTallyList, array $dep
             foreach ($tally['option_tally_list'] as $optionTally) {
                 $rowList[] = [$departmentName, $questionLabel, $optionTally['label'], (string) $optionTally['count'], $optionTally['percent'] === null ? '' : $optionTally['percent'] . '%'];
             }
+            if ($tally['not_applicable_count'] !== null) {
+                $rowList[] = [$departmentName, $questionLabel, '対象外（条件に合わず出なかった）', (string) $tally['not_applicable_count'], ''];
+            }
         }
         return $rowList;
     };
@@ -339,6 +420,9 @@ function survey_all_departments_export_table(array $overallTallyList, array $dep
             $rowList[] = ['全課', $textAnswer['question']['label'] . '（自由記入）', $answerText, '', ''];
         }
         $rowList[] = ['全課', $textAnswer['question']['label'] . '（自由記入）', '未回答', (string) $textAnswer['unanswered_count'], ''];
+        if ($textAnswer['not_applicable_count'] !== null) {
+            $rowList[] = ['全課', $textAnswer['question']['label'] . '（自由記入）', '対象外（条件に合わず出なかった）', (string) $textAnswer['not_applicable_count'], ''];
+        }
     }
     $statusRowList = [['課', '対象', '回答', '回答率']];
     foreach ($departmentBreakdownList as $departmentBreakdown) {
@@ -391,11 +475,26 @@ function survey_copy(array $req, int $userId, bool $asTemplate): int
         [$req['department_id'] === null ? null : (int) $req['department_id'], (string) $req['title'] . ($asTemplate ? '' : '（複製）'), $req['requester'], $req['purpose'], $req['result_visibility'], $asTemplate ? 1 : 0, $userId, now(), now()]
     );
     $newId = (int) db()->lastInsertId();
-    db_exec(
-        'INSERT INTO adhoc_request_fields (request_id, source_field_id, label, field_type, confidentiality, is_required, help_text, settings_json, options_json, sort_order)
-         SELECT ?, source_field_id, label, field_type, confidentiality, is_required, help_text, settings_json, options_json, sort_order FROM adhoc_request_fields WHERE request_id = ?',
-        [$newId, (int) $req['id']]
-    );
+    // 質問を 1 つずつ写し、表示の条件が指す質問の ID を、写した先の ID に読み替える
+    $newCodeByOldCode = [];
+    $copiedIdList = [];
+    foreach (db_all('SELECT * FROM adhoc_request_fields WHERE request_id = ? ORDER BY sort_order, id', [(int) $req['id']]) as $oldQuestion) {
+        db_exec(
+            'INSERT INTO adhoc_request_fields (request_id, source_field_id, label, field_type, confidentiality, is_required, help_text, settings_json, options_json, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [$newId, $oldQuestion['source_field_id'], $oldQuestion['label'], $oldQuestion['field_type'], $oldQuestion['confidentiality'], $oldQuestion['is_required'],
+             $oldQuestion['help_text'], $oldQuestion['settings_json'], $oldQuestion['options_json'], $oldQuestion['sort_order']]
+        );
+        $copiedId = (int) db()->lastInsertId();
+        $newCodeByOldCode['q' . (int) $oldQuestion['id']] = 'q' . $copiedId;
+        $copiedIdList[] = $copiedId;
+    }
+    foreach ($copiedIdList as $copiedId) {
+        $settings = json_decode((string) db_val('SELECT settings_json FROM adhoc_request_fields WHERE id = ?', [$copiedId]), true);
+        if (is_array($settings) && isset($settings['show_when']['field']) && isset($newCodeByOldCode[(string) $settings['show_when']['field']])) {
+            $settings['show_when']['field'] = $newCodeByOldCode[(string) $settings['show_when']['field']];
+            db_exec('UPDATE adhoc_request_fields SET settings_json = ? WHERE id = ?', [json_encode($settings, JSON_UNESCAPED_UNICODE), $copiedId]);
+        }
+    }
     // 全課共通の調査の「結果を見られる人」も写す（同じ依頼元のことが多いため）
     db_exec('INSERT INTO adhoc_request_viewers (request_id, user_id) SELECT ?, user_id FROM adhoc_request_viewers WHERE request_id = ?', [$newId, (int) $req['id']]);
     return $newId;

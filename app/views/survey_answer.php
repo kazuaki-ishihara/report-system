@@ -31,9 +31,9 @@
   <?php if (!$open): ?><div class="flash flash-info"><?= h_phrases(msg('この調査は締め切られました。')) ?></div><?php endif; ?>
 
   <?php if ($isPreview): ?>
-  <div class="form survey-preview">
+  <div class="form survey-preview show-when-scope">
   <?php else: ?>
-  <form method="post" action="<?= h(url('/surveys/answer.php?id=' . (int) $req['id'])) ?>" class="form" data-leave-warn="1">
+  <form method="post" action="<?= h(url('/surveys/answer.php?id=' . (int) $req['id'])) ?>" class="form show-when-scope" data-leave-warn="1">
     <?= form_hidden() ?>
     <input type="hidden" name="id" value="<?= (int) $req['id'] ?>">
   <?php endif; ?>

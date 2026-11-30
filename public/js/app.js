@@ -296,11 +296,26 @@
       field.querySelectorAll('input, select, textarea').forEach(function (x) { x.disabled = !show; });
     });
   }
-  document.querySelectorAll('fieldset.block').forEach(applyShowWhen);
+  // 臨時の調査の答える画面（.show-when-scope。G-11 §11）も同じ仕組みで切り替える
+  document.querySelectorAll('fieldset.block, .show-when-scope').forEach(applyShowWhen);
   document.addEventListener('change', function (e) {
-    var block = e.target.closest && e.target.closest('fieldset.block');
+    var block = e.target.closest && e.target.closest('fieldset.block, .show-when-scope');
     if (block) { applyShowWhen(block); }
   });
+
+  // ---- 臨時の調査の編集: 表示の条件の「出すときの答え」を、選んだ質問の分だけ出す（G-11 §11） ----
+  var surveyShowWhenSelect = document.getElementById('survey_show_when_field');
+  if (surveyShowWhenSelect) {
+    var applySurveyShowWhenEditor = function () {
+      document.querySelectorAll('.survey-show-when-values').forEach(function (valueGroup) {
+        var isSelectedGroup = valueGroup.getAttribute('data-question-code') === surveyShowWhenSelect.value;
+        valueGroup.hidden = !isSelectedGroup;
+        valueGroup.querySelectorAll('input').forEach(function (valueCheckbox) { valueCheckbox.disabled = !isSelectedGroup; });
+      });
+    };
+    surveyShowWhenSelect.addEventListener('change', applySurveyShowWhenEditor);
+    applySurveyShowWhenEditor();
+  }
 
   // ---- 案件ブロックの内容を「案件を追加するとき」の欄に写す（G-04 §4.5。案件は選び直す） ----
   // 写す先の欄の名前は b[<元の番号>]… を b[<新しい欄の番号>]… に読み替える。表（繰り返し行）は、写す先にある行の分だけ写す

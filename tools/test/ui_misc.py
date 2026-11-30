@@ -186,6 +186,48 @@ def main():
         time.sleep(0.4)
         check("管理者にする確かめで「いいえ」なら、保存しない", b.eval("window.__asked") >= 1 and db.execute("SELECT is_admin FROM users WHERE id = ?", (users["ippan_a2"]["id"],)).fetchone()[0] == 0)
 
+        section("G-11", "臨時の調査の表示の条件（編集の画面・答える画面の切り替え）")
+        survey_client = lib_http.login(a.base, "kacho_a", users["kacho_a"])
+        _, _, survey_edit_html = survey_client.get("/surveys/survey_edit.php")
+        _, survey_location, _ = survey_client.post("/surveys/survey_edit.php", {
+            "csrf_token": lib_http.csrf(survey_edit_html), "request_key": lib_http.rkey(survey_edit_html), "action": "save_meta", "department_id": str(seed["dept_a"]),
+            "title": "画面の条件の確かめ", "requester": "", "purpose": "", "due_at": (datetime.date.today() + datetime.timedelta(days=5)).isoformat(), "result_visibility": "summary", "target_type": "all"})
+        condition_survey_id = int(survey_location.split("id=")[1].split("&")[0].split("#")[0])
+        survey_edit_path = "/surveys/survey_edit.php?id=%d" % condition_survey_id
+
+        def survey_add(form_values):
+            _, _, page_html = survey_client.get(survey_edit_path)
+            survey_client.post(survey_edit_path, dict(form_values, csrf_token=lib_http.csrf(page_html), request_key=lib_http.rkey(page_html)))
+
+        survey_add({"action": "add_custom", "q_label": "使いやすさ", "q_type": "radio", "q_options": "使いやすい\n使いにくい", "q_conf": "internal"})
+        survey_add({"action": "add_custom", "q_label": "研修を受けたい", "q_type": "checkbox", "q_options": "", "q_conf": "internal"})
+        ease_question_id, training_question_id = [row[0] for row in db.execute(
+            "SELECT id FROM adhoc_request_fields WHERE request_id = ? ORDER BY sort_order, id", (condition_survey_id,))]
+        survey_add({"action": "add_custom", "q_label": "どこが使いにくいか", "q_type": "multi_check", "q_options": "入力\n画面", "q_conf": "internal",
+                    "q_required": "1", "show_when_field": "q%d" % ease_question_id, "show_when_value[]": ["o2"]})
+        where_question_id = db.execute("SELECT id FROM adhoc_request_fields WHERE request_id = ? AND label = 'どこが使いにくいか'", (condition_survey_id,)).fetchone()[0]
+        login_as("kacho_a")
+        b.goto(a.base + survey_edit_path)
+        value_group_state = ("Array.prototype.map.call(document.querySelectorAll('.survey-show-when-values'), function (g) {"
+                             " return g.getAttribute('data-question-code') + ':' + (g.hidden ? 'hidden' : 'shown') + ':' + (g.querySelector('input').disabled ? 'off' : 'on'); }).join(',')")
+        check("編集の画面: 条件の質問を選ぶ前は、答えの選択肢をどれも出さない",
+              b.eval(value_group_state) == "q%d:hidden:off,q%d:hidden:off" % (ease_question_id, training_question_id), b.eval(value_group_state))
+        b.fill("#survey_show_when_field", "q%d" % ease_question_id)
+        check("編集の画面: 条件の質問を選ぶと、その質問の答えだけを出す（ほかの質問の答えは送らない）",
+              b.eval(value_group_state) == "q%d:shown:on,q%d:hidden:off" % (ease_question_id, training_question_id), b.eval(value_group_state))
+        b.fill("#survey_show_when_field", "")
+        check("編集の画面: 「いつも出す」に戻すと、答えの選択肢を隠す", b.eval(value_group_state).count(":hidden:off") == 2)
+        no_js_errors("臨時の調査の編集（表示の条件）")
+        b.goto(a.base + "/surveys/answer.php?id=%d&preview=1" % condition_survey_id)
+        where_field_state = ("(function () { var f = document.querySelector('.field[data-code=\"q%d\"]');"
+                             " return (f.hidden ? 'hidden' : 'shown') + ':' + (f.querySelector('input').disabled ? 'off' : 'on'); })()" % where_question_id)
+        check("答える画面: 条件の答えを選ぶ前は、条件つきの質問を隠して送らない", b.eval(where_field_state) == "hidden:off", b.eval(where_field_state))
+        b.click('input[name="q[%d]"][value="o2"]' % ease_question_id)
+        check("答える画面: 条件の答え（使いにくい）を選ぶと、条件つきの質問が出る", b.wait_until("%s === 'shown:on'" % where_field_state, 4), b.eval(where_field_state))
+        b.click('input[name="q[%d]"][value="o1"]' % ease_question_id)
+        check("答える画面: ほかの答えに変えると、また隠す", b.wait_until("%s === 'hidden:off'" % where_field_state, 4), b.eval(where_field_state))
+        no_js_errors("臨時の調査の答える画面（表示の条件）")
+
         section("共通", "部品が無いとき（画面の作りが変わっても、ほかの補助を止めない）")
         pages = [
             ("写す先の欄が無い", "function () { document.querySelectorAll('.block-new').forEach(function (x) { x.classList.remove('block-new'); }); }", edit_url),

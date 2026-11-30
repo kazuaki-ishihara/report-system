@@ -86,6 +86,7 @@ $statusLabel = $req === null ? '新規' : ((int) $req['is_template'] === 1 ? '�
       <li>
         <?= h($q['label']) ?> <span class="note"><?= h(FIELD_TYPES[$q['type']] ?? $q['type']) ?><?= $q['source'] !== null ? '・月次の項目' : '' ?><?= $q['required'] ? '・必須' : '' ?></span><?= form_badges(array_merge($q, ['required' => false])) ?>
         <?php if ($q['options']): ?><br><span class="note"><?= h(implode(' / ', array_map(function ($o) { return $o['label']; }, $q['options']))) ?></span><?php endif; ?>
+        <?php $conditionText = survey_condition_text($q, $questions); if ($conditionText !== ''): ?><br><span class="note survey-condition">表示の条件: <?= h($conditionText) ?></span><?php endif; ?>
         <?php if ($editable): ?>
           <span class="actions">
           <?php foreach (['q_up' => '↑', 'q_down' => '↓', 'q_remove' => '外す'] as $act => $lbl): ?>
@@ -124,6 +125,23 @@ $statusLabel = $req === null ? '新規' : ((int) $req['is_template'] === 1 ? '�
       <select id="q_conf" name="q_conf"><?php foreach (FIELD_CONF as $k => $l): if ($isAllDepartments && $k === 'restricted') { continue; } ?><option value="<?= h($k) ?>" <?= $k === 'internal' ? 'selected' : '' ?>><?= h($l) ?></option><?php endforeach; ?></select>
       <label for="q_help">説明（任意）</label>
       <input id="q_help" name="q_help" type="text" maxlength="300">
+      <?php $conditionSourceList = array_values(array_filter($questions, function (array $question): bool { return in_array($question['type'], SURVEY_CONDITION_SOURCE_TYPES, true); })); ?>
+      <?php if ($conditionSourceList): ?>
+      <label for="survey_show_when_field">表示の条件（任意）</label>
+      <select id="survey_show_when_field" name="show_when_field">
+        <option value="">（いつも出す）</option>
+        <?php foreach ($conditionSourceList as $conditionSource): ?><option value="<?= h($conditionSource['code']) ?>"><?= (int) (array_search($conditionSource, $questions, true) + 1) ?>. <?= h($conditionSource['label']) ?> の答えが…</option><?php endforeach; ?>
+      </select>
+      <?php foreach ($conditionSourceList as $conditionSource): ?>
+        <div class="choices survey-show-when-values" data-question-code="<?= h($conditionSource['code']) ?>">
+          <span class="note">次のどれかのときだけ出す:</span>
+          <?php foreach ($conditionSource['type'] === 'checkbox' ? [['code' => '1', 'label' => 'チェックあり']] : $conditionSource['options'] as $conditionOption): ?>
+            <label class="choice"><input type="checkbox" name="show_when_value[]" value="<?= h((string) $conditionOption['code']) ?>"> <?= h((string) $conditionOption['label']) ?></label>
+          <?php endforeach; ?>
+        </div>
+      <?php endforeach; ?>
+      <p class="note"><?= h_phrases('前の質問（プルダウン・ラジオ・チェック 1 つ）の答えによって、この質問を出すかを決めます。出ない人は、必須でも答えなくてよく、結果では「対象外」に数えます。') ?></p>
+      <?php endif; ?>
       <label class="check"><input type="checkbox" name="q_required" value="1"> 必須</label>
       <button type="submit" name="action" value="add_custom">足す</button>
     </form>

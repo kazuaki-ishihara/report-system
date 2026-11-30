@@ -59,6 +59,13 @@ if (is_post()) {
     foreach ($questions as $q) {
         $values[$q['id']] = form_parse_value($q, $raw[$q['id']] ?? ($q['type'] === 'multi_check' ? [] : ''), true, $errors, 'q_' . $q['id'], (string) ($current[$q['id']] ?? ''));
     }
+    // 表示の条件（G-11 §11）: 条件に合わず出ない質問は、送られた値を捨て、必須の誤りも出さない（月次報告と同じ。G-04）
+    foreach ($questions as $q) {
+        if (!survey_question_is_shown($q, $values, $questions)) {
+            $values[$q['id']] = '';
+            unset($errors['q_' . $q['id']]);
+        }
+    }
     if ($errors) {
         rk_cancel();
         $current = $values;
