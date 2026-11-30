@@ -86,6 +86,8 @@ function security_notice_text(array $notice): string
             return msg('{date} に、復旧コードが使われました。発行した人: {name} さん（{role}）。理由: {reason}。', $values);
         case 'codes_issue':
             return msg('{date} に、{name} さん（{role}）が、あなたの予備のコードを発行しました。理由: {reason}。ログインのときは、6 桁のコードの欄に予備のコードを入れます。', $values);
+        case 'admin_report':
+            return msg('{date} に、本人のふだんのアカウント（{name} さん）から「心当たりがない」と知らせがあり、このアカウントを凍結しました。内容: {reason}。', $values);
         case 'reinit':
             return msg('{date} に、{name} さん（{role}）が、あなたのアカウントを再初期化しました。理由: {reason}。同じパスワードをほかのサービスで使っているときは、そちらも変えてください。', $values);
         default:
@@ -231,24 +233,30 @@ function security_authority_ids(): array
  */
 function security_freeze(array $user, array $notice): bool
 {
-    $userId = (int) $user['id'];
-    return tx(function () use ($userId, $notice): bool {
-        $isLoginStopped = array_diff(security_authority_ids(), [$userId]) !== [];
-        security_block_current_password($userId);
-        db_exec('DELETE FROM user_backup_codes WHERE user_id = ?', [$userId]);
-        db_exec('DELETE FROM user_recovery_codes WHERE user_id = ?', [$userId]);
-        auth_forget_all_devices($userId);
-        db_exec('UPDATE security_notices SET reported_at = ? WHERE id = ?', [now(), (int) $notice['id']]);
-        db_exec(
-            'INSERT INTO account_freezes (user_id, notice_id, operator_id, is_login_stopped, created_at, resolved_at) VALUES (?, ?, ?, ?, ?, ?)',
-            [$userId, (int) $notice['id'], (int) $notice['actor_id'], $isLoginStopped ? 1 : 0, now(), $isLoginStopped ? null : now()]
-        );
-        if ($isLoginStopped) {
-            db_exec('UPDATE users SET frozen_at = ?, updated_at = ? WHERE id = ?', [now(), now(), $userId]);
-        }
-        audit_log('auth', 'account:freeze;notice=' . (int) $notice['id'], $userId);
-        return $isLoginStopped;
+    return tx(function () use ($user, $notice): bool {
+        return security_apply_freeze($user, $notice);
     });
+}
+
+/** 凍結の中身（tx() の中で呼ぶ。管理のアカウントの点検からも使う。K-080） */
+function security_apply_freeze(array $user, array $notice): bool
+{
+    $userId = (int) $user['id'];
+    $isLoginStopped = array_diff(security_authority_ids(), [$userId]) !== [];
+    security_block_current_password($userId);
+    db_exec('DELETE FROM user_backup_codes WHERE user_id = ?', [$userId]);
+    db_exec('DELETE FROM user_recovery_codes WHERE user_id = ?', [$userId]);
+    auth_forget_all_devices($userId);
+    db_exec('UPDATE security_notices SET reported_at = ? WHERE id = ?', [now(), (int) $notice['id']]);
+    db_exec(
+        'INSERT INTO account_freezes (user_id, notice_id, operator_id, is_login_stopped, created_at, resolved_at) VALUES (?, ?, ?, ?, ?, ?)',
+        [$userId, (int) $notice['id'], (int) $notice['actor_id'], $isLoginStopped ? 1 : 0, now(), $isLoginStopped ? null : now()]
+    );
+    if ($isLoginStopped) {
+        db_exec('UPDATE users SET frozen_at = ?, updated_at = ? WHERE id = ?', [now(), now(), $userId]);
+    }
+    audit_log('auth', 'account:freeze;notice=' . (int) $notice['id'], $userId);
+    return $isLoginStopped;
 }
 
 /** まだ再初期化していない凍結（古い順） */

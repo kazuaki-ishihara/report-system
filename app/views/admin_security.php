@@ -12,6 +12,7 @@
 /** @var array{isNeeded: bool, operatorIdList: int[]} $massResetState */
 /** @var array|null $massResetRequest 承認を待つ申請 */
 /** @var bool $canApproveMassReset */
+/** @var array $adminCheckStatusList 管理のアカウントごとの点検の状態（K-080。管理者と補佐（開発担当）だけ） */
 ?>
 <section class="card">
   <h1>アカウントの凍結</h1>
@@ -34,9 +35,14 @@
       <h2><?= h($freeze['display_name'] !== '' ? $freeze['display_name'] : $freeze['login_id']) ?>（<?= h((string) $freeze['login_id']) ?>）</h2>
       <ul class="list">
         <li><span>凍結</span><span><?= h(display_datetime((string) $freeze['created_at'])) ?></span></li>
-        <li><span>心当たりがない操作</span><span><?= h(['codes_view' => '予備のコードの確認', 'recovery_issue' => '復旧コードの発行', 'recovery_used' => '復旧コードの使用', 'reinit' => 'アカウントの再初期化'][$freeze['kind']] ?? '') ?>（<?= h(display_datetime((string) $freeze['notice_at'])) ?>）</span></li>
+        <li><span>心当たりがない操作</span><span><?= h(['codes_view' => '予備のコードの確認', 'recovery_issue' => '復旧コードの発行', 'recovery_used' => '復旧コードの使用', 'reinit' => 'アカウントの再初期化', 'admin_report' => '管理のアカウントへのログイン・操作（ふだんのアカウントからの知らせ）'][$freeze['kind']] ?? '') ?>（<?= h(display_datetime((string) $freeze['notice_at'])) ?>）</span></li>
+        <?php if ($freeze['kind'] === 'admin_report'): ?>
+        <li><span>知らせた人</span><span><?= h((string) $freeze['actor_name']) ?>（<?= h((string) $freeze['actor_role']) ?>）</span></li>
+        <li><span>知らせの内容</span><span><?= h((string) $freeze['reason']) ?></span></li>
+        <?php else: ?>
         <li><span>操作した人</span><span><?= h((string) $freeze['actor_name']) ?>（<?= h((string) $freeze['actor_role']) ?>）</span></li>
         <li><span>操作の理由</span><span><?= h((string) $freeze['reason']) ?></span></li>
+        <?php endif; ?>
       </ul>
       <?php if (security_can_reinit($user, (int) $freeze['user_id'])): ?>
         <form method="post" action="<?= h(url('/admin/security.php')) ?>" class="form" data-confirm="<?= h(msg('再初期化して凍結を解きます。本人に確かめましたか？')) ?>">
@@ -55,6 +61,31 @@
     </section>
   <?php endforeach; ?>
 </section>
+<?php if ($adminCheckStatusList): ?>
+<section class="card" id="admin-check">
+  <h2>管理のアカウントの点検</h2>
+  <p class="note"><?= h_phrases('管理のアカウントにログインがあるたびに、本人のふだんのアカウントのホームに知らせます。点検の依頼は ' . ADMIN_CHECK_INTERVAL_DAYS . ' 日ごとにシステムが出し、ここからも出せます（差出人はあなたの名前です）。答えのない依頼が ' . ADMIN_CHECK_OVERDUE_DAYS . ' 日を超えると、ほかの人のホームに出ます。ふだんのアカウントは「ユーザーの編集」でひも付けます。') ?></p>
+  <ul class="list">
+    <?php foreach ($adminCheckStatusList as $adminCheckStatus): ?>
+      <li>
+        <span><a href="<?= h(url('/admin/user_edit.php?id=' . (int) $adminCheckStatus['admin']['id'] . '#personal-account')) ?>"><?= h((string) $adminCheckStatus['admin']['login_id']) ?></a>（<?= h(system_role_label($adminCheckStatus['admin'])) ?>）</span>
+        <span>
+          <?= h($adminCheckStatus['personal'] === null ? 'ふだんのアカウント: なし' : 'ふだんのアカウント: ' . security_display_name($adminCheckStatus['personal'])) ?>
+          ／<?= h($adminCheckStatus['pending'] !== null ? '答えを待っています（' . display_datetime((string) $adminCheckStatus['pending']['created_at']) . ' に依頼）'
+              : ($adminCheckStatus['lastCheck'] === null ? '点検はまだありません' : '前の点検: ' . display_datetime((string) $adminCheckStatus['lastCheck']['answered_at']) . '（' . ($adminCheckStatus['lastCheck']['status'] === 'ok' ? '問題なし' : '心当たりがない') . '）')) ?>
+          <?php if ($adminCheckStatus['personal'] !== null && $adminCheckStatus['pending'] === null && !security_is_frozen($adminCheckStatus['admin'])): ?>
+          <form method="post" action="<?= h(url('/admin/security.php')) ?>" class="inline">
+            <?= form_hidden() ?>
+            <input type="hidden" name="user_id" value="<?= (int) $adminCheckStatus['admin']['id'] ?>">
+            <button type="submit" name="action" value="admin_check_issue">点検を依頼する</button>
+          </form>
+          <?php endif; ?>
+        </span>
+      </li>
+    <?php endforeach; ?>
+  </ul>
+</section>
+<?php endif; ?>
 <?php if ($halfPassword !== null): ?>
 <section class="card">
   <div class="flash flash-info" role="status">

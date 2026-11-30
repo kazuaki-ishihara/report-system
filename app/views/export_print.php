@@ -7,6 +7,8 @@
 /** @var array|null $departmentBreakdownList 全課共通の調査のとき survey_department_breakdown() の結果（課ごとのまとめも出す。K-066） */
 $surveyTallyList = $surveyTallyList ?? null;
 $departmentBreakdownList = $departmentBreakdownList ?? null;
+/** @var array|null $overallTextAnswerList 全課共通の調査の自由記入（survey_text_answers()） */
+$overallTextAnswerList = $overallTextAnswerList ?? [];
 /** @var bool[] $nowrapColumnList 列ごとに、折り返さないか（月次報告。短い値の「2026-/09」「P-/0004」のような途中の折り返しを防ぐ） */
 $nowrapColumnList = $nowrapColumnList ?? [];
 $nowrapClass = function (int $columnIndex) use ($nowrapColumnList): string {

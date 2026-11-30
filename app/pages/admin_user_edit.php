@@ -196,6 +196,41 @@ if (is_post()) {
         }
         rk_cancel();
 
+    } elseif ($target !== null && $action === 'personal_link') {
+        // 管理のアカウントを、本人のふだんのアカウントにひも付ける（管理者と補佐（開発担当）だけ。K-080）
+        $tid = (int) $target['id'];
+        if (!has_admin_authority($user)) {
+            error_page(403);
+        }
+        if (!user_row_is_system_manager($target) || (int) $target['is_active'] !== 1) {
+            error_page(400);
+        }
+        if (!admin_check_is_supported()) {
+            error_page(400, msg('この操作は、migrate.php を流したあとで使えます。'));
+        }
+        $personalRaw = post_str('personal_user_id');
+        $newPersonalUserId = null;
+        if ($personalRaw !== '') {
+            $candidateIdList = array_map('intval', array_column(admin_check_link_candidates($tid), 'id'));
+            if (preg_match('/\A\d+\z/', $personalRaw) !== 1 || !in_array((int) $personalRaw, $candidateIdList, true)) {
+                $errors[] = msg('ふだんのアカウントが正しくありません（管理者・補佐のアカウントと、ほかの管理のアカウントにひも付いた人は選べません）');
+            } else {
+                $newPersonalUserId = (int) $personalRaw;
+            }
+        }
+        $currentPersonalUserId = $target['personal_user_id'] === null ? null : (int) $target['personal_user_id'];
+        if (!$errors && $newPersonalUserId === $currentPersonalUserId) {
+            $errors[] = msg('ふだんのアカウントが今と同じです');
+        }
+        $reason = security_confirm_operator($user, $errors);
+        if (!$errors) {
+            admin_check_link($user, $target, $newPersonalUserId, $reason);
+            flash('success', $newPersonalUserId === null
+                ? msg('ふだんのアカウントを外しました。前のふだんのアカウントに知らせました')
+                : msg('ふだんのアカウントをひも付けました。この管理のアカウントにログインがあるたびに、ふだんのアカウントのホームに知らせます'));
+            rk_done('/admin/user_edit.php?id=' . $tid);
+        }
+        rk_cancel();
     } elseif ($target !== null && $action === 'codes_issue') {
         // 予備のコードの発行（2 段階認証が未設定の人。補佐（開発担当）だけ。本人への知らせと記録を残す。2026-11-26）
         $tid = (int) $target['id'];
@@ -330,5 +365,8 @@ render('admin_user_edit', [
     'isOperatorDeputy' => $isOperatorDeputy,
     'adminDeputyCount' => admin_deputy_count($target === null ? null : (int) $target['id']),
     'lastLogin'   => $target === null ? null : db_val("SELECT MAX(created_at) FROM access_logs WHERE user_id = ? AND action = 'auth' AND target = 'login:ok'", [(int) $target['id']]),
+    // 管理のアカウントのふだんのアカウント（K-080。管理者と補佐（開発担当）だけが見る・変える）
+    'personalUser'        => $target === null ? null : admin_check_personal_of($target),
+    'personalCandidateList' => ($target !== null && has_admin_authority($user) && user_row_is_system_manager($target) && admin_check_is_supported()) ? admin_check_link_candidates((int) $target['id']) : null,
     'backupCodeRemaining' => $target === null ? 0 : (int) db_val('SELECT COUNT(*) FROM user_backup_codes WHERE user_id = ?', [(int) $target['id']]),
 ]);

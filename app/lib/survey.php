@@ -13,8 +13,13 @@ function survey_find(int $id): ?array
     return db_one('SELECT * FROM adhoc_requests WHERE id = ? AND deleted_at IS NULL', [$id]);
 }
 
-/** 全課共通の調査で使える答え方（選択式とチェックだけ。だれも個人の回答を見ないため、集計できるものに限る。K-066） */
-const SURVEY_ALL_DEPARTMENTS_TYPES = ['select', 'radio', 'multi_check', 'checkbox'];
+/**
+ * 全課共通の調査で使える答え方（K-066）: 選択式・チェックと、自由記入（1 行・複数行の文）。
+ * 自由記入の答えは、全課の分だけを、名前を付けずに文の順に並べて出す（課ごとには出さない。答えた人・順番を分からなくするため。2026-11-30 指示）
+ */
+const SURVEY_ALL_DEPARTMENTS_TYPES = ['select', 'radio', 'multi_check', 'checkbox', 'single_text', 'multi_text'];
+/** 自由記入の答え方（全課共通の調査の結果で、文の一覧として出す） */
+const SURVEY_TEXT_TYPES = ['single_text', 'multi_text'];
 
 /** 全課共通の調査か（department_id が NULL。システム管理者・補佐・人財管理者が作る。K-066・K-071） */
 function survey_is_all_departments(array $req): bool
@@ -226,6 +231,38 @@ function survey_tally(array $questionList, array $responseList, array $answerByR
 }
 
 /**
+ * 自由記入の質問ごとの、答えの文の一覧（全課共通の調査の結果・出力。K-066）。
+ * 名前は付けず、文の順（文字の順）に並べる（答えた順や回答の番号から、だれの答えかを分からなくするため）。空の答えは未回答として数える。
+ *
+ * @param array<int, array<string, mixed>> $questionList survey_fields() の質問
+ * @param array<int, array<string, mixed>> $responseList 提出済みの回答（id を持つ）
+ * @param array<int, array<int, string|null>> $answerByResponseId survey_answers() の値
+ * @return array<int, array{question: array<string, mixed>, text_list: string[], unanswered_count: int}>
+ */
+function survey_text_answers(array $questionList, array $responseList, array $answerByResponseId): array
+{
+    $textAnswerList = [];
+    foreach ($questionList as $question) {
+        if (!in_array($question['type'], SURVEY_TEXT_TYPES, true)) {
+            continue;
+        }
+        $textList = [];
+        $unansweredCount = 0;
+        foreach ($responseList as $response) {
+            $answerText = trim((string) ($answerByResponseId[(int) $response['id']][$question['id']] ?? ''));
+            if ($answerText === '') {
+                $unansweredCount++;
+            } else {
+                $textList[] = $answerText;
+            }
+        }
+        sort($textList, SORT_STRING);
+        $textAnswerList[] = ['question' => $question, 'text_list' => $textList, 'unanswered_count' => $unansweredCount];
+    }
+    return $textAnswerList;
+}
+
+/**
  * 全課共通の調査の、課ごとのまとめ（G-11 の結果・出力。K-066）。
  * 課は回答した時点ではなく、今の所属で数える（異動した人は今の課。所属がなくなった人は「所属なし」）。
  * 課ごとの内訳は、回答者の人数にかかわらず出す（数字を知るための機能のため。名前は出さない）。回答者が 0 人の課だけ null（「回答なし」）。
@@ -283,7 +320,7 @@ function survey_department_breakdown(int $requestId, array $questionList, array 
  *
  * @return array{header: string[], rows: array<int, string[]>, status_rows: array<int, string[]>}
  */
-function survey_all_departments_export_table(array $overallTallyList, array $departmentBreakdownList): array
+function survey_all_departments_export_table(array $overallTallyList, array $departmentBreakdownList, array $overallTextAnswerList = []): array
 {
     $tallyRowList = function (string $departmentName, array $tallyList): array {
         $rowList = [];
@@ -296,6 +333,13 @@ function survey_all_departments_export_table(array $overallTallyList, array $dep
         return $rowList;
     };
     $rowList = $tallyRowList('全課', $overallTallyList);
+    // 自由記入: 全課の分だけ、1 行に 1 つの答え（名前・課は出さない）
+    foreach ($overallTextAnswerList as $textAnswer) {
+        foreach ($textAnswer['text_list'] as $answerText) {
+            $rowList[] = ['全課', $textAnswer['question']['label'] . '（自由記入）', $answerText, '', ''];
+        }
+        $rowList[] = ['全課', $textAnswer['question']['label'] . '（自由記入）', '未回答', (string) $textAnswer['unanswered_count'], ''];
+    }
     $statusRowList = [['課', '対象', '回答', '回答率']];
     foreach ($departmentBreakdownList as $departmentBreakdown) {
         $statusRowList[] = [

@@ -5,6 +5,8 @@
 /** @var string[]|null $shownBackupCodes 見せる予備のコード（確認・発行の直後だけ） */
 /** @var string|null $shownRecoveryCode */
 /** @var bool $isIssuedBackupCodes 発行した予備のコードか */
+/** @var array|null $personalUser 管理のアカウントにひも付けたふだんのアカウント（K-080） */
+/** @var array|null $personalCandidateList ひも付けられる人（管理者と補佐（開発担当）が、管理のアカウントを開いたときだけ） */
 /** @var array $errors */
 /** @var array $departments */
 /** @var array $roleTitles */
@@ -107,6 +109,26 @@ $selfUrl = $target === null ? '/admin/user_edit.php' : '/admin/user_edit.php?id=
         </form>
       <?php endforeach; ?>
     </div>
+    <?php if ($personalCandidateList !== null && (int) $target['is_active'] === 1): ?>
+    <h2 id="personal-account">ふだんのアカウント（管理のアカウントの点検）</h2>
+    <p class="note"><?= h_phrases('本人が報告を出すときに使うアカウントです。この管理のアカウントにログインがあるたびに、ふだんのアカウントのホームに知らせます。点検の依頼も、ふだんのアカウントに出します。変えると、前と後のふだんのアカウントの両方に、あなたの名前と役割・理由を知らせます。') ?></p>
+    <p>今のふだんのアカウント: <strong><?= h($personalUser === null ? '（なし）' : security_display_name($personalUser) . '（' . (string) $personalUser['login_id'] . '）') ?></strong></p>
+    <?php if (!security_is_frozen($target)): ?>
+    <form method="post" action="<?= h(url($selfUrl)) ?>" class="form">
+      <?= form_hidden() ?>
+      <label for="personal_user_id">ふだんのアカウント</label>
+      <select id="personal_user_id" name="personal_user_id">
+        <option value="">（なし）</option>
+        <?php foreach ($personalCandidateList as $personalCandidate): ?><option value="<?= (int) $personalCandidate['id'] ?>" <?= $personalUser !== null && (int) $personalUser['id'] === (int) $personalCandidate['id'] ? 'selected' : '' ?>><?= h(security_display_name($personalCandidate) . '（' . (string) $personalCandidate['login_id'] . '）') ?></option><?php endforeach; ?>
+      </select>
+      <label for="personal_reason">理由（ふだんのアカウントに知らせます）</label>
+      <input id="personal_reason" name="reason" type="text" maxlength="<?= SECURITY_REASON_MAX_LENGTH ?>" required>
+      <label for="personal_operator_password">あなたのパスワード</label>
+      <input id="personal_operator_password" name="operator_password" type="password" autocomplete="current-password" required>
+      <button type="submit" name="action" value="personal_link">ふだんのアカウントを保存</button>
+    </form>
+    <?php endif; ?>
+    <?php endif; ?>
     <?php if (has_admin_authority($user) && (int) $target['id'] !== (int) $user['id'] && $target['totp_enabled_at'] !== null && !security_is_frozen($target) && !security_is_protected($target)): ?>
     <h2>予備のコードの確認・復旧コード</h2>
     <p class="note"><?= h_phrases('本人に、あなたの名前と役割・理由を知らせます（本人のホームに 30 日出ます。消せません）。記録にも残ります。') ?></p>

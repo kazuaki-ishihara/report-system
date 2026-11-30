@@ -21,6 +21,9 @@
     <li><span>結果の扱い</span><span><?= $req['result_visibility'] === 'summary' ? '集計のみを依頼元に渡します（個人の回答は渡しません）' : '回答は課長が確認し、必要な範囲で依頼元に渡します' ?></span></li>
   </ul>
   <?php if ($req['purpose'] !== ''): ?><p>目的: <?= nl2br(h($req['purpose'])) ?></p><?php endif; ?>
+  <?php if (survey_is_all_departments($req) && array_filter($questions, function (array $question): bool { return in_array($question['type'], SURVEY_TEXT_TYPES, true); })): ?>
+    <p class="note"><?= h_phrases(msg('自由記入の質問に書いた文は、名前を付けずに、そのまま結果を見る人に見えます。名前や、だれのことか分かることは書かないでください。')) ?></p>
+  <?php endif; ?>
   <?php if ($response !== null && $response['submitted_at'] !== null): ?>
     <p class="note">回答済み（<?= h(display_datetime($response['submitted_at'])) ?>）。<?= $open ? '期限までは直せます。' : '' ?></p>
   <?php endif; ?>

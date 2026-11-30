@@ -455,11 +455,11 @@ def main():
         db.backup(target)
         target.execute("PRAGMA foreign_keys = OFF")
         target.execute("PRAGMA legacy_alter_table = ON")
-        # 知らせの表を、種類に codes_issue が無い前の形にする（知らせを 1 件残す）
+        # 知らせの表を、種類に codes_issue・admin_report が無い前の形にする（知らせを 1 件残す）
         notice_ddl = target.execute("SELECT sql FROM sqlite_master WHERE name = 'security_notices'").fetchone()[0]
         any_user_id = target.execute("SELECT MIN(id) FROM users").fetchone()[0]
         target.execute("DROP TABLE security_notices")
-        target.execute(notice_ddl.replace(", 'codes_issue'", ""))
+        target.execute(notice_ddl.replace(", 'codes_issue', 'admin_report'", ""))
         target.execute("INSERT INTO security_notices (user_id, kind, actor_id, actor_name, actor_role, reason, created_at) VALUES (?, 'codes_view', ?, '検証', 'システム管理者', '検証', '2026-11-01 00:00:00')", (any_user_id, any_user_id))
         target.commit()
         # 作り直しで外部キーが合わないときは元に戻す: 無い利用者への知らせがある写し（調査の表は今の形なので、知らせの表だけが作り直しの対象）
@@ -470,6 +470,19 @@ def main():
         broken.execute("INSERT INTO security_notices (user_id, kind, actor_id, actor_name, actor_role, reason, created_at) VALUES (999999, 'codes_view', ?, '検証', 'システム管理者', '検証', '2026-11-01 00:00:00')", (any_user_id,))
         broken.commit()
         broken.close()
+        # onion と同じ形: 種類に codes_issue はあるが、admin_report（K-080）が無い知らせの表だけの写し
+        only_codes_issue = os.path.join(work, "only_codes_issue.sqlite")
+        partial = sqlite3.connect(only_codes_issue)
+        db.backup(partial)
+        partial.execute("PRAGMA foreign_keys = OFF")
+        partial.execute("DROP TABLE security_notices")
+        partial.execute(notice_ddl.replace(", 'admin_report'", ""))
+        # K-080 の表と列も無い形にする（onion は 70377d4 の DB）
+        for dropped_sql in ("DROP INDEX ux_users_personal_user", "DROP TABLE admin_account_notices", "DROP TABLE admin_account_checks", "ALTER TABLE users DROP COLUMN personal_user_id"):
+            partial.execute(dropped_sql)
+        partial.execute("INSERT INTO security_notices (user_id, kind, actor_id, actor_name, actor_role, reason, created_at) VALUES (?, 'codes_issue', ?, '検証', 'システム管理者', '検証', '2026-11-01 00:00:00')", (any_user_id, any_user_id))
+        partial.commit()
+        partial.close()
         ddl = target.execute("SELECT sql FROM sqlite_master WHERE name = 'adhoc_requests'").fetchone()[0]
         columns = ", ".join(r[1] for r in target.execute("PRAGMA table_info(adhoc_requests)"))
         target.execute("DELETE FROM adhoc_requests WHERE department_id IS NULL")
@@ -509,12 +522,23 @@ def main():
         check("migrate.php が表を作り直し、中身（調査・質問・回答）が残る", code == 0 and [r[3] for r in after.execute("PRAGMA table_info(adhoc_requests)") if r[1] == "department_id"] == [0]
               and [after.execute("SELECT COUNT(*) FROM " + t).fetchone()[0] for t in ("adhoc_requests", "adhoc_request_fields", "adhoc_responses")] == counts, out[-300:])
         check("作り直しても外部キーの食い違いがない", after.execute("PRAGMA foreign_key_check").fetchall() == [])
-        check("migrate.php が知らせの表を作り直し（種類に codes_issue を足す）、知らせが残る",
-              "'codes_issue'" in after.execute("SELECT sql FROM sqlite_master WHERE name = 'security_notices'").fetchone()[0]
-              and after.execute("SELECT COUNT(*) FROM security_notices WHERE reason = '検証'").fetchone()[0] == 1 and "codes_issue を足した" in out, out[-300:])
+        notice_sql_after = after.execute("SELECT sql FROM sqlite_master WHERE name = 'security_notices'").fetchone()[0]
+        check("migrate.php が知らせの表を作り直し（種類に codes_issue・admin_report を足す）、知らせが残る",
+              "'codes_issue'" in notice_sql_after and "'admin_report'" in notice_sql_after
+              and after.execute("SELECT COUNT(*) FROM security_notices WHERE reason = '検証'").fetchone()[0] == 1 and "admin_report を足した" in out, out[-300:])
         after.close()
         code, out = command("migrate.php", "--db=" + old)
-        check("2 回目の migrate.php は表を作り直さない", code == 0 and "作り直" not in out and "codes_issue を足した" not in out, out[-300:])
+        check("2 回目の migrate.php は表を作り直さない", code == 0 and "作り直" not in out and "を足した（予備のコード" not in out, out[-300:])
+        code, out = command("migrate.php", "--db=" + only_codes_issue)
+        after = sqlite3.connect(only_codes_issue)
+        check("codes_issue だけがある知らせの表（onion の形）も作り直し、admin_report を足す。知らせが残る",
+              code == 0 and "'admin_report'" in after.execute("SELECT sql FROM sqlite_master WHERE name = 'security_notices'").fetchone()[0]
+              and after.execute("SELECT COUNT(*) FROM security_notices WHERE kind = 'codes_issue' AND reason = '検証'").fetchone()[0] == 1
+              and after.execute("PRAGMA foreign_key_check").fetchall() == [], out[-300:])
+        check("migrate.php が管理のアカウントの点検の表と列を足す（K-080）",
+              after.execute("SELECT COUNT(*) FROM sqlite_master WHERE name IN ('admin_account_notices', 'admin_account_checks', 'ux_users_personal_user')").fetchone()[0] == 3
+              and "personal_user_id" in [r[1] for r in after.execute("PRAGMA table_info(users)")])
+        after.close()
         for label, broken_path, table_sql, count_sql, expected_old in (
                 ("知らせの表", fail_notice, "SELECT sql FROM sqlite_master WHERE name = 'security_notices'", "SELECT COUNT(*) FROM security_notices", "codes_issue"),
                 ("調査の表", fail_survey, "SELECT sql FROM sqlite_master WHERE name = 'adhoc_requests'", "SELECT COUNT(*) FROM adhoc_requests", "department_id INTEGER NOT NULL")):
@@ -526,7 +550,7 @@ def main():
             sql_after, count_after = after.execute(table_sql).fetchone()[0], after.execute(count_sql).fetchone()[0]
             leftover = after.execute("SELECT COUNT(*) FROM sqlite_master WHERE name LIKE '%_rebuild'").fetchone()[0]
             after.close()
-            still_old = (expected_old not in sql_after) if expected_old == "codes_issue" else (expected_old in sql_after)
+            still_old = (expected_old not in sql_after) if expected_old == "codes_issue" else (expected_old in sql_after)   # 知らせの表は codes_issue も admin_report も無いまま
             check("migrate.php: %sの作り直しで外部キーが合わなければ失敗にし、表を元のまま残す" % label,
                   code != 0 and "外部キーが合いません" in out and sql_after == sql_before and still_old and count_after == count_before and leftover == 0, (code, out[-300:]))
         runner = os.path.join(work, "chat.php")

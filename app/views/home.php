@@ -11,6 +11,36 @@
 /** @var array $reviewSections */
 $editUrl = url('/reports/edit.php?period=' . rawurlencode($period));
 ?>
+<?php /** @var array $adminNoticeList 管理のアカウントへのログイン・ひも付けの変更の知らせ（ふだんのアカウント。K-080） */ ?>
+<?php foreach (array_slice($adminNoticeList, 0, ADMIN_NOTICE_SHOWN_MAX) as $adminNotice): ?>
+  <div class="flash flash-error admin-account-notice" role="alert">
+    <p><?= h_phrases(admin_check_notice_text($adminNotice)) ?></p>
+    <form method="post" action="<?= h(url('/account_check.php')) ?>" class="inline">
+      <?= form_hidden() ?>
+      <input type="hidden" name="notice_id" value="<?= (int) $adminNotice['id'] ?>">
+      <button type="submit" name="action" value="notice_ack">心当たりがある（消す）</button>
+    </form>
+    <form method="post" action="<?= h(url('/account_check.php')) ?>" class="inline" data-confirm="<?= h(msg('管理のアカウントを一時凍結し、ほかのシステム管理者と補佐（開発担当）に知らせます。よろしいですか？')) ?>">
+      <?= form_hidden() ?>
+      <input type="hidden" name="notice_id" value="<?= (int) $adminNotice['id'] ?>">
+      <button type="submit" name="action" value="notice_report">心当たりがない（管理のアカウントを凍結する）</button>
+    </form>
+  </div>
+<?php endforeach; ?>
+<?php if (count($adminNoticeList) > ADMIN_NOTICE_SHOWN_MAX): ?>
+  <div class="flash flash-error" role="alert"><?= h_phrases(msg('管理のアカウントの知らせが、ほかに {count} 件あります。上の知らせを確かめると出ます', ['count' => count($adminNoticeList) - ADMIN_NOTICE_SHOWN_MAX])) ?></div>
+<?php endif; ?>
+<?php /** @var array $adminCheckList 答えを待つ、管理のアカウントの点検の依頼（ふだんのアカウント） */ ?>
+<?php foreach ($adminCheckList as $adminCheck): ?>
+  <div class="flash flash-error" role="alert"><a href="<?= h(url('/account_check.php?id=' . (int) $adminCheck['id'])) ?>"><?= h_phrases(admin_check_request_text($adminCheck) . msg('開いて、ログインと操作に心当たりがあるかを確かめてください')) ?></a></div>
+<?php endforeach; ?>
+<?php /** @var array{overdue: array, frozen: array} $adminCheckAlerts ほかの人の管理のアカウント（答えのない点検の依頼・凍結） */ ?>
+<?php foreach ($adminCheckAlerts['overdue'] as $overdueCheck): ?>
+  <div class="flash flash-error" role="alert"><?= h_phrases(msg('管理のアカウント（{account}）の点検の答えがありません（{date} に依頼）。本人に声をかけてください', ['account' => (string) $overdueCheck['admin_login_id'], 'date' => display_datetime((string) $overdueCheck['created_at'])])) ?></div>
+<?php endforeach; ?>
+<?php foreach ($adminCheckAlerts['frozen'] as $frozenAdmin): ?>
+  <div class="flash flash-error" role="alert"><?= h_phrases(msg('管理のアカウント（{account}）が凍結しています（{date}）。本人と連絡を取り、管理のアカウントでログインして「アカウントの凍結」の画面で対応してください', ['account' => (string) $frozenAdmin['admin_login_id'], 'date' => display_datetime((string) $frozenAdmin['frozen_at'])])) ?></div>
+<?php endforeach; ?>
 <?php /** @var array $securityNoticeList 本人への知らせ（予備のコードの確認など。30 日。消せない） */ ?>
 <?php foreach ($securityNoticeList as $securityNotice): ?>
   <div class="flash flash-error security-notice" role="alert">

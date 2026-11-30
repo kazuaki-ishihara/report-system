@@ -21,11 +21,29 @@ $tempUser = null;
 
 if (is_post()) {
     $action = post_str('action');
-    if (!in_array($action, ['freeze_reinit', 'lead_recovery_request', 'lead_recovery_approve', 'lead_recovery_cancel', 'mass_request', 'mass_approve', 'mass_cancel'], true)) {
+    if (!in_array($action, ['admin_check_issue', 'freeze_reinit', 'lead_recovery_request', 'lead_recovery_approve', 'lead_recovery_cancel', 'mass_request', 'mass_approve', 'mass_cancel'], true)) {
         error_page(400);
     }
     rk_begin('security.' . $action, (int) $user['id']);
-    if ($action === 'freeze_reinit') {
+    if ($action === 'admin_check_issue') {
+        // 管理のアカウントの点検を依頼する（管理者と補佐（開発担当）。K-080）。差出人は依頼した人の名前
+        if (!$isAuthority) {
+            error_page(403);
+        }
+        $checkedAdmin = db_one('SELECT * FROM users WHERE id = ? AND is_active = 1', [input_id('user_id', 'POST')]);
+        if ($checkedAdmin === null || !user_row_is_system_manager($checkedAdmin)) {
+            error_page(404);
+        }
+        if (admin_check_personal_of($checkedAdmin) === null || security_is_frozen($checkedAdmin)) {
+            error_page(400, msg('ふだんのアカウントをひも付けていないか、凍結中のため、点検を依頼できません。'));
+        }
+        if (admin_check_issue($user, $checkedAdmin) === null) {
+            flash('info', msg('答えを待つ点検の依頼があるため、新しく出していません'));
+        } else {
+            flash('success', msg('点検を依頼しました。本人のふだんのアカウントのホームに出ます'));
+        }
+        rk_done('/admin/security.php#admin-check');
+    } elseif ($action === 'freeze_reinit') {
         if (!$isAuthority) {
             error_page(403);
         }
@@ -131,5 +149,6 @@ render('admin_security', [
     })),
     'title' => 'アカウントの凍結', 'user' => $user, 'errors' => $errors, 'temp' => $temp, 'tempUser' => $tempUser,
     'isAuthority' => $isAuthority, 'freezeList' => $isAuthority ? security_open_freezes() : [], 'massResetState' => security_mass_reset_state(), 'massResetRequest' => security_mass_reset_request(),
+    'adminCheckStatusList' => $isAuthority ? admin_check_status_list() : [],
     'canApproveMassReset' => security_can_approve_mass_reset($user, security_mass_reset_request()),
 ]);

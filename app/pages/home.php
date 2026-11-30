@@ -112,7 +112,16 @@ $roleDutyList = role_summary_duty_list($uid);
 // 総入れ替えの 2 人（管理者・補佐（開発担当）。いないときは別の補佐。K-075）
 $isMassResetMember = security_is_supported() && security_is_mass_reset_member($user);
 
+// 管理のアカウントの点検（K-080）: ふだんのアカウントへの知らせ・点検の依頼と、ほかの人の管理のアカウントの様子
+$isPersonalOfAdmin = admin_check_is_personal_of_any($uid);
+$emptyAdminCheckAlerts = ['overdue' => [], 'frozen' => []];
+$adminCheckAlerts = $isPersonalOfAdmin ? admin_check_alerts_for_others($uid, true)
+    : (has_admin_authority($user) ? ['overdue' => admin_check_alerts_for_others($uid, false)['overdue'], 'frozen' => []] : $emptyAdminCheckAlerts);
+
 render('home', [
+    'adminNoticeList'             => admin_check_notices_for($uid),
+    'adminCheckList'              => admin_check_pending_for($uid),
+    'adminCheckAlerts'            => $adminCheckAlerts,
     'securityNoticeList'          => security_notices_of($uid),
     'openFreezeCount'             => has_admin_authority($user) ? count(security_open_freezes()) : 0,
     'isMassResetNeeded'           => $isMassResetMember && security_mass_reset_state()['isNeeded'],

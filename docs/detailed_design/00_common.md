@@ -56,6 +56,7 @@ report-system/                       ← リポジトリ
     │   ├── message.php              画面の文言（msg()。課長が変えた文言を出す。G-17）
     │   ├── messages_catalog.php     変えられる文言の一覧（tools/lib/msg_catalog.py が作る）
     │   ├── account_security.php    予備のコードの確認・復旧コード・凍結・総入れ替え（G-14 §6.11）
+    │   ├── admin_check.php         管理のアカウントの点検（ふだんのアカウントへの知らせ・点検の依頼。G-14 §6.12）
     │   ├── backup.php              DB のバックアップ
     │   ├── expense.php             通勤定期代の精算（G-26）
     │   ├── faq_chat_log.php        よくある質問のチャットの記録（G-25）
