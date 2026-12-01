@@ -9,10 +9,13 @@
     python3 tools/lib/mdview.py docs/operation_manual.md -o docs/manual/operation_manual.html --check   # 最新かだけを確かめる（自動検証の工程）
     python3 tools/lib/mdview.py docs/operation_manual.md -o 操作マニュアル.html --embed   # 画像をファイルの中に入れる（1 つのファイルで、どこに写しても画像が出る）
     python3 tools/lib/mdview.py docs --mermaid                    # mermaid の図を描く（CDN から読み込む。ネットが要る）
+    python3 tools/lib/mdview.py docs --notes ..                   # Git の外のメモ（仮設定.md・未着手.md・手順書の .txt）も一覧に出す
 
 - ファイルを渡すと、HTML を一時フォルダに書いてブラウザーで開く。
 - フォルダを渡すか --serve を付けると、127.0.0.1 だけで待ち受けるサーバーを起動する。
   .md へのリンクをたどって読める（止めるときは Ctrl + C）。
+- docs/ を渡すと、最初の画面は「文書の一覧」（分類ごと。題名・何の文書か・最終更新・絞り込み）。分類は DOC_CATALOG で決める。
+  --notes <フォルダ> を付けると、そのフォルダの .md・.txt（Git の外のメモ）も「Git の外のメモ」として一覧に出し、読める（読むだけ）。
 - ブラウザーは Python の webbrowser で開く（Linux は xdg-open・環境変数 BROWSER、Windows・macOS は既定のブラウザー）。
   画面のない端末では --no-open を付け、出た URL・ファイルを別の端末から開く。
 - 生の HTML は書き出さない（Markdown の中の <tag> は文字として出す）。
@@ -27,6 +30,7 @@ import os
 import pathlib
 import re
 import socketserver
+import subprocess
 import sys
 import tempfile
 import urllib.parse
@@ -552,6 +556,7 @@ def _open_in_browser(url):
 class _Handler(http.server.SimpleHTTPRequestHandler):
     root = "."
     mermaid = False
+    notes_root = None   # --notes のフォルダ（Git の外のメモ）。/_notes/ で読む
 
     def log_message(self, fmt, *args):      # 静かにする（エラーだけ出す）
         if args and str(args[1]).startswith(("4", "5")):
@@ -566,6 +571,13 @@ class _Handler(http.server.SimpleHTTPRequestHandler):
         return target, rel
 
     def do_GET(self):
+        request_path = urllib.parse.unquote(urllib.parse.urlsplit(self.path).path)
+        if request_path.startswith("/_notes/") and self.notes_root:
+            self._send_note(request_path[len("/_notes/"):])
+            return
+        if request_path == "/" and _is_docs_root(self.root):
+            self._send_html(build_catalog(self.root, self.notes_root))
+            return
         target, rel = self._resolve()
         if target is None or not os.path.exists(target):
             self.send_error(404, "Not Found")
@@ -597,6 +609,22 @@ class _Handler(http.server.SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
+    def _send_note(self, name):
+        """Git の外のメモを読む（--notes のフォルダの直下の .md・.txt だけ）"""
+        if not name or "/" in name or "\\" in name or not name.lower().endswith((".md", ".txt")):
+            self.send_error(404, "Not Found")
+            return
+        note_path = os.path.join(self.notes_root, name)
+        if not os.path.isfile(note_path):
+            self.send_error(404, "Not Found")
+            return
+        crumb = '<p class="crumb"><a href="/">文書の一覧</a> / Git の外のメモ</p>'
+        if name.lower().endswith(".md"):
+            self._send_html(render_file(note_path, mermaid=self.mermaid, crumb_html=crumb))
+            return
+        note_text = _read_text(note_path)
+        self._send_html(build_page(name, "<h1>{}</h1><pre class=\"note-text\">{}</pre>".format(html.escape(name), html.escape(note_text)), [], crumb))
+
     def _crumb(self, rel):
         parts = [p for p in rel.replace("\\", "/").split("/") if p]
         links = ['<a href="/">{}</a>'.format(html.escape(os.path.basename(os.path.realpath(self.root)) or "/"))]
@@ -627,6 +655,172 @@ class _Handler(http.server.SimpleHTTPRequestHandler):
         return build_page(name, body, [], self._crumb(rel + "/x"))
 
 
+# ====================================================================
+# 文書の一覧（docs/ を開いたときの最初の画面）
+# ====================================================================
+
+# 分類（表示の順）と、その分類に入る文書（docs/ からの場所。末尾が / なら、そのフォルダの .md すべて）と、何の文書か
+DOC_CATALOG = [
+    ("要件・全体の設計", [
+        ("requirements.md", "要件定義書。要件の分類ごとの番号と、実装の状況（○ onion にある・△ dev8_3 にある・× まだ）"),
+        ("basic_design.md", "基本設計書。機能の一覧・画面の一覧・組織と利用の範囲・暗号化・保管期限"),
+        ("system_architecture.md", "システムの構成。サーバーの配置・PHP・DB・鍵・バックアップ・反映のしかた"),
+        ("redesign_plan.md", "見直しの計画（記録。今の実装と違ってよい）"),
+    ]),
+    ("詳細設計", [
+        ("detailed_design/README.md", "詳細設計書の目次"),
+        ("detailed_design/00_common.md", "共通編（ファイルの構成・共通の処理・暗号化・権限・困った書き込み §16）"),
+        ("detailed_design/01_database.md", "DB 編（表・列・暗号化する列・保管期限）"),
+        ("detailed_design/", "画面ごとの詳細設計（G-01〜）"),
+    ]),
+    ("マニュアル（利用者向け）", [
+        ("operation_manual.md", "操作マニュアル（全員）。HTML は manual/operation_manual.html"),
+        ("manager_manual.md", "課長・課長代理・主任向けマニュアル。HTML は manual/manager_manual.html"),
+        ("admin_manual.md", "システム運用のマニュアル（システム管理者・補佐）。HTML は manual/admin_manual.html"),
+    ]),
+    ("運用の手順", [
+        ("org_revision.md", "組織の改訂の手順（毎年・年の途中で役職者が辞めたとき）"),
+        ("project_ledger.md", "案件台帳（客先名・案件名とコードの対応）の使い方"),
+    ]),
+    ("検証", [
+        ("verification_items.md", "検証の項目の一覧（全工程を流したときの、画面ごとの数）"),
+    ]),
+    ("作業の記録", [
+        ("work_resume.md", "作業再開ポイント（守るルール・今の状況・次の作業。再開のときに最初に読む）"),
+    ]),
+]
+
+
+def _is_docs_root(root):
+    """docs/ のフォルダか（一覧の画面を出すか）"""
+    return os.path.isfile(os.path.join(root, "requirements.md")) or os.path.isfile(os.path.join(root, "basic_design.md"))
+
+
+def _read_text(path):
+    with open(path, "rb") as handle:
+        raw = handle.read()
+    for encoding in ("utf-8-sig", "cp932"):
+        try:
+            return raw.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    return raw.decode("utf-8", "replace")
+
+
+def _git_dates(root):
+    """文書ごとの最後のコミットの日（git が無い・リポジトリでなければ空）"""
+    try:
+        output = subprocess.run(["git", "-C", root, "-c", "core.quotepath=false", "log", "--format=@%ad", "--date=short", "--name-only", "--", "."],
+                                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=20).stdout.decode("utf-8", "replace")
+        prefix = subprocess.run(["git", "-C", root, "rev-parse", "--show-prefix"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                timeout=10).stdout.decode("utf-8", "replace").strip()
+    except (OSError, subprocess.SubprocessError):
+        return {}
+    date_by_path = {}
+    current_date = ""
+    for line in output.splitlines():
+        if line.startswith("@"):
+            current_date = line[1:]
+        elif line.strip():
+            relative = line.strip()[len(prefix):] if prefix and line.strip().startswith(prefix) else line.strip()
+            date_by_path.setdefault(relative, current_date)
+    return date_by_path
+
+
+def _git_changed(root):
+    """コミットしていない変更がある文書（docs/ からの場所）。git が無ければ空"""
+    try:
+        output = subprocess.run(["git", "-C", root, "-c", "core.quotepath=false", "status", "--porcelain", "--relative", "--", "."],
+                                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=20).stdout.decode("utf-8", "replace")
+    except (OSError, subprocess.SubprocessError):
+        return set()
+    return {line[3:].strip().strip('"') for line in output.splitlines() if len(line) > 3}
+
+
+def _catalog_row(root, relative, description, date_by_path, changed=frozenset()):
+    full_path = os.path.join(root, *relative.split("/"))
+    title = _first_heading(full_path) or os.path.basename(relative)
+    href = "/" + "/".join(urllib.parse.quote(part) for part in relative.split("/"))
+    committed = date_by_path.get(relative, "")
+    modified = ""
+    try:
+        import datetime as _datetime
+        modified = _datetime.datetime.fromtimestamp(os.path.getmtime(full_path)).strftime("%Y-%m-%d")
+    except OSError:
+        pass
+    pending = " <span class=\"doc-tag\">コミット前の変更</span>" if relative in changed else ("" if committed else " <span class=\"doc-tag\">Git に無い</span>")
+    return ('<tr><td><a href="{href}">{title}</a><br><span class="doc-path">{path}</span></td><td>{description}</td><td class="doc-date">{date}{pending}</td></tr>'
+            .format(href=href, title=html.escape(title), path=html.escape(relative), description=html.escape(description),
+                    date=html.escape(committed or modified), pending=pending))
+
+
+def build_catalog(root, notes_root=None):
+    """docs/ の文書の一覧（分類ごと）。分類に載っていない .md は「そのほか」に出す"""
+    date_by_path = _git_dates(root)
+    changed = _git_changed(root)
+    listed = set()
+    sections = []
+    total = 0
+    for category, entries in DOC_CATALOG:
+        rows = []
+        for relative, description in entries:
+            if relative.endswith("/"):
+                directory = os.path.join(root, *relative.strip("/").split("/"))
+                for name in sorted(os.listdir(directory)) if os.path.isdir(directory) else []:
+                    child = relative + name
+                    if name.lower().endswith(".md") and child not in listed and child not in {e[0] for _, es in DOC_CATALOG for e in es}:
+                        rows.append(_catalog_row(root, child, _first_heading(os.path.join(directory, name)), date_by_path, changed))
+                        listed.add(child)
+            elif os.path.isfile(os.path.join(root, *relative.split("/"))):
+                rows.append(_catalog_row(root, relative, description, date_by_path, changed))
+                listed.add(relative)
+        total += len(rows)
+        sections.append((category, rows))
+    others = []
+    for directory, _, files in os.walk(root):
+        for name in sorted(files):
+            relative = os.path.relpath(os.path.join(directory, name), root).replace(os.sep, "/")
+            if name.lower().endswith(".md") and relative not in listed:
+                others.append(_catalog_row(root, relative, "（分類に載っていない文書。tools/lib/mdview.py の DOC_CATALOG に足す）", date_by_path, changed))
+    if others:
+        total += len(others)
+        sections.append(("そのほか", others))
+    manuals = [name for name in ("operation_manual.html", "manager_manual.html", "admin_manual.html") if os.path.isfile(os.path.join(root, "manual", name))]
+    body = ['<h1>文書の一覧</h1>',
+            '<p class="doc-note">{} 件。分類ごとに、題名・何の文書か・最後にコミットした日を出します。'
+            '文書と実装の食い違いは <code>python tools/lib/md_check.py</code> で確かめます。</p>'.format(total),
+            '<input id="doc-filter" type="search" placeholder="題名・ファイル名・説明で絞り込む">']
+    if manuals:
+        body.append('<p class="doc-note">マニュアルの HTML（画像つき）: ' + "　".join(
+            '<a href="/manual/{0}">{0}</a>'.format(html.escape(name)) for name in manuals) + "</p>")
+    for category, rows in sections:
+        if rows:
+            body.append('<h2>{}</h2><table class="doc-table"><thead><tr><th>文書</th><th>何の文書か</th><th>最終更新</th></tr></thead><tbody>{}</tbody></table>'
+                        .format(html.escape(category), "".join(rows)))
+    if notes_root:
+        note_rows = []
+        for name in sorted(os.listdir(notes_root)):
+            note_path = os.path.join(notes_root, name)
+            if os.path.isfile(note_path) and name.lower().endswith((".md", ".txt")):
+                import datetime as _datetime
+                modified = _datetime.datetime.fromtimestamp(os.path.getmtime(note_path)).strftime("%Y-%m-%d")
+                title = _first_heading(note_path) if name.lower().endswith(".md") else ""
+                note_rows.append('<tr><td><a href="/_notes/{href}">{name}</a></td><td>{title}</td><td class="doc-date">{date}</td></tr>'.format(
+                    href=urllib.parse.quote(name), name=html.escape(name), title=html.escape(title), date=modified))
+        body.append('<h2>Git の外のメモ</h2><p class="doc-note">{} にある .md・.txt（リポジトリに入れない。実在の方の名前を含むものがあるので、外に出さない）。読むだけ。</p>'
+                    '<table class="doc-table"><thead><tr><th>ファイル</th><th>題名</th><th>更新</th></tr></thead><tbody>{}</tbody></table>'
+                    .format(html.escape(notes_root), "".join(note_rows) or '<tr><td colspan="3">ありません</td></tr>'))
+    body.append("""<style>
+.doc-table{width:100%;border-collapse:collapse;margin:.4em 0 1.2em}.doc-table th,.doc-table td{border-bottom:1px solid #8884;padding:.35em .5em;text-align:left;vertical-align:top}
+.doc-path{font-size:.8em;opacity:.7}.doc-date{white-space:nowrap}.doc-tag{font-size:.75em;border:1px solid #c80;border-radius:4px;padding:0 .3em;color:#c80}
+.doc-note{opacity:.85}#doc-filter{width:100%;max-width:28em;padding:.4em;margin:.4em 0 .8em}pre.note-text{white-space:pre-wrap;word-break:break-word}
+</style><script>
+(function(){var input=document.getElementById('doc-filter');if(!input)return;input.addEventListener('input',function(){var q=input.value.toLowerCase();
+document.querySelectorAll('.doc-table tbody tr').forEach(function(row){row.style.display=row.textContent.toLowerCase().indexOf(q)>=0?'':'none';});});})();
+</script>""")
+    return build_page("文書の一覧", "".join(body), [])
+
+
 def _first_heading(path):
     try:
         with open(path, "r", encoding="utf-8-sig", errors="replace") as f:
@@ -644,8 +838,9 @@ class _Server(socketserver.ThreadingMixIn, http.server.HTTPServer):
     allow_reuse_address = True
 
 
-def serve(root, port, open_browser=True, mermaid=False, start_page=None):
-    handler = type("Handler", (_Handler,), {"root": os.path.abspath(root), "mermaid": mermaid})
+def serve(root, port, open_browser=True, mermaid=False, start_page=None, notes_root=None):
+    handler = type("Handler", (_Handler,), {"root": os.path.abspath(root), "mermaid": mermaid,
+                                            "notes_root": os.path.abspath(notes_root) if notes_root else None})
     try:
         server = _Server(("127.0.0.1", port), handler)
     except OSError as e:
@@ -677,6 +872,7 @@ def main(argv=None):
     parser.add_argument("--no-open", action="store_true", help="ブラウザーを開かない（画面のない端末向け）")
     parser.add_argument("--mermaid", action="store_true", help="mermaid の図を描く（CDN から読み込むため、ネットが要る）")
     parser.add_argument("--check", action="store_true", help="-o のファイルを書き換えず、作り直したものと同じかだけを確かめる（違えば終了コード 1）")
+    parser.add_argument("--notes", help="Git の外のメモのフォルダ（.md・.txt を「Git の外のメモ」として一覧に出し、読めるようにする。例: ..）")
     parser.add_argument("--embed", action="store_true", help="画像をファイルの中に入れる（-o と使う。1 つのファイルで、どこに写しても画像が出る）")
     args = parser.parse_args(argv)
 
@@ -687,7 +883,9 @@ def main(argv=None):
     if os.path.isdir(path):
         if args.output:
             parser.error("-o はファイルのときだけ使えます")
-        serve(path, args.port, not args.no_open, args.mermaid)
+        if args.notes and not os.path.isdir(args.notes):
+            parser.error("--notes のフォルダがありません: {}".format(args.notes))
+        serve(path, args.port, not args.no_open, args.mermaid, notes_root=args.notes)
     elif args.serve:
         serve(os.path.dirname(path), args.port, not args.no_open, args.mermaid,
               start_page=urllib.parse.quote(os.path.basename(path)))
