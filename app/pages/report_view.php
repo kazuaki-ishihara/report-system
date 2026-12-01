@@ -74,6 +74,15 @@ foreach ($comments as $c) {
         continue;
     }
     $c['text'] = $c['deleted_at'] !== null ? null : dec((string) $c['comment_enc'], 'cmt:' . $id . ':' . (int) $c['id']);
+    // 型の欄（直すときに欄へ戻す）と、直す前の文（証拠。見られる人はだれでも見られる。K-083）
+    $c['parts'] = $c['text'] === null ? [] : report_comment_parts($c);
+    $c['history'] = $c['edited_at'] !== null ? report_comment_history($id, (int) $c['id']) : [];
+    // 消したコメントも、受け取った本人（報告の本人）には中身を見せる（証拠。上司が消しても、本人の手元から消えないように。K-083 の A 案）
+    $c['deleted_text'] = null;
+    if ($c['deleted_at'] !== null && $isOwner && (int) $c['user_id'] !== $uid && (string) $c['comment_enc'] !== '') {
+        $c['deleted_text'] = (string) dec((string) $c['comment_enc'], 'cmt:' . $id . ':' . (int) $c['id']);
+        $c['history'] = report_comment_history($id, (int) $c['id']);
+    }
     $target = (int) $c['report_project_id'] . ':' . $fid;
     if ($c['parent_id'] === null) {
         $threads[$target][(int) $c['id']] = ['head' => $c, 'replies' => []];
@@ -109,7 +118,24 @@ $previousComparison = (int) $report['is_legacy'] === 1
 
 $canComment = !$isOwner && $isReviewer && $report['status'] !== 'draft';
 
+// 困った書き込みで止めた・警告したコメントの書き直し（K-083）。この報告の分だけ、1 度だけ出す
+$conductRetry = null;
+if (isset($_SESSION['conduct_retry']) && (int) ($_SESSION['conduct_retry']['report_id'] ?? 0) === $id) {
+    $conductRetry = $_SESSION['conduct_retry'];
+}
+unset($_SESSION['conduct_retry']);
+
+// 本人が困る文として知らせたコメント（K-083 の第 2 段。本人の画面にだけ出す）
+$reportedCommentIdSet = [];
+if ($isOwner && conduct_alert_is_supported()) {
+    foreach (db_all("SELECT comment_id FROM conduct_alerts WHERE report_id = ? AND reason = 'recipient' AND reporter_id = ? AND comment_id IS NOT NULL", [$id, $uid]) as $reportedRow) {
+        $reportedCommentIdSet[(int) $reportedRow['comment_id']] = true;
+    }
+}
+
 render('report_view', [
+    'reportedCommentIdSet' => $reportedCommentIdSet,
+    'conductRetry' => $conductRetry,
     'commentTemplateList' => $canComment && $deptId > 0 ? comment_templates_of($deptId) : [],
     'personalCommentTemplateList' => $canComment ? comment_template_rows('mine', $uid) : [],
     'previousComparison' => $previousComparison,

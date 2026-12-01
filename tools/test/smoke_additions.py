@@ -60,7 +60,7 @@ def main():
     section("G-05", "コメントを直す")
     s, _, vb = leader.get("/reports/view.php?id=%d" % rid)
     s, loc, _ = leader.post("/reports/act.php", {"csrf_token": csrf(vb), "request_key": rkey(vb), "action": "comment", "report_id": rid,
-                                                 "field_id": "0", "report_project_id": "0", "comment_type": "request", "comment": "完了見込みを教えてくだしあ"})
+                                                 "field_id": "0", "report_project_id": "0", "comment_form": "instruction", "parts[fact]": "完了見込みを教えてくだしあ", "parts[reason]": "確認のため", "parts[request]": "返信してください"})
     check("前提: 確認者がコメントできる", s == 303, (s, loc))
     comment_id = db.execute("SELECT id FROM report_field_comments WHERE report_id = ? ORDER BY id DESC", (rid,)).fetchone()[0]
     enc_before = db.execute("SELECT comment_enc FROM report_field_comments WHERE id = ?", (comment_id,)).fetchone()[0]
@@ -71,12 +71,12 @@ def main():
     check("書いた人でなければ「直す」の欄は出ない", 'value="comment_edit"' not in ab, s)
 
     s, loc, _ = leader.post("/reports/act.php", {"csrf_token": csrf(vb), "request_key": rkey(vb), "action": "comment_edit", "report_id": rid,
-                                                 "comment_id": comment_id, "comment": "完了見込みを教えてください"})
+                                                 "comment_id": comment_id, "comment_form": "instruction", "parts[fact]": "完了見込みを教えてください", "parts[reason]": "確認のため", "parts[request]": "返信してください"})
     check("書いた人はコメントを直せる", s == 303 and ("#comment-%d" % comment_id) in (loc or ""), (s, loc))
     row = db.execute("SELECT comment_enc, edited_at FROM report_field_comments WHERE id = ?", (comment_id,)).fetchone()
     check("直した本文も暗号化され、直した日時が残る", row[0].startswith("v1:") and row[0] != enc_before and "完了" not in row[0] and row[1] is not None, row)
     s, _, vb = leader.get("/reports/view.php?id=%d" % rid)
-    check("直した本文と「直しました」が出る", "完了見込みを教えてください" in vb and "くだしあ" not in vb and "に直しました" in vb, s)
+    check("直した本文と「直しました」が出る。直す前の文は「直す前の文」の欄にだけ出る（K-083）", "完了見込みを教えてください" in vb and vb.count("くだしあ") == 1 and "直す前の文（1）" in vb and "に直しました" in vb, s)
 
     s, _, ab = a1.get("/reports/view.php?id=%d" % rid)
     s, loc, _ = a1.post("/reports/act.php", {"csrf_token": csrf(ab), "request_key": rkey(ab), "action": "comment_edit", "report_id": rid,
@@ -85,12 +85,12 @@ def main():
 
     s, _, vb = leader.get("/reports/view.php?id=%d" % rid)
     s, loc, _ = leader.post("/reports/act.php", {"csrf_token": csrf(vb), "request_key": rkey(vb), "action": "comment_edit", "report_id": rid,
-                                                 "comment_id": comment_id, "comment": ""})
+                                                 "comment_id": comment_id, "comment_form": "instruction", "parts[fact]": "", "parts[reason]": "確認のため", "parts[request]": "返信してください"})
     _, page = leader.follow_get(loc) if loc else (s, "")
-    check("空にはできない（1〜1000 文字の案内）", s == 303 and "1〜1000 文字" in page, (s, loc))
+    check("空の欄があると送れず、書き直す欄に戻す（K-083）", s == 303 and "「事実（何が、どうなっていたか）」を入れてください" in page and 'id="conduct-retry"' in page, (s, loc))
     s, _, vb = leader.get("/reports/view.php?id=%d" % rid)
     s, loc, _ = leader.post("/reports/act.php", {"csrf_token": csrf(vb), "request_key": rkey(vb), "action": "comment_edit", "report_id": rid,
-                                                 "comment_id": comment_id, "comment": "完了見込みを教えてください"})
+                                                 "comment_id": comment_id, "comment_form": "instruction", "parts[fact]": "完了見込みを教えてください", "parts[reason]": "確認のため", "parts[request]": "返信してください"})
     _, page = leader.follow_get(loc) if loc else (s, "")
     check("同じ本文なら「変わっていません」", s == 303 and "コメントは変わっていません" in page, (s, loc))
 

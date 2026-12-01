@@ -32,26 +32,89 @@ $isExpectedReviewer = !$isOwner && in_array($uid, report_expected_reviewer_ids($
 $isFinal = reviewer_can_see_report($uid, $report, true, false);   // 報告の課（と引き継いだ課）の課長だけ。管理者でも課長でなければ確認完了にできない
 $back = '/reports/view.php?id=' . $id;
 
-/** コメントの本文を確かめる */
-$readComment = function () use ($id): string {
-    $text = str_replace(["\r\n", "\r"], "\n", post_str('comment'));
-    if ($text === '' || str_len($text) > 1000 || has_control_chars($text, true)) {
-        rk_cancel();
-        flash('error', msg('コメントは 1〜1000 文字で入れてください'));
-        redirect('/reports/view.php?id=' . $id);
+/**
+ * コメントの型の欄を読み、困った書き込みを見分ける（K-083）。
+ * 書く人が報告の本人なら「部下から上司へ」、ほかの人（課長・確認者）なら「上司から部下へ」。
+ * 止めたとき・評価や処遇の言い回しの警告のとき・欄の誤りのときは、書いた中身を預けて画面に戻す（書き直す欄に出す）。
+ *
+ * @param array<string, mixed> $retryContext 書き直す欄から同じ操作を送り直すための値（action・field_id・parent_id など）
+ * @return array{form: string, type: string, text: string, parts: array<string, string>, flag: string, conduct: array}
+ */
+// 職務の範囲を超えた指示（営業など）は、営業の課の報告では見ない（課の名前に「営業」が入る課。K-083）
+$isScopeChecked = $deptId === 0 || strpos((string) db_val('SELECT name FROM departments WHERE id = ?', [$deptId]), '営業') === false;
+$readFormComment = function (bool $isOwnerSide, array $retryContext) use ($id, $back, $isScopeChecked): array {
+    $side = $isOwnerSide ? 'owner' : 'reviewer';
+    $formName = post_str('comment_form');
+    if (!in_array($formName, report_comment_forms_for($side), true)) {
+        error_page(400);
     }
-    return $text;
+    $postedPartByCode = $_POST['parts'] ?? [];
+    if (!is_array($postedPartByCode)) {
+        error_page(400);
+    }
+    $composed = report_comment_compose($formName, $postedPartByCode);
+    $conduct = $composed['errors'] ? null : conduct_check_all(array_values($composed['parts']), $isOwnerSide ? CONDUCT_UP : CONDUCT_DOWN, true, $isScopeChecked);
+    // 月次報告のコメントは、報告に書かれた内容の確認に使う。上司から部下への文で、人事に関わる話題（評価・処遇・職務の範囲・服装・身なり・
+    // 要配慮個人情報）は、警告の道を設けず、すべて送れない（2026-11-30 指示。月次報告のシステムで扱う話ではないため）
+    $offTopicCategory = null;
+    if ($conduct !== null && $conduct['verdict'] === 'gray') {
+        $offTopicCategory = (string) $conduct['category'];
+    } elseif ($conduct !== null && $conduct['verdict'] === 'ok' && !$isOwnerSide && faq_is_sensitive(implode("\n", $composed['parts']))) {
+        $offTopicCategory = 'personal';
+    }
+    $retry = null;
+    if ($conduct === null) {
+        $retry = ['verdict' => 'error', 'messages' => $composed['errors']];
+    } elseif ($conduct['verdict'] === 'block') {
+        conduct_count('report_comment', (string) $conduct['category'], 'block');
+        $retry = ['verdict' => 'block', 'messages' => conduct_explanation((string) $conduct['category'], $isOwnerSide ? CONDUCT_UP : CONDUCT_DOWN)];
+    } elseif ($offTopicCategory !== null) {
+        conduct_count('report_comment', $offTopicCategory, 'block');
+        $retry = ['verdict' => 'block', 'messages' => conduct_off_topic_explanation()];
+    }
+    if ($retry !== null) {
+        rk_cancel();
+        $_SESSION['conduct_retry'] = $retry + ['report_id' => $id, 'form' => $formName, 'parts' => $composed['parts'], 'side' => $side] + $retryContext;
+        redirect($back . '#conduct-retry');
+    }
+    return [
+        'form' => $formName, 'type' => REPORT_COMMENT_FORMS[$formName][2], 'text' => $composed['text'], 'parts' => $composed['parts'],
+        'flag' => '', 'conduct' => $conduct,
+    ];
 };
 
-/** コメントを保存する（本文は暗号化。付加データにコメントの ID を入れるため、先に行を作る） */
-$insertComment = function (array $cols, string $text) use ($id): int {
+/**
+ * 送ったコメントの知らせ（K-083 の第 2 段）: 警告のうえで送った（gray）、本人の返信の被害の訴え（complaint）・心の不調らしい文（distress）。
+ * 知らせる順は、課の部長 → 7 日で人財管理者（conduct_alert.php）
+ */
+$notifyAfterComment = function (int $commentId, array $formComment, bool $isOwnerSide, ?int $headAuthorId) use ($id, $uid, $report): void {
+    $reason = null;
+    if ($isOwnerSide && $formComment['conduct']['is_complaint']) {
+        $reason = 'complaint';
+    } elseif ($isOwnerSide && $formComment['conduct']['is_distress']) {
+        $reason = 'distress';
+    }
+    if ($reason === null) {
+        return;
+    }
+    conduct_alert_create([
+        'source_kind' => 'report_comment', 'report_id' => $id, 'comment_id' => $commentId, 'reason' => $reason, 'reporter_id' => null, 'subject_user_id' => $uid,
+        // 受け取った人: 上司のコメントなら報告の本人、本人の返信なら、そのスレッドを始めた上司
+        'counterpart_user_id' => $isOwnerSide ? $headAuthorId : (int) $report['user_id'],
+    ]);
+};
+
+/** コメントを保存する（本文と型の欄は暗号化。付加データにコメントの ID を入れるため、先に行を作る） */
+$insertComment = function (array $cols, array $formComment) use ($id): int {
     db_exec(
-        'INSERT INTO report_field_comments (report_id, field_id, report_project_id, user_id, parent_id, comment_type, thread_status, comment_enc, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-        [$id, $cols['field_id'], $cols['rp'], $cols['user_id'], $cols['parent_id'], $cols['type'], $cols['status'], '', now(), now()]
+        'INSERT INTO report_field_comments (report_id, field_id, report_project_id, user_id, parent_id, comment_type, thread_status, comment_enc, comment_form, conduct_flag, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        [$id, $cols['field_id'], $cols['rp'], $cols['user_id'], $cols['parent_id'], $cols['type'], $cols['status'], '', $formComment['form'], $formComment['flag'], now(), now()]
     );
     $cid = (int) db()->lastInsertId();
-    db_exec('UPDATE report_field_comments SET comment_enc = ? WHERE id = ?', [enc($text, 'cmt:' . $id . ':' . $cid), $cid]);
+    db_exec('UPDATE report_field_comments SET comment_enc = ?, parts_enc = ? WHERE id = ?', [
+        enc($formComment['text'], 'cmt:' . $id . ':' . $cid), enc((string) json_encode($formComment['parts'], JSON_UNESCAPED_UNICODE), 'cmtparts:' . $id . ':' . $cid), $cid,
+    ]);
     return $cid;
 };
 
@@ -60,10 +123,6 @@ switch ($action) {
         // 本人は最初のコメントを付けない（管理者でも同じ）
         if ($isOwner || !$isReviewer) {
             error_page(403);
-        }
-        $type = post_str('comment_type');
-        if (!in_array($type, ['request', 'confirm', 'note'], true)) {
-            error_page(400);
         }
         $fid = (int) post_str('field_id');
         $rp = (int) post_str('report_project_id');
@@ -80,11 +139,12 @@ switch ($action) {
         if ($rp !== 0 && db_val('SELECT 1 FROM report_projects WHERE id = ? AND report_id = ?', [$rp, $id]) === null) {
             error_page(400);
         }
-        $text = $readComment();
-        $cid = tx(function () use ($insertComment, $fid, $rp, $uid, $type, $text) {
+        $formComment = $readFormComment(false, ['action' => 'comment', 'field_id' => $fid, 'rp' => $rp]);
+        $cid = tx(function () use ($insertComment, $fid, $rp, $uid, $formComment) {
             return $insertComment(['field_id' => $fid === 0 ? null : $fid, 'rp' => $rp, 'user_id' => $uid, 'parent_id' => null,
-                'type' => $type, 'status' => $type === 'note' ? null : 'open'], $text);
+                'type' => $formComment['type'], 'status' => $formComment['type'] === 'note' ? null : 'open'], $formComment);
         });
+        $notifyAfterComment($cid, $formComment, false, null);
         flash('success', msg('コメントしました'));
         rk_done($back . '#comment-' . $cid);
 
@@ -103,15 +163,16 @@ switch ($action) {
             }
         }
         if ($action === 'reply') {
-            $text = $readComment();
-            $cid = tx(function () use ($insertComment, $head, $uid, $text, $isOwner) {
+            $formComment = $readFormComment($isOwner, ['action' => 'reply', 'parent_id' => (int) $head['id']]);
+            $cid = tx(function () use ($insertComment, $head, $uid, $formComment, $isOwner) {
                 $cid = $insertComment(['field_id' => $head['field_id'], 'rp' => (int) $head['report_project_id'], 'user_id' => $uid,
-                    'parent_id' => (int) $head['id'], 'type' => 'note', 'status' => null], $text);
+                    'parent_id' => (int) $head['id'], 'type' => 'note', 'status' => null], $formComment);
                 if ($isOwner && $head['thread_status'] === 'open') {
                     db_exec("UPDATE report_field_comments SET thread_status = 'answered', updated_at = ? WHERE id = ?", [now(), (int) $head['id']]);
                 }
                 return $cid;
             });
+            $notifyAfterComment($cid, $formComment, $isOwner, (int) $head['user_id']);
             flash('success', msg('返信しました'));
             rk_done($back . '#comment-' . $cid);
         }
@@ -146,15 +207,51 @@ switch ($action) {
                 error_page(404);
             }
         }
-        $text = $readComment();
-        if ($text === dec((string) $c['comment_enc'], 'cmt:' . $id . ':' . $cid)) {
+        // 直すときも型の欄で書き、同じ見分けを通す。型は変えない（型の前のコメントは、書いた人の側の型を選んで書き直す。K-083）
+        if ((string) $c['comment_form'] !== '' && post_str('comment_form') !== (string) $c['comment_form']) {
+            error_page(400);
+        }
+        $formComment = $readFormComment($isOwner, ['action' => 'comment_edit', 'comment_id' => $cid]);
+        $oldText = (string) dec((string) $c['comment_enc'], 'cmt:' . $id . ':' . $cid);
+        if ($formComment['text'] === $oldText) {
             rk_cancel();
             flash('success', msg('コメントは変わっていません'));
             redirect($back . '#comment-' . $cid);
         }
-        db_exec('UPDATE report_field_comments SET comment_enc = ?, edited_at = ?, updated_at = ? WHERE id = ?',
-            [enc($text, 'cmt:' . $id . ':' . $cid), now(), now(), $cid]);
+        // 直す前の文を残す（証拠。K-083。受け取った人も「直す前の文」で見られる）
+        tx(function () use ($id, $cid, $uid, $oldText, $formComment, $c): void {
+            db_exec('INSERT INTO report_comment_history (comment_id, report_id, old_enc, edited_by, edited_at) VALUES (?, ?, ?, ?, ?)', [$cid, $id, '', $uid, now()]);
+            $historyId = (int) db()->lastInsertId();
+            db_exec('UPDATE report_comment_history SET old_enc = ? WHERE id = ?', [enc($oldText, 'cmthist:' . $id . ':' . $cid . ':' . $historyId), $historyId]);
+            // コメントの種類（回答待ちの扱い）は変えない
+            db_exec('UPDATE report_field_comments SET comment_enc = ?, parts_enc = ?, comment_form = ?, conduct_flag = ?, edited_at = ?, updated_at = ? WHERE id = ?', [
+                enc($formComment['text'], 'cmt:' . $id . ':' . $cid), enc((string) json_encode($formComment['parts'], JSON_UNESCAPED_UNICODE), 'cmtparts:' . $id . ':' . $cid),
+                $formComment['form'], (string) $c['conduct_flag'], now(), now(), $cid,
+            ]);
+        });
         flash('success', msg('コメントを直しました'));
+        rk_done($back . '#comment-' . $cid);
+
+    case 'conduct_report':
+        // 受け取った本人が「この文は困る（知らせる）」（K-083 の第 2 段）。言葉の見分けをすり抜けた文を拾う。相手には知らせない
+        $cid = input_id('comment_id', 'POST');
+        $c = db_one('SELECT * FROM report_field_comments WHERE id = ? AND report_id = ?', [$cid, $id]);
+        if ($c === null) {
+            error_page(404);
+        }
+        if (!$isOwner || (int) $c['user_id'] === $uid) {
+            error_page(403);   // 知らせられるのは、報告の本人が、ほかの人のコメントを
+        }
+        if (!conduct_alert_is_supported()) {
+            error_page(400, msg('この操作は、migrate.php を流したあとで使えます。'));
+        }
+        $alertId = conduct_alert_create([
+            'source_kind' => 'report_comment', 'report_id' => $id, 'comment_id' => $cid, 'reason' => 'recipient', 'reporter_id' => $uid,
+            'subject_user_id' => (int) $c['user_id'], 'counterpart_user_id' => $uid,
+        ]);
+        $createdAlert = $alertId === null ? null : db_one('SELECT stage FROM conduct_alerts WHERE id = ?', [$alertId]);
+        flash('success', $createdAlert === null ? msg('このコメントは、もう知らせてあります')
+            : ($createdAlert['stage'] === 'head' ? msg('この課の部長に知らせました。相手には知らせません') : msg('人財管理部に知らせました。相手には知らせません')));
         rk_done($back . '#comment-' . $cid);
 
     case 'comment_delete':

@@ -645,6 +645,53 @@ function schema_ensure(PDO $pdo): array
         )",
         "CREATE INDEX IF NOT EXISTS ix_admin_account_checks_admin ON admin_account_checks (admin_user_id, id)",
         "CREATE INDEX IF NOT EXISTS ix_admin_account_checks_personal ON admin_account_checks (personal_user_id, status)",
+        // 人から人への文の困った書き込み（K-083）: 直す前のコメントの文（証拠）と、止めた回数（人を出さない）
+        "CREATE TABLE IF NOT EXISTS report_comment_history (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            comment_id INTEGER NOT NULL REFERENCES report_field_comments(id),
+            report_id INTEGER NOT NULL REFERENCES report_records(id) ON DELETE CASCADE,
+            old_enc TEXT NOT NULL DEFAULT '',   -- 直す前の文（暗号化。付加データ cmthist:<報告>:<コメント>:<ID>）
+            edited_by INTEGER NOT NULL REFERENCES users(id),
+            edited_at TEXT NOT NULL
+        )",
+        "CREATE INDEX IF NOT EXISTS ix_report_comment_history_comment ON report_comment_history (comment_id, id)",
+        "CREATE TABLE IF NOT EXISTS conduct_block_counts (
+            counted_on TEXT NOT NULL,
+            place_code TEXT NOT NULL,   -- report_comment・report_body・goal_comment・goal_meeting・support_request・survey
+            category TEXT NOT NULL,     -- abuse・sarcasm・evaluation・sexual・family
+            verdict TEXT NOT NULL CHECK (verdict IN ('block', 'gray', 'gray_sent')),
+            count INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (counted_on, place_code, category, verdict)
+        )",
+        // 困った書き込みの知らせ（K-083 の第 2 段）と、補佐たちの判定
+        "CREATE TABLE IF NOT EXISTS conduct_alerts (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            source_kind TEXT NOT NULL CHECK (source_kind IN ('report_comment', 'report_body')),
+            report_id INTEGER NOT NULL REFERENCES report_records(id),
+            comment_id INTEGER REFERENCES report_field_comments(id),
+            department_id INTEGER REFERENCES departments(id),
+            reason TEXT NOT NULL CHECK (reason IN ('recipient', 'gray', 'complaint', 'distress')),
+            reporter_id INTEGER REFERENCES users(id),        -- 知らせた人（受け取った本人）。システムが作った知らせは NULL
+            subject_user_id INTEGER NOT NULL REFERENCES users(id),   -- 書いた人
+            counterpart_user_id INTEGER REFERENCES users(id),        -- 受け取った人
+            head_user_id INTEGER REFERENCES users(id),       -- 知らせを作ったときの課の部長
+            stage TEXT NOT NULL CHECK (stage IN ('head', 'hr')),   -- 今の受け取る段（部長・人財管理者）
+            escalation_reason TEXT,   -- no_head・party・vote・days
+            escalated_at TEXT,
+            vote_due_at TEXT,         -- 補佐たちの判定の期限（recipient・gray だけ）
+            status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'handled')),
+            handled_by INTEGER REFERENCES users(id),
+            handled_at TEXT,
+            created_at TEXT NOT NULL
+        )",
+        "CREATE INDEX IF NOT EXISTS ix_conduct_alerts_status ON conduct_alerts (status, stage)",
+        "CREATE TABLE IF NOT EXISTS conduct_votes (
+            alert_id INTEGER NOT NULL REFERENCES conduct_alerts(id),
+            voter_id INTEGER NOT NULL REFERENCES users(id),
+            vote TEXT NOT NULL CHECK (vote IN ('allow', 'out')),
+            voted_at TEXT NOT NULL,
+            PRIMARY KEY (alert_id, voter_id)
+        )",
     ];
     foreach ($statements as $sql) {
         $pdo->exec($sql);
@@ -652,7 +699,10 @@ function schema_ensure(PDO $pdo): array
 
     // あとから足した列（既存の DB には ALTER TABLE で足す）
     $addedColumnsByTable = [
-        'departments'         => ['review_scope' => "TEXT NOT NULL DEFAULT 'department' CHECK (review_scope IN ('department', 'team'))"],   // 管理の仕方（G-14 §6.7）
+        'departments'         => [
+            'review_scope' => "TEXT NOT NULL DEFAULT 'department' CHECK (review_scope IN ('department', 'team'))",   // 管理の仕方（G-14 §6.7）
+            'head_user_id' => 'INTEGER REFERENCES users(id)',   // この課の部長（困った書き込みの知らせの 1 段目。K-083。空なら人財管理者へ）
+        ],
         'department_reviewers' => [
             'team_id'    => 'INTEGER REFERENCES department_teams(id)',   // 担当のライン（NULL なら課全体）
             'does_check' => 'INTEGER NOT NULL DEFAULT 1 CHECK (does_check IN (0, 1))',   // チェックするか（K-039。課長は常に 1。課長が「課の管理」で決める）
@@ -664,7 +714,12 @@ function schema_ensure(PDO $pdo): array
         ],
         'support_reply_templates' => ['kind' => "TEXT NOT NULL DEFAULT ''"],   // 要望の種類（便利機能 B。K-047。空はすべての種類）
         'faq_entries'         => ['category' => "TEXT NOT NULL DEFAULT ''"],   // 分野（G-25 §2.3。空は「そのほか」）
-        'report_field_comments' => ['edited_at' => 'TEXT'],   // 書いた人が直した日時（G-05 §6。直していなければ NULL）
+        'report_field_comments' => [
+            'edited_at'    => 'TEXT',   // 書いた人が直した日時（G-05 §6。直していなければ NULL）
+            'comment_form' => "TEXT NOT NULL DEFAULT ''",   // コメントの型（K-083。instruction・hearing・thanks・done・question・explain・consult。空は型の前のコメント）
+            'parts_enc'    => "TEXT NOT NULL DEFAULT ''",   // 型の欄ごとの中身（JSON を暗号化。付加データ cmtparts:<報告>:<コメント>。直すときに欄へ戻す）
+            'conduct_flag' => "TEXT NOT NULL DEFAULT ''",   // gray = 評価・処遇の言い回しを警告のうえで送った（K-083。部長が見られる例外）
+        ],
     ];
     foreach ($addedColumnsByTable as $tableName => $columnDefinitionByName) {
         $existingColumnNameSet = [];

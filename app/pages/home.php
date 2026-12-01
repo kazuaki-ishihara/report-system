@@ -119,6 +119,7 @@ $adminCheckAlerts = $isPersonalOfAdmin ? admin_check_alerts_for_others($uid, tru
     : (has_admin_authority($user) ? ['overdue' => admin_check_alerts_for_others($uid, false)['overdue'], 'frozen' => []] : $emptyAdminCheckAlerts);
 
 render('home', [
+    'conductAlertCounts'          => conduct_alert_counts($user),   // 困った書き込みの知らせ（K-083 の第 2 段）
     'adminNoticeList'             => admin_check_notices_for($uid),
     'adminCheckList'              => admin_check_pending_for($uid),
     'adminCheckAlerts'            => $adminCheckAlerts,

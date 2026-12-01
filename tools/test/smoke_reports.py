@@ -114,7 +114,7 @@ def main():
     s, _, vbody = leader.get("/reports/view.php?id=%d" % rid)
     s, loc, _ = leader.post("/reports/act.php", {"csrf_token": csrf(vbody), "request_key": rkey(vbody), "action": "comment", "report_id": rid,
                                                  "field_id": F["phase"], "report_project_id": db.execute("SELECT id FROM report_projects WHERE report_id = ?", (rid,)).fetchone()[0],
-                                                 "comment_type": "request", "comment": "単体テストの完了見込みを教えてください"})
+                                                 "comment_form": "instruction", "parts[fact]": "単体テストの完了見込みを教えてください", "parts[reason]": "確認のため", "parts[request]": "返信してください"})
     check("確認者がコメントできる", s == 303, (s, loc))
     cm = db.execute("SELECT id, comment_enc, thread_status FROM report_field_comments WHERE report_id = ?", (rid,)).fetchone()
     check("コメントは暗号化されている", cm and cm[1].startswith("v1:") and "単体" not in cm[1], cm)
@@ -123,10 +123,10 @@ def main():
     check("本人のホームに回答待ちが出る", "回答待ちのコメント 1件" in home)
     s, _, vb = a1.get("/reports/view.php?id=%d" % rid)
     s, loc, _ = a1.post("/reports/act.php", {"csrf_token": csrf(vb), "request_key": rkey(vb), "action": "comment", "report_id": rid,
-                                             "field_id": F["phase"], "report_project_id": 0, "comment_type": "note", "comment": "x"})
+                                             "field_id": F["phase"], "report_project_id": 0, "comment_form": "thanks", "parts[body]": "x"})
     check("本人は最初のコメントを出せない（403）", s == 403, s)
     s, loc, _ = a1.post("/reports/act.php", {"csrf_token": csrf(vb), "request_key": rkey(vb), "action": "reply", "report_id": rid,
-                                             "parent_id": cm[0], "comment": "来週の予定です"})
+                                             "parent_id": cm[0], "comment_form": "done", "parts[what]": "来週の予定です"})
     st = db.execute("SELECT thread_status FROM report_field_comments WHERE id = ?", (cm[0],)).fetchone()[0]
     check("本人の返信で回答ありになる", st == "answered", st)
     s, _, vb = leader.get("/reports/view.php?id=%d" % rid)

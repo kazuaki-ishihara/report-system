@@ -416,10 +416,16 @@ def capture_all(camera, php_path, environment, database_path):
         browser.eval("document.querySelector('details.comment-form summary').scrollIntoView({block: 'center'})")
         browser.click("details.comment-form summary")
         time.sleep(0.2)
+        # コメントの型（K-083）: 既定の「指摘・依頼」。事実の欄に定型文を入れ、理由と次にしてほしいことを書く
+        browser.fill('details.comment-form textarea[name="parts[fact]"]', "単体テストの完了の見込みが書かれていません。")
+        browser.fill('details.comment-form textarea[name="parts[reason]"]', "来月の人員の割り振りに使うため。")
         if browser.exists("details.comment-form select.comment-template-select"):
+            browser.click('details.comment-form textarea[name="parts[request]"]')
             browser.fill("details.comment-form select.comment-template-select", "完了の見込みを教えてください")
             time.sleep(0.2)
-        camera.shoot("m05_04_comment_form", [mark("details.comment-form summary", label=1), mark('details.comment-form select[name="comment_type"]', label=2),
+        else:
+            browser.fill('details.comment-form textarea[name="parts[request]"]', "完了の見込みを教えてください")
+        camera.shoot("m05_04_comment_form", [mark("details.comment-form summary", label=1), mark('details.comment-form select[name="comment_form"]', label=2),
                                              mark("details.comment-form select.comment-template-select", label=3),
                                              mark('details.comment-form button[value="comment"]', label=4)])
         browser.click('details.comment-form button[value="comment"]', navigate=True)

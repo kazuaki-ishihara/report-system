@@ -128,7 +128,7 @@ def main():
     count_after_delete, _period = leader_home()
     check("削除した報告は、未チェックに数えない", count_after_delete == count_before, (count_before, count_after_delete))
     database.execute("UPDATE report_records SET deleted_at = NULL WHERE id = ?", (a2_home_report[0],))
-    act("leader_a", a1_previous[0], {"action": "comment", "field_id": field_id_by_code["trouble_note"], "report_project_id": 0, "comment_type": "request", "comment": "回答待ちの検証"})
+    act("leader_a", a1_previous[0], {"action": "comment", "field_id": field_id_by_code["trouble_note"], "report_project_id": 0, "comment_form": "instruction", "parts[fact]": "回答待ちの検証", "parts[reason]": "確認のため", "parts[request]": "返信してください"})
     member_home_html = client_of("ippan_a1").get("/index.php")[2]
     check("依頼のコメントが、本人の回答待ちに数えられる（前提）", "回答待ちのコメント 1件" in member_home_html)
     request_comment_id = database.execute("SELECT id FROM report_field_comments WHERE report_id = ? ORDER BY id DESC LIMIT 1", (a1_previous[0],)).fetchone()[0]
@@ -185,7 +185,7 @@ def main():
     staffing_note_project_id = database.execute("SELECT rp.id FROM report_projects rp JOIN projects p ON p.id = rp.project_id WHERE rp.report_id = ? AND p.code = 'P-0001'",
                                                 (a1_previous[0],)).fetchone()[0]
     act("kacho_a", a1_previous[0], {"action": "comment", "field_id": field_id_by_code["staffing_note"], "report_project_id": staffing_note_project_id,
-                                    "comment_type": "note", "comment": restricted_comment_text})
+                                    "comment_form": "instruction", "parts[fact]": restricted_comment_text, "parts[reason]": "確認のため", "parts[request]": "返信してください"})
     check("課長は「限定」の項目にコメントでき、課長の画面には出る（前提）", restricted_comment_text in client_of("kacho_a").get("/reports/view.php?id=%d" % a1_previous[0])[2])
     check("確認者の画面（HTML）には、「限定」の項目へのコメントが含まれない", restricted_comment_text not in leader_client.get("/reports/view.php?id=%d" % a1_previous[0])[2])
     act("leader_a", a1_previous[0], {"action": "check"})
@@ -194,9 +194,9 @@ def main():
     check("提出後に本人が直すと、確認者の画面で変わった値に「更新あり」の印が付く", 'class="tag tag-changed">更新あり' in leader_view_html)
     check("確認者の画面（HTML）には、「限定」の項目の変更履歴（前後の値）が含まれない", "限定の増員の話" not in leader_view_html)
     check("課長の画面には「限定」の項目の変更履歴が出る（上の確かめが空振りでないこと）", "限定の増員の話" in client_of("kacho_a").get("/reports/view.php?id=%d" % a1_previous[0])[2])
-    act("leader_a", a1_previous[0], {"action": "comment", "field_id": field_id_by_code["trouble_note"], "report_project_id": 0, "comment_type": "request", "comment": "確認者の依頼"})
+    act("leader_a", a1_previous[0], {"action": "comment", "field_id": field_id_by_code["trouble_note"], "report_project_id": 0, "comment_form": "instruction", "parts[fact]": "確認者の依頼", "parts[reason]": "確認のため", "parts[request]": "返信してください"})
     reviewer_request_id = database.execute("SELECT id FROM report_field_comments WHERE report_id = ? AND parent_id IS NULL ORDER BY id DESC LIMIT 1", (a1_previous[0],)).fetchone()[0]
-    act("leader_a", a1_previous[0], {"action": "reply", "parent_id": reviewer_request_id, "comment": "確認者の補足"})
+    act("leader_a", a1_previous[0], {"action": "reply", "parent_id": reviewer_request_id, "comment_form": "thanks", "parts[body]": "了解しました。"})
     check("確認者の返信では、回答待ち（open）のまま", database.execute("SELECT thread_status FROM report_field_comments WHERE id = ?", (reviewer_request_id,)).fetchone()[0] == "open")
 
     # ================================================================ G-06

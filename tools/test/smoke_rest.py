@@ -242,7 +242,7 @@ def main():
 
     section("G-15", "一覧に中身があるとき・件数が多いとき")
     db.execute("UPDATE report_field_comments SET deleted_at = NULL")
-    post("kacho_a", "/reports/act.php", "comment", {"report_id": current_id, "field_id": "", "report_project_id": "0", "comment": "消すコメント", "comment_type": "note"})
+    post("kacho_a", "/reports/act.php", "comment", {"report_id": current_id, "field_id": "", "report_project_id": "0", "comment_form": "thanks", "parts[body]": "確認しました。"})
     deleted_comment = one("SELECT MAX(id) FROM report_field_comments")
     post("kacho_a", "/reports/act.php", "comment_delete", {"report_id": current_id, "comment_id": deleted_comment})
     post("kacho_a", edit, "delete")

@@ -121,6 +121,16 @@ if (is_post() && post_str('action') === 'bulk_preview') {
         }
         $active = $id === null || ($_POST['is_active'] ?? '') === '1' ? 1 : 0;
         $isManagementDepartment = ($_POST['is_management'] ?? '') === '1';
+        // この課の部長（困った書き込みの知らせの 1 段目。K-083。空なら人財管理者へ）。部長以上の印か役職が部長の、有効な人だけ
+        $headUserId = null;
+        $headRaw = post_str('head_user_id');
+        if ($headRaw !== '') {
+            if (preg_match('/\A\d+\z/', $headRaw) !== 1 || !in_array((int) $headRaw, array_map('intval', array_column(conduct_head_candidates(), 'id')), true)) {
+                $errors[] = msg('部長が正しくありません（部長以上の印か、役職が部長の人を選んでください）');
+            } else {
+                $headUserId = (int) $headRaw;
+            }
+        }
         if ($id !== null && $active === 0) {
             $members = (int) db_val('SELECT COUNT(*) FROM users WHERE department_id = ? AND is_active = 1', [$id]);
             if ($members > 0) {
@@ -138,6 +148,10 @@ if (is_post() && post_str('action') === 'bulk_preview') {
                 }
                 db_exec('UPDATE departments SET name = ?, sort_order = ?, is_active = ?, updated_at = ? WHERE id = ?', [$name, $sortN, $active, now(), $id]);
                 audit_log('admin', 'department:' . $id . ':update');
+            }
+            if (conduct_alert_is_supported() && $id !== null && (string) (db_val('SELECT head_user_id FROM departments WHERE id = ?', [$id]) ?? '') !== (string) ($headUserId ?? '')) {
+                db_exec('UPDATE departments SET head_user_id = ? WHERE id = ?', [$headUserId, $id]);
+                audit_log('admin', 'department:' . $id . ':head');
             }
             // 管理担当の課（1 つだけ）。外したときは、この課が管理担当だったときだけ空にする
             if ($isManagementDepartment) {
@@ -389,4 +403,5 @@ if ($tab === 'departments') {
     $vars['words'] = db_all('SELECT * FROM warning_words ORDER BY word');
 }
 
+$vars['headCandidateList'] = conduct_alert_is_supported() ? conduct_head_candidates() : null;   // 課の部長の候補（K-083）
 render('admin_org', $vars);

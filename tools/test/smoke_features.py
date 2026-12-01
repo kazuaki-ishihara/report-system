@@ -214,12 +214,12 @@ def main():
     status_code, _location, view_html = leader_client.get("/reports/view.php?id=%d" % report_a2_id)
     status_code, _location, _page_html = leader_client.post("/reports/act.php", {
         "csrf_token": csrf(view_html), "request_key": os.urandom(16).hex(), "action": "comment", "report_id": report_a2_id,
-        "field_id": field_id_by_code["phase"], "report_project_id": 0, "comment_type": "request", "comment": "位置の違うコメント"})
+        "field_id": field_id_by_code["phase"], "report_project_id": 0, "comment_form": "instruction", "parts[fact]": "位置の違うコメント", "parts[reason]": "確認のため", "parts[request]": "返信してください"})
     check("案件ごとの項目へのコメントを、報告全体の位置には付けられない（400）", status_code == 400, status_code)
     status_code, _location, view_html = leader_client.get("/reports/view.php?id=%d" % report_a2_id)
     leader_client.post("/reports/act.php", {"csrf_token": csrf(view_html), "request_key": rkey(view_html), "action": "comment", "report_id": report_a2_id,
-                                            "field_id": field_id_by_code["phase"], "report_project_id": report_a2_project_block_id, "comment_type": "request",
-                                            "comment": "結合テストに入った理由を教えてください"})
+                                            "field_id": field_id_by_code["phase"], "report_project_id": report_a2_project_block_id, 
+                                            "comment_form": "instruction", "parts[fact]": "結合テストに入った理由を教えてください", "parts[reason]": "確認のため", "parts[request]": "返信してください"})
     first_comment_id = database.execute("SELECT MAX(id) FROM report_field_comments WHERE report_id = ? AND parent_id IS NULL", (report_a2_id,)).fetchone()[0]
     status_code, _location, comment_list_html = member_a2_client.get("/reports/comments.php")
     check("本人の既定は「自分の報告へのコメント」で、回答待ちが出る",
@@ -227,7 +227,7 @@ def main():
     check("本文の先頭が出る", "結合テストに入った理由" in comment_list_html)
     status_code, _location, view_html = member_a2_client.get("/reports/view.php?id=%d" % report_a2_id)
     member_a2_client.post("/reports/act.php", {"csrf_token": csrf(view_html), "request_key": rkey(view_html), "action": "reply",
-                                               "report_id": report_a2_id, "parent_id": first_comment_id, "comment": "単体が終わったためです"})
+                                               "report_id": report_a2_id, "parent_id": first_comment_id, "comment_form": "done", "parts[what]": "単体が終わったためです"})
     status_code, _location, comment_list_html = leader_client.get("/reports/comments.php")
     check("確認者の既定は「自分が出したコメント」で、回答ありが出る",
           "#comment-%d" % first_comment_id in comment_list_html and "回答あり" in comment_list_html and "返信 1" in comment_list_html)

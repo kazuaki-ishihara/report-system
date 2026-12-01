@@ -124,7 +124,7 @@ def main():
             before = one("SELECT COUNT(*) FROM report_field_comments WHERE report_id = ? AND user_id = ?", report_id, uid(login_id))
             _, _, home_html = client_of(login_id).get("/index.php")
             code, _, _ = client_of(login_id).post("/reports/act.php", {"csrf_token": csrf(home_html), "request_key": os.urandom(16).hex(), "action": "comment",
-                                                                      "report_id": str(report_id), "comment_type": "note", "field_id": "0", "report_project_id": "0", "comment": "確かめ"})
+                                                                      "report_id": str(report_id), "field_id": "0", "report_project_id": "0", "comment_form": "thanks", "parts[body]": "確認しました。"})
             after = one("SELECT COUNT(*) FROM report_field_comments WHERE report_id = ? AND user_id = ?", report_id, uid(login_id))
             check("%s: %s の直接のコメントは%s" % (label, login_id, "入る" if visible else "断られ、DB に入らない"),
                   (after == before + 1 and code in (302, 303)) if visible else (after == before and code in (403, 404)), (code, before, after))
