@@ -62,6 +62,7 @@ SQLite 3。テーブルは `app/lib/schema.php` の `schema_ensure()` で作る�
 | | `personal_comment_templates` | コメントの定型文（自分だけの。G-19） |
 | | `ui_messages` | 課長が変えた画面の文言（G-17） |
 | | `app_state` | 仕組みの状態（名前と値。管理担当の課、メンテナンス中（`maintenance`）など） |
+| | `error_events` | エラーの記録（お問い合わせ番号・画面・利用者・場所・呼び出しの経路。90 日で消す。G-28。K-079 の第 1 段） |
 | 要望・依頼 | `support_requests` | 課長・確認者からシステム管理者への要望・依頼（G-22。件名・本文は暗号化） |
 | | `support_request_messages` | 要望・依頼のやり取り（返信・状態の変更。本文は暗号化） |
 | | `support_reply_templates` | 要望・依頼の返信の定型文（便利機能 B） |
@@ -74,6 +75,10 @@ SQLite 3。テーブルは `app/lib/schema.php` の `schema_ensure()` で作る�
 | | `goal_sheet_comments` | 目標管理のコメント・返信（暗号化。直さない・消さない） |
 | | `goal_sheet_meetings` | 目標管理の面談の記録（暗号化。直さない・消さない） |
 | | `goal_sheet_history` | 目標管理の更新の履歴（だれが・いつ・何を。中身は入れない） |
+| 困った書き込み | `conduct_alerts` | 困った書き込みの知らせ（部長 → 人財管理者。共通編 §16。K-083） |
+| | `conduct_votes` | 補佐たちの判定（許容・アウト。共通編 §16.5） |
+| | `conduct_block_counts` | 止めた回数（日・場所・種類ごと。人は入れない） |
+| | `report_comment_history` | 月次報告のコメントの、直す前の文（暗号化。G-05 §6） |
 | 精算 | `expense_sheets` | 通勤定期代の精算書（G-26。本人だけが見る。中身はまとめて暗号化。記録・削除データ・保管期限の対象にしない） |
 | 移行 | `legacy_reports`・`legacy_comments` | 移行前の `reports`・`comments` の名前を変えて残したもの（§6。`schema_ensure()` では作らない） |
 
@@ -145,7 +150,8 @@ CREATE TABLE IF NOT EXISTS departments (
     close_day  INTEGER CHECK (close_day BETWEEN 1 AND 31),  -- 締め日（NULL = なし。31 は月末）
     is_active  INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
     created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL
+    updated_at TEXT NOT NULL,
+    head_user_id INTEGER REFERENCES users(id)   -- この課の部長（困った書き込みの知らせの 1 段目。K-083。空なら人財管理者へ）
 );
 
 CREATE TABLE IF NOT EXISTS department_reviewers (
@@ -395,7 +401,10 @@ CREATE TABLE IF NOT EXISTS report_field_comments (
     deleted_at        TEXT,
     created_at        TEXT NOT NULL,
     updated_at        TEXT NOT NULL,
-    edited_at         TEXT               -- 書いた人が直した日時（G-05 §6。あとから足した列。画面を開いたときにも足す）
+    edited_at         TEXT,              -- 書いた人が直した日時（G-05 §6。あとから足した列。画面を開いたときにも足す）
+    comment_form      TEXT NOT NULL DEFAULT '',   -- コメントの型（K-083。instruction・hearing・thanks・done・question・explain・consult。空は型の前のコメント）
+    parts_enc         TEXT NOT NULL DEFAULT '',   -- 型の欄ごとの中身（JSON を暗号化。付加データ cmtparts:<報告>:<コメント>。直すときに欄へ戻す）
+    conduct_flag      TEXT NOT NULL DEFAULT ''    -- gray = 評価・処遇の言い回しを警告のうえで送った（K-083。部長が見られる例外）
 );
 CREATE INDEX IF NOT EXISTS ix_comments_report ON report_field_comments (report_id, field_id, report_project_id, created_at);
 CREATE INDEX IF NOT EXISTS ix_comments_open ON report_field_comments (thread_status) WHERE parent_id IS NULL;
@@ -529,6 +538,7 @@ CREATE TABLE IF NOT EXISTS support_requests (
     status        TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'reviewing', 'in_progress', 'testing', 'release_waiting', 'released', 'done', 'declined', 'withdrawn')),
     source_path   TEXT NOT NULL DEFAULT '',                     -- 開いていた画面（G-22 §4。決まった問い合わせの項目だけ）
     client_text   TEXT NOT NULL DEFAULT '',                     -- 出したときの端末（PC／スマートフォン、ブラウザー・OS の名前）
+    inquiry_code  TEXT NOT NULL DEFAULT '',                     -- エラーの画面のお問い合わせ番号（任意。E-MMDD-XXXX。G-28。あとから ALTER TABLE で足す）
     requester_seen_message_id INTEGER NOT NULL DEFAULT 0,       -- 出した人が最後に見たやり取りの番号（「回答あり」の判定）
     last_activity_at TEXT NOT NULL,
     closed_at     TEXT,                                         -- 完了・見送り・取り下げの日時
@@ -602,6 +612,23 @@ CREATE TABLE IF NOT EXISTS access_logs (
 CREATE INDEX IF NOT EXISTS ix_access_logs_created ON access_logs (created_at);
 CREATE INDEX IF NOT EXISTS ix_access_logs_target ON access_logs (target);
 
+-- エラーの記録（G-28。K-079 の第 1 段）。処理の誤り・止まったエラーごとに 1 行。報告の中身・パスワード・URL の ? のあと・関数の引数は入れない
+CREATE TABLE IF NOT EXISTS error_events (
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    inquiry_code   TEXT NOT NULL UNIQUE,     -- お問い合わせ番号（E-MMDD-XXXX。XXXX は紛らわしい文字を除いた 4 文字）。エラーの画面に出す
+    kind           TEXT NOT NULL CHECK (kind IN ('exception', 'fatal')),   -- 処理の誤り／止まった（時間切れ・メモリ不足など）
+    request_method TEXT NOT NULL DEFAULT '', -- GET・POST・CLI
+    request_path   TEXT NOT NULL DEFAULT '', -- 画面の場所（? のあとは残さない）
+    user_id        INTEGER,                  -- ログインしていた人（外部キーにしない。消えた人の記録も残す）
+    error_class    TEXT NOT NULL DEFAULT '',
+    error_message  TEXT NOT NULL DEFAULT '', -- 1000 文字まで
+    location       TEXT NOT NULL DEFAULT '', -- app/ からの場所と行（サーバーのフォルダーの名前は入れない）
+    trace_text     TEXT NOT NULL DEFAULT '', -- 呼び出しの経路（関数の名前と場所。12 段まで。引数は入れない）
+    php_version    TEXT NOT NULL DEFAULT '',
+    created_at     TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_error_events_created ON error_events (created_at);
+
 CREATE TABLE IF NOT EXISTS login_throttle (
     throttle_key TEXT PRIMARY KEY,      -- ip:<IP アドレス>
     failures     INTEGER NOT NULL DEFAULT 0,
@@ -650,6 +677,63 @@ CREATE TABLE IF NOT EXISTS app_state (
 - `login_throttle`: 存在しない ID・無効の ID でログインに失敗したとき、IP アドレスごとに数える。ロックまでの回数と時間は利用者と同じ（`login_max_failures`・`login_lock_minutes`）。
 - `app_state`: 今使う名前は `housekeeping`（1 日 1 回の後片付けを最後に行った日）、`project_seq`（案件コードの最後の番号。G-13）、`management_department_id`（システムの管理担当の課。G-14 §6.7）。
 
+### 3.10 困った書き込み（K-083。共通編 §16）
+
+```sql
+CREATE TABLE IF NOT EXISTS conduct_alerts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    source_kind TEXT NOT NULL CHECK (source_kind IN ('report_comment', 'report_body')),
+    report_id INTEGER NOT NULL REFERENCES report_records(id),
+    comment_id INTEGER REFERENCES report_field_comments(id),
+    department_id INTEGER REFERENCES departments(id),
+    reason TEXT NOT NULL CHECK (reason IN ('recipient', 'gray', 'complaint', 'distress')),
+    reporter_id INTEGER REFERENCES users(id),        -- 知らせた人（受け取った本人）。システムが作った知らせは NULL
+    subject_user_id INTEGER NOT NULL REFERENCES users(id),   -- 書いた人
+    counterpart_user_id INTEGER REFERENCES users(id),        -- 受け取った人
+    head_user_id INTEGER REFERENCES users(id),       -- 知らせを作ったときの課の部長
+    stage TEXT NOT NULL CHECK (stage IN ('head', 'hr')),   -- 今の受け取る段（部長・人財管理者）
+    escalation_reason TEXT,   -- no_head・party・vote・days
+    escalated_at TEXT,
+    vote_due_at TEXT,         -- 補佐たちの判定の期限（recipient・gray だけ）
+    status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'handled')),
+    handled_by INTEGER REFERENCES users(id),
+    handled_at TEXT,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_report_comment_history_comment ON report_comment_history (comment_id, id)
+CREATE INDEX IF NOT EXISTS ix_conduct_alerts_status ON conduct_alerts (status, stage)
+
+CREATE TABLE IF NOT EXISTS conduct_votes (
+    alert_id INTEGER NOT NULL REFERENCES conduct_alerts(id),
+    voter_id INTEGER NOT NULL REFERENCES users(id),
+    vote TEXT NOT NULL CHECK (vote IN ('allow', 'out')),
+    voted_at TEXT NOT NULL,
+    PRIMARY KEY (alert_id, voter_id)
+);
+
+CREATE TABLE IF NOT EXISTS conduct_block_counts (
+    counted_on TEXT NOT NULL,
+    place_code TEXT NOT NULL,   -- report_comment・report_body・goal_comment・goal_meeting・support_request・survey
+    category TEXT NOT NULL,     -- abuse・sarcasm・evaluation・sexual・family
+    verdict TEXT NOT NULL CHECK (verdict IN ('block', 'gray', 'gray_sent')),
+    count INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (counted_on, place_code, category, verdict)
+);
+
+CREATE TABLE IF NOT EXISTS report_comment_history (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    comment_id INTEGER NOT NULL REFERENCES report_field_comments(id),
+    report_id INTEGER NOT NULL REFERENCES report_records(id) ON DELETE CASCADE,
+    old_enc TEXT NOT NULL DEFAULT '',   -- 直す前の文（暗号化。付加データ cmthist:<報告>:<コメント>:<ID>）
+    edited_by INTEGER NOT NULL REFERENCES users(id),
+    edited_at TEXT NOT NULL
+);
+```
+
+- `conduct_alerts.reason`: `recipient`（受け取った本人が「この文は困る」と知らせた）・`gray`（評価・処遇の言い回しを含む文）・`complaint`（本人の返信・本文の被害の訴え）・`distress`（心の不調らしい文）。
+- `conduct_alerts.escalation_reason`: `no_head`（課に部長がいない）・`party`（部長が当事者）・`vote`（補佐たちの判定でアウトが過半数）・`days`（部長の段で 7 日）。
+- 知らせのあった報告・コメントは、保管期限で消さない（§5）。
+
 ---
 
 ## 4. 暗号化する列のまとめ
@@ -660,6 +744,8 @@ CREATE TABLE IF NOT EXISTS app_state (
 | `report_field_values` | `value_text` | 自由記述の項目（`table` を含む）、または「限定」の項目（`is_encrypted = 1`） |
 | `report_value_history` | `old_value`、`new_value` | 同上 |
 | `report_field_comments` | `comment_enc` | 常に |
+| `report_field_comments` | `parts_enc` | 型のあるコメント（K-083）。型の欄ごとの中身の JSON |
+| `report_comment_history` | `old_enc` | 常に（直す前の文） |
 | `adhoc_response_values` | `value_text` | 自由記述の質問、または「限定」の質問 |
 | `user_backup_codes` | `code_enc` | 常に（古いコードと、1 回限りだった前の版で使ったコードは NULL） |
 | `lead_recovery_requests` | `first_half_enc` | 常に |
@@ -678,6 +764,8 @@ CREATE TABLE IF NOT EXISTS app_state (
 | 値 | `rfv:<report_id>:<field_id>:<report_project_id>` |
 | 変更履歴 | `rvh:<report_id>:<field_id>:<report_project_id>:<revision>:old`（変更後は `:new`） |
 | コメント | `cmt:<report_id>:<コメントの id>` |
+| コメントの型の欄 | `cmtparts:<report_id>:<コメントの id>` |
+| 直す前のコメント | `cmthist:<report_id>:<コメントの id>:<履歴の id>` |
 | 臨時の調査の回答 | `arv:<response_id>:<request_field_id>` |
 | 2 段階認証 | `totp:<user_id>` |
 | 予備のコード | `bkcode:<user_id>:<コードの id>` |
@@ -709,6 +797,9 @@ CREATE TABLE IF NOT EXISTS app_state (
 | 送信の番号 | `request_key_hours` を過ぎた | 削除 |
 | 端末の記憶 | `expires_at` を過ぎた | 削除 |
 | `login_throttle` | ロック中でなく、最後の更新から `request_key_hours` を過ぎた | 削除 |
+| 困った書き込みの知らせがあった報告 | `conduct_alerts` にある報告・コメント | 自由記述を空にすること・報告とコメントと直す前の文の削除をしない（`conduct_alert_protected_report_ids()`・`conduct_alert_protected_comment_ids()`） |
+| 削除したコメント（上司が消したもの） | 受け取った本人に中身を見せるため | 30 日で消さず、報告の保管期限まで残す。報告の本人が消したものだけ、直す前の文を先に消してから消す |
+| エラーの記録（`error_events`） | 作ってから 90 日（`ERROR_EVENT_KEEP_DAYS`）を過ぎた | 削除（`error_event_purge()`） |
 | 提出を促した記録（`report_reminders`） | 作ってから 1 年を過ぎた | 削除（`retention_run()`） |
 | 記録 | 会社が決める期間（未決） | 削除はまだ作っていない |
 

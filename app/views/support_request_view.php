@@ -28,6 +28,9 @@ $selfUrl = url('/requests/view.php?id=' . $requestId);
     <li><span>関係する画面</span><span><?= h(SUPPORT_REQUEST_SCREEN_LABELS[$requestRow['screen_code']] ?? (string) $requestRow['screen_code']) ?></span></li>
     <?php if ($requestRow['source_path'] !== ''): ?><li><span>開いていた画面</span><span><a href="<?= h((string) $requestRow['source_path']) ?>"><?= h((string) $requestRow['source_path']) ?></a></span></li><?php endif; ?>
     <?php if ($requestRow['client_text'] !== ''): ?><li><span>端末</span><span><?= h((string) $requestRow['client_text']) ?></span></li><?php endif; ?>
+    <?php if ((string) ($requestRow['inquiry_code'] ?? '') !== ''): ?>
+      <li><span>お問い合わせ番号</span><span><?php if (has_admin_authority($user)): ?><a href="<?= h(url('/admin/errors.php?code=' . rawurlencode((string) $requestRow['inquiry_code']))) ?>"><?= h((string) $requestRow['inquiry_code']) ?></a><?php else: ?><?= h((string) $requestRow['inquiry_code']) ?><?php endif; ?></span></li>
+    <?php endif; ?>
     <li><span>出した日時</span><span><?= h(display_datetime($requestRow['created_at'])) ?></span></li>
     <?php if ((string) $requestRow['plan_text'] !== ''): ?><li><span>対応の予定</span><span><strong><?= h((string) $requestRow['plan_text']) ?></strong></span></li><?php endif; ?>
     <?php if ($requestRow['merged_into_id'] !== null): ?><li><span>まとめた先</span><span><?= $isStaff ? '<a href="' . h(url('/requests/view.php?id=' . (int) $requestRow['merged_into_id'])) . '">#' . (int) $requestRow['merged_into_id'] . '</a>' : '#' . (int) $requestRow['merged_into_id'] . '（同じ内容の要望。対応の結果はここにも届きます）' ?></span></li><?php endif; ?>

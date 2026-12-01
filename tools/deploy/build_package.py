@@ -71,6 +71,15 @@ def git(*args, binary=False):
     return out if binary else out.decode("utf-8").strip()
 
 
+def build_info_php(ref):
+    """上げる版の印（app/build_info.php）。システムの状態の画面（G-28）に「上げてある版」として出す"""
+    commit = git("rev-parse", "--short", ref).strip()
+    branch = git("rev-parse", "--abbrev-ref", ref).strip() if ref == "HEAD" else ref
+    built_at = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
+    return ("<?php\n\n// 一式を作る道具が書いた、上げた版の印（手で直さない。システムの状態の画面に出す）\n"
+            "return ['commit' => '%s', 'branch' => '%s', 'built_at' => '%s'];\n" % (commit, branch.replace("'", ""), built_at)).encode("utf-8")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--ref", default="HEAD", help="作るもとのブランチ・コミット（既定: HEAD）")
@@ -103,6 +112,7 @@ def main():
     if bad or missing:
         sys.exit("一式を作れません。入れてはいけないもの: %s / 足りないもの: %s" % (bad, missing))
 
+    files["app/build_info.php"] = build_info_php(a.ref)
     stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
     out = os.path.join(HERE, "output", "%s_%s" % (stamp, commit))
     for rel, data in files.items():

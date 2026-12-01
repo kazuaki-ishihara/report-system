@@ -663,6 +663,22 @@ function schema_ensure(PDO $pdo): array
             count INTEGER NOT NULL DEFAULT 0,
             PRIMARY KEY (counted_on, place_code, category, verdict)
         )",
+        // エラーの記録（K-079 の第 1 段。お問い合わせ番号。90 日で消す）
+        "CREATE TABLE IF NOT EXISTS error_events (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            inquiry_code TEXT NOT NULL UNIQUE,     -- お問い合わせ番号（E-MMDD-XXXX）
+            kind TEXT NOT NULL CHECK (kind IN ('exception', 'fatal')),
+            request_method TEXT NOT NULL DEFAULT '',
+            request_path TEXT NOT NULL DEFAULT '',  -- 画面の場所（? のあとは残さない）
+            user_id INTEGER,                        -- ログインしていた人（外部キーにしない: 消えた人の記録も残す）
+            error_class TEXT NOT NULL DEFAULT '',
+            error_message TEXT NOT NULL DEFAULT '',
+            location TEXT NOT NULL DEFAULT '',      -- app/ からの場所と行
+            trace_text TEXT NOT NULL DEFAULT '',    -- 呼び出しの経路（関数の名前と場所だけ。引数は入れない）
+            php_version TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL
+        )",
+        "CREATE INDEX IF NOT EXISTS ix_error_events_created ON error_events (created_at)",
         // 困った書き込みの知らせ（K-083 の第 2 段）と、補佐たちの判定
         "CREATE TABLE IF NOT EXISTS conduct_alerts (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -711,6 +727,7 @@ function schema_ensure(PDO $pdo): array
         'support_requests'    => [
             'plan_text'      => "TEXT NOT NULL DEFAULT ''",   // 対応の予定（便利機能 D。例: 2026年12月にリリース予定）
             'merged_into_id' => 'INTEGER REFERENCES support_requests(id)',   // まとめた先（便利機能 C。重複の要望）
+            'inquiry_code'   => "TEXT NOT NULL DEFAULT ''",   // エラーの画面のお問い合わせ番号（K-079 の第 1 段。任意）
         ],
         'support_reply_templates' => ['kind' => "TEXT NOT NULL DEFAULT ''"],   // 要望の種類（便利機能 B。K-047。空はすべての種類）
         'faq_entries'         => ['category' => "TEXT NOT NULL DEFAULT ''"],   // 分野（G-25 §2.3。空は「そのほか」）

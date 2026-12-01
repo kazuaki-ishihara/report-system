@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """人から人への文の困った書き込みを止める（K-083。ローカル検証環境専用。dev_seed.php の直後に実行する）。
 
-- 月次報告のコメントは型で書く（上司: 指摘・依頼／ヒアリング／確認・お礼、本人の返信: 対応しました／質問があります／事情を説明します／相談があります）
+- 月次報告のコメントは型で書く（上司: 指摘・依頼／ヒアリング／確認・お礼、本人の返信: 対応しました／質問があります／状況を説明します／相談があります）
 - 暴言・嫌味・性的な言葉・妊娠や育児と不利益の組み合わせは送らせない。止めたら説明を出し、書いた中身を書き直す欄に戻す
 - 評価・処遇の言い回しは「指摘・依頼」で、警告に同意したときだけ送れる（印を付ける）
 - 部下から上司への被害の訴えは止めない。直す前の文は残す。止めた回数は人を出さずに数える
@@ -153,9 +153,27 @@ def main():
     check("止めた回数を、話題ごとに数える", count_of("report_comment", "evaluation", "block") == 2 and count_of("report_comment", "scope", "block") == 1
           and count_of("report_comment", "appearance", "block") == 1 and count_of("report_comment", "personal", "block") == 1)
 
+    section("G-05", "報告の内容と関係のない話は、月次報告のコメントでは送れない（2026-12-01）")
+    before_count = comment_count()
+    for unrelated_name, unrelated_values in (
+            ("指摘・依頼", instruction("今度の週末、みんなでゴルフに行きませんか", reason="親睦を深めたいので", request="参加か不参加を教えてください")),
+            ("ヒアリング", {"comment_form": "hearing", "parts[question]": "好きな食べ物は何ですか", "parts[purpose]": "雑談のため", "parts[due]": ""})):
+        act("leader_a", dict(unrelated_values, action="comment", field_id="0", report_project_id="0"))
+        retry_html = view_of("leader_a")
+        check("報告と関係のない%sは送れず、面談か人事の手続きへ案内し、報告の内容に触れて書くよう伝える" % unrelated_name, comment_count() == before_count
+              and "この内容は、月次報告のコメントで扱う話ではありません。本人との面談か、人事の手続きで行ってください" in retry_html
+              and "報告の項目・案件・作業の状況などに触れて書いてください" in retry_html)
+    check("報告と関係のない話を止めた回数を数える", count_of("report_comment", "unrelated", "block") == 2)
+    act("leader_a", dict(instruction("在庫管理のシステムの件", reason="知りたいので", request="教えてください"), action="comment", field_id="0", report_project_id="0"))
+    check("報告の選択肢の言葉（在庫管理）があれば送れる（よく使う言葉が無くても）", comment_count() == before_count + 1)
+    act("leader_a", dict(instruction("P-0001 はどうなりましたか", reason="気になるため", request="教えてください"), action="comment", field_id="0", report_project_id="0"))
+    check("報告の案件コードがあれば送れる", comment_count() == before_count + 2)
+    act("leader_a", {"action": "comment", "field_id": "0", "report_project_id": "0", "comment_form": "thanks", "parts[body]": "ありがとうございます。"})
+    check("確認・お礼（決まった文）は見ない", comment_count() == before_count + 3)
+
     section("G-05", "本人の返信の型（部下から上司へ）")
     view_html = view_of("ippan_a1")
-    check("本人の返信は、対応しました／質問があります／事情を説明します／相談があります",
+    check("本人の返信は、対応しました／質問があります／状況を説明します／相談があります",
           all('<option value="%s"' % form_name in view_html for form_name in ("done", "question", "explain", "consult")) and '<option value="instruction"' not in view_html)
     before_count = comment_count()
     act("ippan_a1", {"action": "reply", "parent_id": head_id, "comment_form": "consult", "parts[body]": "「辞めてしまえ」と言われました。それはパワハラだと思います"})

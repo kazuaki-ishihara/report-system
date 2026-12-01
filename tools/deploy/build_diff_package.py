@@ -144,6 +144,15 @@ def package_path(repository_path):
     return destination
 
 
+def build_info_php(ref):
+    """上げる版の印（app/build_info.php）。システムの状態の画面（G-28）に「上げてある版」として出す"""
+    commit = git("rev-parse", "--short", ref).strip()
+    branch = git("rev-parse", "--abbrev-ref", ref).strip() if ref == "HEAD" else ref
+    built_at = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
+    return ("<?php\n\n// 一式を作る道具が書いた、上げた版の印（手で直さない。システムの状態の画面に出す）\n"
+            "return ['commit' => '%s', 'branch' => '%s', 'built_at' => '%s'];\n" % (commit, branch.replace("'", ""), built_at)).encode("utf-8")
+
+
 def main():
     argument_parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     argument_parser.add_argument("--base", required=True, help="サーバーに今ある版のコミット")
@@ -189,6 +198,10 @@ def main():
             if destination in upload_path_list:
                 content_by_destination[destination] = tar_file.extractfile(member).read()
 
+    content_by_destination["app/build_info.php"] = build_info_php(arguments.ref)
+    if "app/build_info.php" not in upload_path_list:
+        upload_path_list = sorted(upload_path_list + ["app/build_info.php"])
+        modified_path_list.append("app/build_info.php")   # 毎回上書きする（前の版にもあれば変更、なければ追加と同じ扱い）
     stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
     output_directory = os.path.join(HERE, "output", "diff_%s_%s_%s" % (stamp, base_commit, head_commit))
     for destination, content in content_by_destination.items():

@@ -75,7 +75,8 @@ def main():
     check("課長が取り消すと提出済みに戻り、確認した人と日時が消える", row == ("submitted", None, None), row)
     check("取り消しが状態の履歴に残る", one("SELECT COUNT(*) FROM report_status_history WHERE report_id = ? AND from_status = 'confirmed' AND to_status = 'submitted'", report_id) == 1)
 
-    post("kacho_a", act, "comment", report_id=report_id, comment_type="request", comment="理由を教えてください", field_id="", report_project_id="0")
+    post("kacho_a", act, "comment", report_id=report_id, comment_form="instruction", field_id="", report_project_id="0",
+         **{"parts[fact]": "差し戻しの理由が書かれていません", "parts[reason]": "確認のため", "parts[request]": "理由を教えてください"})
     comment_id = one("SELECT MAX(id) FROM report_field_comments WHERE report_id = ?", report_id)
     check("準備: 課長のコメントができる", comment_id is not None)
     if comment_id is not None:

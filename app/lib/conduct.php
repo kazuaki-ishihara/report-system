@@ -29,6 +29,7 @@ const CONDUCT_CATEGORY_LABELS = [
     'scope'      => '職務の範囲を超えた指示（営業など）',
     'appearance' => '服装・身なりへの言及',
     'health'     => '病気・けが・休職・通院を理由にした不利益の言葉',
+    'unrelated'  => '報告の内容と関係のない話',
 ];
 
 /** 人格を否定する・脅す言葉（よくある質問のチャットの不適切な言葉・暴力の言葉に足すもの）。text_normalize() でそろえた形 */
@@ -314,12 +315,93 @@ function conduct_guard(string $text, string $direction, string $placeCode, array
 }
 
 /** 月次報告のコメントで、人事に関わる話題を止めたときの案内（責めずに、扱う場所を案内する。2026-11-30 指示） */
-function conduct_off_topic_explanation(): array
+function conduct_off_topic_explanation(bool $isUnrelatedToReport = false): array
 {
+    if ($isUnrelatedToReport) {
+        return [
+            msg('この内容は、月次報告のコメントで扱う話ではありません。本人との面談か、人事の手続きで行ってください。'),
+            msg('コメントは、報告に書かれた内容の確認に使います。報告の項目・案件・作業の状況などに触れて書いてください。'),
+        ];
+    }
     return [
         msg('この内容は、月次報告のコメントで扱う話ではありません。本人との面談か、人事の手続きで行ってください。'),
         msg('評価・処遇・配置、服装や身なり、本人の健康や家族などの事情（要配慮個人情報）、職務の範囲を超えた仕事の依頼は、月次報告のコメントには書けません。コメントは、報告に書かれた内容の確認に使ってください。'),
     ];
+}
+
+// ---- 報告の内容と関係のない話（K-083。2026-12-01 指示） -------------------------------
+// 法律の説明で止める言葉から漏れた文でも、報告の設問（項目）と関係のない話は、月次報告のコメントには書かせない。
+// AI は使わないので、報告の項目名・選択肢・案件・報告に書かれた言葉・報告でよく使う言葉のどれかが入っていれば「関係がある」とみなす。
+// 誤って止めると正当な確認ができなくなるので、通す側に寄せている（関係のない話を見逃すことはある）。
+
+/** 報告でよく使う言葉（どの課の報告にも出る、仕事と報告の言葉） */
+const CONDUCT_REPORT_TOPIC_WORDS = [
+    '報告', '提出', '集計', '記載', '記入', '入力', '書かれ', '書いて', '項目', '内容', '欄', '空欄', '未記入', '下書き', '差し戻', '書き直', '案件', '業務', '作業', '仕事', 'タスク', '工程', 'フェーズ',
+    '進捗', '進み', '予定', '実績', '計画', 'スケジュール', '見込み', '見通し', '完了', '終了', '終わ', '着手', '開始', '遅れ', '遅延', '前倒し',
+    '期限', '期日', '納期', '締め', '今月', '先月', '来月', '月末', '月初', '今週', '来週', '工数', '時間', '稼働', '残業', '休暇',
+    '課題', '問題', '原因', '対策', '対応', 'リスク', '懸念', '障害', '不具合', 'バグ', 'エラー', 'トラブル', '品質', 'レビュー', 'テスト',
+    '設計', '製造', '開発', '実装', '運用', '保守', '構築', '導入', '移行', '調査', '分析', '資料', '成果', '手順', '仕様', '要件', '見積',
+    '客先', '顧客', 'お客', '先方', '打ち合わせ', '打合せ', '会議', 'ミーティング', '連絡', '共有', '相談', '依頼', '要望', '指示',
+    '体制', '人員', '要員', '担当', '引き継', '契約', '更新', '延長', '状況', '状態', '詳細', '具体', '数字', '件数', '割合', '金額',
+    '理由', '経緯', '認識', '確認', '修正', '変更', '追記', '補足', '訂正', '見直', '改善', '目標', '研修', '待機', '資格', '学習',
+];
+
+/** 報告の言葉の集まり（項目名・選択肢・案件・書かれた言葉）。限定の項目の値は入れない（見られない人に中身を推し量らせないため） */
+function conduct_report_topic_terms(int $reportId): array
+{
+    $termList = [];
+    $addTerms = function (string $text) use (&$termList): void {
+        // 漢字・カタカナのつながりと、英字を含む英数字のつながりを取り出す（2 文字以上）。ひらがな（「ません」など）と数字だけのものは、
+        // どの文にも出るので、関係の手がかりにしない
+        if (preg_match_all('/[\p{Han}\p{Katakana}ー]{2,}|(?=[A-Za-z0-9]*[A-Za-z])[A-Za-z0-9]{2,}/u', text_normalize($text), $matchList)) {
+            foreach ($matchList[0] as $term) {
+                $termList[mb_strtolower($term)] = true;
+            }
+        }
+    };
+    $fieldList = form_snapshot_fields($reportId);
+    $restrictedFieldIdList = [];
+    foreach ($fieldList as $field) {
+        $addTerms($field['label']);
+        foreach ($field['options'] as $option) {
+            $addTerms(is_array($option) ? (string) ($option['label'] ?? '') : (string) $option);
+        }
+        if ($field['conf'] === 'restricted') {
+            $restrictedFieldIdList[$field['id']] = true;
+        }
+    }
+    foreach (db_all('SELECT p.code, p.alias FROM report_projects rp JOIN projects p ON p.id = rp.project_id WHERE rp.report_id = ?', [$reportId]) as $projectRow) {
+        $termList[mb_strtolower(text_normalize((string) $projectRow['code']))] = true;   // 案件コード（P-0001 など）はそのまま
+        $addTerms((string) $projectRow['code'] . ' ' . (string) $projectRow['alias']);
+    }
+    foreach (report_values($reportId) as $valueByFieldId) {
+        foreach ($valueByFieldId as $fieldId => $valueEntry) {
+            if (!isset($restrictedFieldIdList[$fieldId])) {
+                $addTerms((string) $valueEntry['value']);
+            }
+        }
+    }
+    return array_keys($termList);
+}
+
+/** 上司から部下へのコメントの文が、報告の内容と関係のない話か（報告の言葉・よく使う言葉が 1 つも入っていない） */
+function conduct_is_unrelated_to_report(string $text, int $reportId): bool
+{
+    $compactText = mb_strtolower(str_replace([' ', "\n", "\t", '　'], '', text_normalize($text)));
+    if ($compactText === '') {
+        return false;
+    }
+    foreach (CONDUCT_REPORT_TOPIC_WORDS as $topicWord) {
+        if (mb_strpos($compactText, mb_strtolower(text_normalize($topicWord))) !== false) {
+            return false;
+        }
+    }
+    foreach (conduct_report_topic_terms($reportId) as $reportTerm) {
+        if (mb_strpos($compactText, $reportTerm) !== false) {
+            return false;
+        }
+    }
+    return true;
 }
 
 /** 入力欄の下に、いつも出す 1 行（上司から部下へ） */

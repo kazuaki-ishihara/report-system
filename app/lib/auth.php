@@ -297,6 +297,7 @@ function housekeeping_daily(): void
     db_exec('DELETE FROM login_throttle WHERE (locked_until IS NULL OR locked_until < ?) AND updated_at < ?', [now(), $rkLimit]);
     try {
         conduct_alert_refresh();   // 困った書き込みの知らせを上へ上げる（K-083。7 日・補佐たちの判定）
+        error_event_purge();       // 古いエラーの記録を消す（K-079 の第 1 段。90 日）
         // 決まった間隔の、管理のアカウントの点検の依頼（K-080）
         $issuedCheckCount = admin_check_issue_due();
         if ($issuedCheckCount > 0) {

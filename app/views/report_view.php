@@ -147,7 +147,7 @@ $renderThreads = function (int $rpId, int $fid) use ($threads, $typeLabels, $sta
             <input type="hidden" name="field_id" value="<?= $fid ?>"><input type="hidden" name="report_project_id" value="<?= $rpId ?>">
             <?php if ($commentTemplateList || $personalCommentTemplateList): ?>
               <select class="comment-template-select" aria-label="定型文を選ぶ">
-                <option value="">定型文を選ぶ（本文に入ります）</option>
+                <option value="">定型文を選ぶ（最後に入力した欄に入ります）</option>
                 <?php foreach (['課の定型文' => $commentTemplateList, '自分の定型文' => $personalCommentTemplateList] as $templateGroupLabel => $templateGroupList): if (!$templateGroupList) { continue; } ?>
                   <optgroup label="<?= h($templateGroupLabel) ?>">
                     <?php foreach ($templateGroupList as $commentTemplate): ?>

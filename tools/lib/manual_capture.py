@@ -420,7 +420,7 @@ def capture_all(camera, php_path, environment, database_path):
         browser.fill('details.comment-form textarea[name="parts[fact]"]', "単体テストの完了の見込みが書かれていません。")
         browser.fill('details.comment-form textarea[name="parts[reason]"]', "来月の人員の割り振りに使うため。")
         if browser.exists("details.comment-form select.comment-template-select"):
-            browser.click('details.comment-form textarea[name="parts[request]"]')
+            browser.eval("document.querySelector('details.comment-form textarea[name=\"parts[request]\"]').focus()")   # 人が押したときと同じく、欄に入る（el.click() では入らない）
             browser.fill("details.comment-form select.comment-template-select", "完了の見込みを教えてください")
             time.sleep(0.2)
         else:

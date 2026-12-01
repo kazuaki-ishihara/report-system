@@ -474,6 +474,8 @@ function menu_items(array $user): array
         $items[] = ['/admin/logs.php', '記録・削除データ', '管理'];
         if (has_admin_authority($user)) {
             $items[] = ['/admin/security.php', 'アカウントの凍結', '管理'];   // G-14 §6.11（管理者・補佐（開発担当）。K-075）
+            $items[] = ['/admin/system.php', 'システムの状態', '管理'];      // G-28（管理者・補佐（開発担当）。K-079 の第 1 段）
+            $items[] = ['/admin/errors.php', 'エラーの記録', '管理'];        // G-28
         }
     }
     // 管理の画面が 1 つでもあれば、管理のトップ（G-21）を管理の先頭に置く

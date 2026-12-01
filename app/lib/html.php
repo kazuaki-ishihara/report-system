@@ -203,12 +203,22 @@ function error_page(int $code, ?string $message = null): void
         while (ob_get_level() > 0) {
             ob_end_clean();
         }
-        json_response(['ok' => false, 'reason' => 'error', 'status' => $code, 'message' => $msg], $code);
+        json_response(['ok' => false, 'reason' => 'error', 'status' => $code, 'message' => $msg, 'inquiry_code' => $code === 500 ? ($GLOBALS['ERROR_INQUIRY_CODE'] ?? null) : null], $code);
     }
     while (ob_get_level() > 0) {
         ob_end_clean();
     }
-    render('error', ['title' => 'エラー', 'message' => $msg, 'code' => $code, 'user' => null], true);
+    // 処理の誤り（500）には、お問い合わせ番号を出す（K-079 の第 1 段。エラーの記録を探す手がかり）
+    $inquiryCode = $code === 500 ? ($GLOBALS['ERROR_INQUIRY_CODE'] ?? null) : null;
+    $canSendRequest = false;   // 要望・依頼を出せる人（課長・確認者）にだけ、番号を入れた要望・依頼へのリンクを出す
+    if ($inquiryCode !== null && isset($_SESSION['uid'])) {
+        try {
+            $canSendRequest = support_request_can_submit(['id' => (int) $_SESSION['uid']]);
+        } catch (Throwable $lookupError) {
+            $canSendRequest = false;   // DB に届かないとき（エラーの原因が DB のこともある）
+        }
+    }
+    render('error', ['title' => 'エラー', 'message' => $msg, 'code' => $code, 'user' => null, 'inquiryCode' => $inquiryCode, 'canSendRequest' => $canSendRequest], true);
 }
 
 /** 次の画面で出すメッセージ */

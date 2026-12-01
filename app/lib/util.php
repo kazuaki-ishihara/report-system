@@ -182,7 +182,13 @@ function app_init_error_handling(): void
         throw new ErrorException($str, 0, $no, $file, $line);
     });
     set_exception_handler(function (Throwable $e): void {
-        app_log('ERROR ' . get_class($e) . ': ' . $e->getMessage() . ' at ' . $e->getFile() . ':' . $e->getLine());
+        // エラーの記録（K-079 の第 1 段）: お問い合わせ番号を付けて残し、エラーの画面に出す。記録できないときも app.log には残す
+        $GLOBALS['ERROR_INQUIRY_CODE'] = function_exists('error_event_record')
+            ? error_event_record('exception', get_class($e), $e->getMessage(), $e->getFile(), $e->getLine(), error_event_trace_text($e))
+            : null;
+        if ($GLOBALS['ERROR_INQUIRY_CODE'] === null) {
+            app_log('ERROR ' . get_class($e) . ': ' . $e->getMessage() . ' at ' . $e->getFile() . ':' . $e->getLine());
+        }
         if (PHP_SAPI === 'cli') {
             fwrite(STDERR, $e->getMessage() . "\n");
             exit(1);
@@ -197,6 +203,10 @@ function app_init_error_handling(): void
             return;
         }
         $requestPath = PHP_SAPI === 'cli' ? 'cli' : (string) strtok((string) ($_SERVER['REQUEST_URI'] ?? ''), '?');
+        if (function_exists('error_event_record')) {
+            error_event_record('fatal', 'fatal', (string) $lastError['message'], (string) $lastError['file'], (int) $lastError['line'], '');
+            return;
+        }
         app_log('ERROR fatal: ' . $lastError['message'] . ' at ' . $lastError['file'] . ':' . $lastError['line'] . ' path=' . $requestPath);
     });
 }

@@ -915,3 +915,8 @@ form.wizard-active .sticky-actions button[value="submit"] { display: none; }
   .survey-tally-table, .survey-cross-table { break-inside: avoid; page-break-inside: avoid; }
   .survey-tally .table-input { overflow: visible; }
 }
+
+/* G-28 システムの状態・エラーの記録（K-079 の第 1 段） */
+.inquiry-code strong { font-size: 1.2em; letter-spacing: 0.05em; }
+.status-problem { background: var(--warn-bg); }
+.error-trace { white-space: pre-wrap; word-break: break-all; font-size: 0.85em; background: var(--bg, transparent); border: 1px solid var(--line); padding: 8px; overflow-x: auto; }

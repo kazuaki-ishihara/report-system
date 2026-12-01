@@ -183,6 +183,9 @@ function support_request_validate(int $userId, array $requestValueByName): array
         $errorTextList[] = msg('関係する画面が正しくありません');
     }
     validate_text($requestValueByName['title'], msg('件名'), SUPPORT_REQUEST_TITLE_MAX_LENGTH, true, $errorTextList);
+    if (($requestValueByName['inquiry_code'] ?? '') !== '' && !error_event_is_code((string) $requestValueByName['inquiry_code'])) {
+        $errorTextList[] = msg('お問い合わせ番号は、エラーの画面に出た「E-」で始まる番号を入れてください（例: E-1201-4F7K）');
+    }
     validate_text($requestValueByName['body'], msg('内容'), SUPPORT_REQUEST_BODY_MAX_LENGTH, true, $errorTextList, true);
     // 困った書き込み（K-083）。出す人（課長・確認者）からシステム管理者へ向けた文
     conduct_guard($requestValueByName['title'] . ' ' . $requestValueByName['body'], CONDUCT_UP, 'support_request', $errorTextList);
@@ -201,6 +204,16 @@ function support_request_validate(int $userId, array $requestValueByName): array
  * @param array{kind: string, urgency: string, screen_code: string, title: string, body: string, source_path: string} $requestValueByName
  * @return int 出した要望・依頼の ID
  */
+/** お問い合わせ番号の列がある DB か（migrate.php の前は false） */
+function support_request_has_inquiry_column(): bool
+{
+    static $hasColumn = null;
+    if ($hasColumn === null) {
+        $hasColumn = in_array('inquiry_code', array_column(db_all('PRAGMA table_info(support_requests)'), 'name'), true);
+    }
+    return $hasColumn;
+}
+
 function support_request_create(array $user, array $requestValueByName): int
 {
     $createdRequestId = tx(function () use ($user, $requestValueByName): int {
@@ -213,6 +226,9 @@ function support_request_create(array $user, array $requestValueByName): int
              text_has_warning($requestValueByName['title'] . "\n" . $requestValueByName['body']) ? 1 : 0, 'open', $createdAt, $createdAt, $createdAt]
         );
         $newRequestId = (int) db()->lastInsertId();
+        if (($requestValueByName['inquiry_code'] ?? '') !== '' && support_request_has_inquiry_column()) {
+            db_exec('UPDATE support_requests SET inquiry_code = ? WHERE id = ?', [(string) $requestValueByName['inquiry_code'], $newRequestId]);
+        }
         db_exec(
             'UPDATE support_requests SET title_enc = ?, body_enc = ? WHERE id = ?',
             [enc($requestValueByName['title'], support_request_title_aad($newRequestId)), enc($requestValueByName['body'], support_request_body_aad($newRequestId)), $newRequestId]

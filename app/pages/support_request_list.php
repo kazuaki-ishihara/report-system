@@ -22,6 +22,8 @@ $typedValueByName = [
     'kind' => 'improvement', 'urgency' => 'normal', 'title' => '', 'body' => '',
     'screen_code' => isset(SUPPORT_REQUEST_SCREEN_LABELS[$linkedScreenCode]) ? $linkedScreenCode : '',
     'source_path' => support_request_clean_source_path(get_str('from')),
+    // エラーの画面の「要望・依頼で知らせる」から来たときは、お問い合わせ番号を入れておく（K-079 の第 1 段）
+    'inquiry_code' => error_event_is_code(get_str('inquiry')) ? get_str('inquiry') : '',
 ];
 
 // ---- 返信の定型文の追加・削除（便利機能 B。管理者側） ----
@@ -68,6 +70,7 @@ if (is_post()) {
         'title'       => post_str('title'),
         'body'        => trim(str_replace(["\r\n", "\r"], "\n", post_str('body', false))),
         'source_path' => support_request_clean_source_path(post_str('source_path')),
+        'inquiry_code' => strtoupper(trim(post_str('inquiry_code'))),
     ];
     $errorTextList = support_request_validate($userId, $typedValueByName);
     if (!$errorTextList) {

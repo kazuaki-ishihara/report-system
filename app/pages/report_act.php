@@ -72,6 +72,13 @@ $readFormComment = function (bool $isOwnerSide, array $retryContext) use ($id, $
         conduct_count('report_comment', $offTopicCategory, 'block');
         $retry = ['verdict' => 'block', 'messages' => conduct_off_topic_explanation()];
     }
+    // 法律の説明で止める言葉から漏れた文でも、報告の内容と関係のない話は送れない（上司の「指摘・依頼」「ヒアリング」だけ。
+    // 確認・お礼は決まった文、本人の返信は被害の訴えを止めないため見ない。2026-12-01 指示）
+    if ($retry === null && !$isOwnerSide && in_array($formName, ['instruction', 'hearing'], true)
+        && conduct_is_unrelated_to_report(implode("\n", $composed['parts']), $id)) {
+        conduct_count('report_comment', 'unrelated', 'block');
+        $retry = ['verdict' => 'block', 'messages' => conduct_off_topic_explanation(true)];
+    }
     if ($retry !== null) {
         rk_cancel();
         $_SESSION['conduct_retry'] = $retry + ['report_id' => $id, 'form' => $formName, 'parts' => $composed['parts'], 'side' => $side] + $retryContext;

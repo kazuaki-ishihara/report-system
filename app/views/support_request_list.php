@@ -37,6 +37,8 @@ $listQueryText = $isStaff && !$isAllScope ? 'scope=mine&' : '';
           <option value="<?= h($kindCode) ?>" <?= $typedValueByName['kind'] === $kindCode ? 'selected' : '' ?>><?= h($kindLabel) ?></option>
         <?php endforeach; ?>
       </select>
+      <label for="request_inquiry_code">お問い合わせ番号（任意。エラーの画面に出た「E-」で始まる番号）</label>
+      <input id="request_inquiry_code" name="inquiry_code" type="text" maxlength="11" autocapitalize="characters" spellcheck="false" value="<?= h((string) ($typedValueByName['inquiry_code'] ?? '')) ?>" placeholder="E-1201-4F7K">
       <label for="request_title">件名（<?= SUPPORT_REQUEST_TITLE_MAX_LENGTH ?> 文字まで）</label>
       <input id="request_title" name="title" type="text" maxlength="<?= SUPPORT_REQUEST_TITLE_MAX_LENGTH ?>" value="<?= h($typedValueByName['title']) ?>" required>
       <label for="request_body">内容（<?= SUPPORT_REQUEST_BODY_MAX_LENGTH ?> 文字まで）</label>

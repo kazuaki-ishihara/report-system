@@ -237,7 +237,10 @@ def prepare_sample_report(gallery, database_path, previous_month_text):
     gallery.login("leader_a")
     browser.goto(gallery.base_url + "/reports/view.php?id=%d" % report_id)
     browser.click("details.comment-form summary")
-    browser.fill("details.comment-form textarea", "完了の見込みを教えてください（画面確認の見本）")
+    # コメントは型で書く（K-083）。既定の型「指摘・依頼」の 3 つの欄をすべて書く
+    browser.fill('details.comment-form textarea[name="parts[fact]"]', "単体テストの完了の見込みが書かれていません（画面確認の見本）")
+    browser.fill('details.comment-form textarea[name="parts[reason]"]', "来月の人員の割り振りに使うため")
+    browser.fill('details.comment-form textarea[name="parts[request]"]', "完了の見込みを教えてください")
     browser.click('details.comment-form button[value="comment"]', navigate=True)
     prepare_sample_support_request(gallery)
     prepare_sample_survey(gallery)
