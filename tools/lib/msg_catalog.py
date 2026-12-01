@@ -35,7 +35,7 @@ SCREEN_NAME_BY_FILE_NAME = {
     "admin_projects.php": "G-13 案件の管理",
     "admin_org.php": "G-14 組織・ユーザー", "admin_user_edit.php": "G-14 組織・ユーザー",
     "admin_logs.php": "G-15 記録・削除データ", "admin_trash.php": "G-15 記録・削除データ",
-    "account.php": "G-16 アカウント設定", "account_check.php": "G-16 アカウント設定", "admin_check.php": "G-16 アカウント設定",
+    "account.php": "G-16 アカウント設定", "account_check.php": "G-16 アカウント設定", "conduct.php": "共通（困った書き込みの見分け。K-083）", "conduct_alert.php": "共通（困った書き込みの知らせ。K-083）", "admin_check.php": "G-16 アカウント設定",
     "admin_messages.php": "G-17 メッセージ",
     "comment_list.php": "G-18 コメントの一覧",
     "comment_templates.php": "G-19 コメントの定型文",

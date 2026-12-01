@@ -100,14 +100,14 @@ def main():
     kid = submit(kb, prev, "P-0003")
     db.execute("UPDATE users SET is_admin = 1 WHERE id = ?", (U["kacho_b"]["id"],))
     s, _, vb = kb.get("/reports/view.php?id=%d" % kid)
-    check("APP-003 管理者の自分の報告にコメントの欄が出ない", s == 200 and 'name="comment_type"' not in vb, s)
+    check("APP-003 管理者の自分の報告にコメントの欄が出ない", s == 200 and 'name="action" value="comment"' not in vb, s)
     s, _, _ = kb.post("/reports/act.php", {"csrf_token": csrf(vb), "request_key": os.urandom(16).hex(), "action": "comment", "report_id": kid,
-                                          "field_id": F["phase"], "report_project_id": 0, "comment_type": "note", "comment": "x"})
+                                          "field_id": F["phase"], "report_project_id": 0, "comment_form": "thanks", "parts[body]": "x"})
     check("APP-003 管理者でも自分の報告に最初のコメントは付けられない（403）", s == 403, s)
     s, _, vb = kb.get("/reports/view.php?id=%d" % rid)
     check("K-026 管理者でも、確認者でない課の報告は開けない（404）", s == 404, s)
     s, loc, _ = kb.post("/reports/act.php", {"csrf_token": csrf(kb.get("/index.php")[2]), "request_key": os.urandom(16).hex(), "action": "comment",
-                                            "report_id": rid, "field_id": 0, "report_project_id": 0, "comment_type": "note", "comment": "管理者から"})
+                                            "report_id": rid, "field_id": 0, "report_project_id": 0, "comment_form": "thanks", "parts[body]": "管理者から"})
     check("K-026 管理者でも、確認者でない課の報告にはコメントを付けられない", s in (403, 404), (s, loc))
     db.execute("UPDATE users SET is_admin = 0 WHERE id = ?", (U["kacho_b"]["id"],))
 

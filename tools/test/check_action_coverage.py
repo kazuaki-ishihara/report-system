@@ -32,6 +32,7 @@ UI_COVERAGE = {
     "保存していない入力": ("ui_check.py", "LEAVE_PROBE"),
     "表示の条件": ("ui_check.py", "「進捗の補足」は最初は隠れている"),
     "臨時の調査の編集: 表示の条件": ("ui_misc.py", "編集の画面: 条件の質問を選ぶと、その質問の答えだけを出す"),
+    "コメントの型": ("ui_misc.py", "コメントの欄: 型を「ヒアリング」に変えると、その欄だけを出す"),
     "案件ブロックの内容": ("ui_check.py", "duplicate-block"),
     "項目の編集": ("ui_check.py", "add-option-row"),
     "ページの中のタブ": ("ui_check.py", "section-tabs"),

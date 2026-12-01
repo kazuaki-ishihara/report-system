@@ -227,6 +227,34 @@ if ($newBlockRawValues !== null) {
 }
 $reportVals = $parseGroup($reportFields, $rawReport, 'r_', $oldValues[0] ?? []);
 
+// 困った書き込み（K-083）: 提出（提出後の保存を含む）のときだけ、自由記述の欄を見分けて止める。下書きは本人しか見ないので通す。
+// 本文は報告を書いた本人から上司へ向けた文（被害を訴える言葉は止めない）
+if ($checkRequired) {
+    $conductCheckGroups = [['r_', $reportFields, $reportVals]];
+    foreach ($blocks as $blockIndex => $blockEntry) {
+        $conductCheckGroups[] = ['b' . $blockIndex . '_', $blockFields, $blockEntry['values']];
+    }
+    foreach ($conductCheckGroups as [$conductKeyPrefix, $conductGroupFields, $conductGroupValues]) {
+        foreach ($conductGroupFields as $conductField) {
+            if (!form_is_free_text($conductField) || isset($errors[$conductKeyPrefix . $conductField['id']])) {
+                continue;
+            }
+            $conductText = (string) ($conductGroupValues[$conductField['id']] ?? '');
+            if ($conductField['type'] === 'table') {
+                $decodedRows = json_decode($conductText, true);
+                $conductText = is_array($decodedRows) ? implode("\n", array_map(function ($tableRow) { return is_array($tableRow) ? implode(' ', array_map('strval', $tableRow)) : (string) $tableRow; }, $decodedRows)) : $conductText;
+            }
+            $conductResult = conduct_check($conductText, CONDUCT_UP);
+            // 被害を訴える言葉・心の不調らしい文は止めずに、提出のあとで部長に知らせる（K-083 の第 2 段）
+            $conductBodyReason = $conductBodyReason ?? ($conductResult['is_complaint'] ? 'complaint' : ($conductResult['is_distress'] ? 'distress' : null));
+            if ($conductResult['verdict'] === 'block') {
+                conduct_count('report_body', (string) $conductResult['category'], 'block');
+                $errors[$conductKeyPrefix . $conductField['id']] = implode(' ', conduct_explanation((string) $conductResult['category'], CONDUCT_UP));
+            }
+        }
+    }
+}
+
 if ($errors) {
     rk_cancel();
     if ($isJson) {
@@ -376,6 +404,19 @@ try {
 
 if ($isJson) {
     rk_done_json(['ok' => true, 'saved_at' => date('H:i')]);
+}
+if (($action === 'submit' || $action === 'save') && ($conductBodyReason ?? null) !== null) {
+    $bodyAlertId = conduct_alert_create([
+        'source_kind' => 'report_body', 'report_id' => $reportId, 'comment_id' => null, 'reason' => $conductBodyReason, 'reporter_id' => null,
+        'subject_user_id' => $uid, 'counterpart_user_id' => null,
+    ]);
+    if ($bodyAlertId !== null) {
+        // 本人に、どこに届いたかを出す（報告の本文は、課長も読む）
+        $bodyAlertStage = (string) db_val('SELECT stage FROM conduct_alerts WHERE id = ?', [$bodyAlertId]);
+        flash('info', $bodyAlertStage === 'head'
+            ? msg('この報告は課長も読みます。困っていることが書かれていたので、この課の部長にも知らせました。')
+            : msg('この報告は課長も読みます。困っていることが書かれていたので、人財管理部にも知らせました。'));
+    }
 }
 if ($action === 'submit') {
     flash('success', msg('提出しました'));

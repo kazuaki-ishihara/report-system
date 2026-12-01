@@ -228,6 +228,36 @@ def main():
         check("答える画面: ほかの答えに変えると、また隠す", b.wait_until("%s === 'hidden:off'" % where_field_state, 4), b.eval(where_field_state))
         no_js_errors("臨時の調査の答える画面（表示の条件）")
 
+        section("G-05", "コメントの型（選んだ型の欄だけを出す。K-083）")
+        member_client = lib_http.login(a.base, "ippan_a2", users["ippan_a2"])
+        previous_month = (datetime.date.today().replace(day=1) - datetime.timedelta(days=1)).strftime("%Y-%m")
+        _, _, member_edit_html = member_client.get("/reports/edit.php?period=" + previous_month)
+        member_form = {"csrf_token": lib_http.csrf(member_edit_html), "request_key": lib_http.rkey(member_edit_html), "period": previous_month, "action": "submit",
+                       "b[0][project]": str(project), "r[%d]" % field_ids["trouble_note"]: "特になし"}
+        for field_code, field_value in {"duties": "画面の確かめ", "progress": "on_track", "continuation": "continuing", "phase": "build_unit",
+                                        "staffing": "none", "system_type": "inventory"}.items():
+            member_form["b[0][f][%d]" % field_ids[field_code]] = field_value
+        member_client.post("/reports/save.php", member_form)
+        member_report_id = db.execute("SELECT id FROM report_records WHERE user_id = ? AND period = ? AND deleted_at IS NULL",
+                                      (users["ippan_a2"]["id"], previous_month)).fetchone()[0]
+        login_as("kacho_a")
+        b.goto(a.base + "/reports/view.php?id=%d" % member_report_id)
+        b.eval("document.querySelector('details.comment-form').open = true; true")
+        form_group_state = ("Array.prototype.map.call(document.querySelector('details.comment-form').querySelectorAll('.comment-form-parts'), function (g) {"
+                            " return g.getAttribute('data-comment-form') + ':' + (g.hidden ? 'hidden' : 'shown') + ':' + (g.querySelector('textarea, input').disabled ? 'off' : 'on'); }).join(',')")
+        check("コメントの欄: 最初は「指摘・依頼」の欄だけを出す（ほかの型の欄は送らない）",
+              b.eval(form_group_state) == "instruction:shown:on,hearing:hidden:off,thanks:hidden:off", b.eval(form_group_state))
+        b.fill("details.comment-form select.comment-form-select", "hearing")
+        check("コメントの欄: 型を「ヒアリング」に変えると、その欄だけを出す",
+              b.eval(form_group_state) == "instruction:hidden:off,hearing:shown:on,thanks:hidden:off", b.eval(form_group_state))
+        if b.eval("!!document.querySelector('details.comment-form select.comment-template-select')"):
+            b.click('details.comment-form textarea[name="parts[purpose]"]')
+            first_template = b.eval("document.querySelector('details.comment-form select.comment-template-select option[value]:not([value=\"\"])').value")
+            b.fill("details.comment-form select.comment-template-select", first_template)
+            check("コメントの定型文は、最後に触った欄（聞く目的）に入る",
+                  b.eval("document.querySelector('details.comment-form textarea[name=\"parts[purpose]\"]:not([disabled])').value") == first_template)
+        no_js_errors("コメントの型")
+
         section("共通", "部品が無いとき（画面の作りが変わっても、ほかの補助を止めない）")
         pages = [
             ("写す先の欄が無い", "function () { document.querySelectorAll('.block-new').forEach(function (x) { x.classList.remove('block-new'); }); }", edit_url),

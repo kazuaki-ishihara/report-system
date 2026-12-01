@@ -182,6 +182,9 @@ def main():
         check("定型文を選ぶと本文に入る", b.eval("document.querySelector('details.comment-form textarea').value") == "完了の見込みを教えてください",
               b.eval("document.querySelector('details.comment-form textarea').value"))
         b.fill("details.comment-form textarea", "サンプル社とは書かないでください。社内コードでお願いします")
+        # コメントの型（K-083）: 既定の「指摘・依頼」は、理由と次にしてほしいことも書く
+        b.fill('details.comment-form textarea[name="parts[reason]"]', "客先名を書かない決まりのため")
+        b.fill('details.comment-form textarea[name="parts[request]"]', "社内コードに直してください")
         b.click('details.comment-form button[value="comment"]', navigate=True)
         check("コメントできる", "コメントしました" in b.text())
         b.click('button[value="check"]', navigate=True)

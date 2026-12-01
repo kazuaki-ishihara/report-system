@@ -66,6 +66,17 @@ if (is_post()) {
             unset($errors['q_' . $q['id']]);
         }
     }
+    // 困った書き込み（K-083）: 自由記入は、回答者から調査を出した人へ向けた文（被害を訴える言葉は止めない）
+    foreach ($questions as $q) {
+        if (!form_is_free_text($q) || isset($errors['q_' . $q['id']]) || $values[$q['id']] === '') {
+            continue;
+        }
+        $conductResult = conduct_check((string) $values[$q['id']], CONDUCT_UP);
+        if ($conductResult['verdict'] !== 'ok') {
+            conduct_count('survey', (string) $conductResult['category'], 'block');
+            $errors['q_' . $q['id']] = implode(' ', conduct_explanation((string) $conductResult['category'], CONDUCT_UP));
+        }
+    }
     if ($errors) {
         rk_cancel();
         $current = $values;

@@ -37,6 +37,8 @@ require_once APP_DIR . '/lib/survey.php';
 require_once APP_DIR . '/lib/role.php';
 require_once APP_DIR . '/lib/account_security.php';
 require_once APP_DIR . '/lib/admin_check.php';
+require_once APP_DIR . '/lib/conduct.php';
+require_once APP_DIR . '/lib/conduct_alert.php';
 require_once APP_DIR . '/lib/search.php';
 require_once APP_DIR . '/lib/org_csv.php';
 require_once APP_DIR . '/lib/export.php';

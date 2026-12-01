@@ -46,6 +46,15 @@
       <input id="e_sort" name="sort_order" type="number" min="0" max="999999" step="1" value="<?= (int) $edit['sort_order'] ?>">
       <label class="check"><input type="checkbox" name="is_active" value="1" <?= (int) $edit['is_active'] === 1 ? 'checked' : '' ?>> 有効</label>
       <label class="check"><input type="checkbox" name="is_management" value="1" <?= $managementDepartmentId === (int) $edit['id'] ? 'checked' : '' ?>> この課をシステムの管理担当にする（この課の課長が、画面の文言（メッセージ）を変えられる。1 つの課だけ）</label>
+      <?php /** @var array|null $headCandidateList 課の部長の候補（K-083。migrate.php の前は null） */ ?>
+      <?php if ($headCandidateList !== null): ?>
+      <label for="e_head">この課の部長（困った書き込みの知らせを最初に受け取る人）</label>
+      <select id="e_head" name="head_user_id">
+        <option value="">（なし。知らせは人財管理者へ）</option>
+        <?php foreach ($headCandidateList as $headCandidate): ?><option value="<?= (int) $headCandidate['id'] ?>" <?= (int) ($edit['head_user_id'] ?? 0) === (int) $headCandidate['id'] ? 'selected' : '' ?>><?= h($headCandidate['display_name'] . '（' . $headCandidate['login_id'] . '）') ?></option><?php endforeach; ?>
+      </select>
+      <p class="note"><?= h_phrases('部長以上の印か、役職が部長の人から選びます。困った書き込みの知らせは、まずこの人に届き、7 日たっても対応がないと人財管理者に上がります。') ?></p>
+      <?php endif; ?>
       <button type="submit" class="primary">保存</button>
     </form>
     </section>

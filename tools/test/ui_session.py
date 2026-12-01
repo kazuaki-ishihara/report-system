@@ -182,11 +182,14 @@ def main():
         b.goto(a.base + "/reports/view.php?id=%d" % report_id)
         comment_count = db.execute("SELECT COUNT(*) FROM report_field_comments").fetchone()[0]
         b.eval("document.querySelector('details.comment-form').open = true; true")
-        b.fill("details.comment-form textarea[name=comment]", "切れたときのコメント")
+        # コメントの型（K-083）: 既定の「指摘・依頼」の 3 つの欄を書く
+        b.fill('details.comment-form textarea[name="parts[fact]"]', "切れたときのコメント")
+        b.fill('details.comment-form textarea[name="parts[reason]"]', "確かめのため")
+        b.fill('details.comment-form textarea[name="parts[request]"]', "返信してください")
         b.clear_cookies()
         b.click("details.comment-form button[type=submit]")
         check("コメント: 送らずに知らせ、入力が残る", wait_notice("ログインが切れたため") and
-              b.eval("document.querySelector('details.comment-form textarea[name=comment]').value") == "切れたときのコメント", notice_text())
+              b.eval("document.querySelector(%r).value" % 'details.comment-form textarea[name="parts[fact]"]') == "切れたときのコメント", notice_text())
         set_session(lib_http.login(a.base, "kacho_a", users["kacho_a"]))
         b.click("details.comment-form button[type=submit]", navigate=True)
         check("コメント: ログインし直すと書ける", db.execute("SELECT COUNT(*) FROM report_field_comments").fetchone()[0] == comment_count + 1)

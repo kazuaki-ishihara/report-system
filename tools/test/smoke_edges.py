@@ -258,7 +258,7 @@ def main():
     leader_client = login(arguments.base, "leader_a", user_info_by_login_id["leader_a"])
     _status_code, _location, view_html = leader_client.get("/reports/view.php?id=%d" % report_id)
     comment_form = {"csrf_token": csrf(view_html), "request_key": rkey(view_html), "action": "comment", "report_id": report_id,
-                    "field_id": field_id_by_code["trouble_note"], "report_project_id": 0, "comment_type": "request", "comment": "見込みを教えてください"}
+                    "field_id": field_id_by_code["trouble_note"], "report_project_id": 0, "comment_form": "instruction", "parts[fact]": "見込みを教えてください", "parts[reason]": "確認のため", "parts[request]": "返信してください"}
     leader_client.post("/reports/act.php", comment_form)
     leader_client.post("/reports/act.php", comment_form)
     comment_count = database.execute("SELECT COUNT(*) FROM report_field_comments WHERE report_id = ? AND deleted_at IS NULL", (report_id,)).fetchone()[0]

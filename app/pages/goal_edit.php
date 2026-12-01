@@ -75,6 +75,8 @@ if (is_post()) {
     } elseif ($action === 'comment' || $action === 'reply') {
         $commentText = trim(str_replace(["\r\n", "\r"], "\n", post_str('body', false)));
         validate_text($commentText, msg('コメント'), 1000, true, $errorTextList, true);
+        // 困った書き込み（K-083）。本人は上司へ、課長・課長代理は部下へ。目標管理は評価の場なので、評価の言い回しは見ない
+        $conductResult = conduct_guard($commentText, $viewerRole === 'owner' ? CONDUCT_UP : CONDUCT_DOWN, 'goal_comment', $errorTextList, false);
         $parentCommentId = null;
         if ($action === 'reply') {
             $parentCommentId = input_id('parent_id', 'POST');
@@ -101,6 +103,7 @@ if (is_post()) {
             $errorTextList[] = msg('面談の日を正しく入れてください（今日より先の日は入れられません）');
         }
         validate_text($meetingNoteText, msg('面談の記録'), 2000, true, $errorTextList, true);
+        $conductResult = conduct_guard($meetingNoteText, CONDUCT_DOWN, 'goal_meeting', $errorTextList, false);   // 面談の記録は課長・課長代理が書く（K-083）
         if (!$errorTextList) {
             db_exec('INSERT INTO goal_sheet_meetings (sheet_id, held_on, note_enc, created_by, created_at) VALUES (?, ?, ?, ?, ?)',
                 [$sheet['id'], $heldOnText, enc($meetingNoteText, 'goal_sheet_meetings:' . $sheet['id']), $userId, now()]);

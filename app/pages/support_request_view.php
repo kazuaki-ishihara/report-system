@@ -45,6 +45,7 @@ if (is_post()) {
             redirect($selfPath);
         }
         validate_text($typedReplyText, msg('返信'), SUPPORT_REQUEST_BODY_MAX_LENGTH, true, $errorTextList, true);
+        conduct_guard($typedReplyText, CONDUCT_UP, 'support_request', $errorTextList);   // 困った書き込み（K-083）
         if (!$errorTextList) {
             tx(function () use ($requestId, $userId, $typedReplyText): void {
                 support_request_add_message($requestId, $userId, false, $typedReplyText, null);
@@ -80,6 +81,7 @@ if (is_post()) {
         }
         if ($typedReplyText !== '') {
             validate_text($typedReplyText, msg('返信'), SUPPORT_REQUEST_BODY_MAX_LENGTH, true, $errorTextList, true);
+            conduct_guard($typedReplyText, CONDUCT_DOWN, 'support_request', $errorTextList);   // システム管理者・補佐から出した人へ（K-083）
         }
         if (!$errorTextList) {
             tx(function () use ($requestId, $userId, $typedReplyText, $isStatusChanged, $typedStatusCode, $isClosing): void {
@@ -150,6 +152,7 @@ if (is_post()) {
         }
         if ($typedReplyText !== '') {
             validate_text($typedReplyText, msg('取り下げの理由'), SUPPORT_REQUEST_BODY_MAX_LENGTH, false, $errorTextList, true);
+            conduct_guard($typedReplyText, CONDUCT_UP, 'support_request', $errorTextList);
         }
         if (!$errorTextList) {
             tx(function () use ($requestId, $userId, $typedReplyText): void {

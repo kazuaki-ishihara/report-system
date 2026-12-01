@@ -72,12 +72,176 @@ function report_comment_ensure_edited_column(): void
         return;
     }
     $isChecked = true;
+    // 直した日時（G-05 §6）と、コメントの型・欄・警告の印（K-083）。migrate.php の前でも動くよう、無ければ足す
+    $existingColumnNameSet = [];
     foreach (db()->query('PRAGMA table_info(report_field_comments)')->fetchAll() as $columnInfo) {
-        if ($columnInfo['name'] === 'edited_at') {
-            return;
+        $existingColumnNameSet[$columnInfo['name']] = true;
+    }
+    foreach (['edited_at' => 'TEXT', 'comment_form' => "TEXT NOT NULL DEFAULT ''", 'parts_enc' => "TEXT NOT NULL DEFAULT ''", 'conduct_flag' => "TEXT NOT NULL DEFAULT ''"] as $columnName => $columnDefinition) {
+        if (!isset($existingColumnNameSet[$columnName])) {
+            db()->exec("ALTER TABLE report_field_comments ADD COLUMN {$columnName} {$columnDefinition}");
         }
     }
-    db()->exec('ALTER TABLE report_field_comments ADD COLUMN edited_at TEXT');
+    db()->exec("CREATE TABLE IF NOT EXISTS report_comment_history (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        comment_id INTEGER NOT NULL REFERENCES report_field_comments(id),
+        report_id INTEGER NOT NULL REFERENCES report_records(id) ON DELETE CASCADE,
+        old_enc TEXT NOT NULL DEFAULT '',
+        edited_by INTEGER NOT NULL REFERENCES users(id),
+        edited_at TEXT NOT NULL
+    )");
+}
+
+// ---- コメントの型（K-083。2026-11-30） ----------------------------------
+// 課長・確認者（上司）から部下へは「指摘・依頼／ヒアリング／確認・お礼」、報告を書いた本人の返信は「対応しました／質問があります／事情を説明します／相談があります」。
+// 型の欄をすべて書けば送れる（ヒアリングの期限は任意）。本文は、型の名前と欄をつないだ 1 つの文にして持つ（一覧・検索・出力は今までどおり）。
+
+/**
+ * 「確認・お礼」で選べる文（自由に書く欄にすると、お礼の形で中身を包んですり抜けられるため、決まった文から選ぶだけにする。2026-11-30 指示）。
+ * それ以上のことを伝えるときは「指摘・依頼」か「ヒアリング」で書く
+ */
+const REPORT_COMMENT_THANKS_PHRASES = ['確認しました。', 'ありがとうございます。', '了解しました。', '対応ありがとうございました。', '引き続きよろしくお願いします。'];
+
+/** 型の定義: 名前 => [表示名, 書く人（reviewer・owner）, コメントの種類（comment_type）, 欄の一覧 [コード, 入力欄の名前, 本文の見出し, 必須, 最大文字数, 選べる文（あれば選ぶだけ）]] */
+const REPORT_COMMENT_FORMS = [
+    'instruction' => ['指摘・依頼', 'reviewer', 'request', [
+        ['fact', '事実（何が、どうなっていたか）', '事実', true, 500],
+        ['reason', '理由（なぜそれが困るのか）', '理由', true, 500],
+        ['request', '次にしてほしいこと', '次にしてほしいこと', true, 500],
+    ]],
+    'hearing' => ['ヒアリング', 'reviewer', 'confirm', [
+        ['question', '聞きたいこと（具体的に）', '聞きたいこと', true, 500],
+        ['purpose', '聞く目的', '聞く目的', true, 300],
+        ['due', 'いつまでに答えてほしいか（任意）', 'いつまでに', false, 40],
+    ]],
+    'thanks' => ['確認・お礼', 'reviewer', 'note', [
+        ['body', '確認・お礼（決まった文から選ぶ）', '', true, 100, REPORT_COMMENT_THANKS_PHRASES],
+    ]],
+    'done' => ['対応しました', 'owner', 'note', [
+        ['what', '何を、どう直したか', '', true, 500],
+    ]],
+    'question' => ['質問があります', 'owner', 'note', [
+        ['question', '分からないこと', '', true, 500],
+    ]],
+    'explain' => ['事情を説明します', 'owner', 'note', [
+        ['situation', '事情', '事情', true, 500],
+        ['plan', 'これからどうするか', 'これからどうするか', true, 500],
+    ]],
+    'consult' => ['相談があります', 'owner', 'note', [
+        ['body', '相談したいこと', '', true, 1000],
+    ]],
+];
+
+/** その人が使う型の名前の一覧（reviewer か owner） */
+function report_comment_forms_for(string $side): array
+{
+    return array_keys(array_filter(REPORT_COMMENT_FORMS, function (array $formDefinition) use ($side): bool {
+        return $formDefinition[1] === $side;
+    }));
+}
+
+/**
+ * 送られた型の欄を読み、本文にまとめる。
+ *
+ * @return array{text: string, parts: array<string, string>, errors: string[]}
+ */
+function report_comment_compose(string $formName, array $postedPartByCode): array
+{
+    $formDefinition = REPORT_COMMENT_FORMS[$formName];
+    $partByCode = [];
+    $errorList = [];
+    $lineList = ['【' . $formDefinition[0] . '】'];
+    foreach ($formDefinition[3] as $partDefinition) {
+        [$partCode, $partLabel, $headingText, $isRequired, $maxLength] = $partDefinition;
+        $choiceList = $partDefinition[5] ?? null;
+        $postedValue = $postedPartByCode[$partCode] ?? '';
+        $partText = is_string($postedValue) ? trim(str_replace(["\r\n", "\r"], "\n", $postedValue)) : '';
+        if ($choiceList !== null && $partText !== '' && !in_array($partText, $choiceList, true)) {
+            $errorList[] = msg('「{label}」は、決まった文から選んでください。それ以上のことを伝えるときは、「指摘・依頼」か「ヒアリング」で書いてください', ['label' => $partLabel]);
+        } elseif (!is_string($postedValue) || has_control_chars($partText, true)) {
+            $errorList[] = msg('「{label}」に使えない文字があります', ['label' => $partLabel]);
+        } elseif ($isRequired && $partText === '') {
+            $errorList[] = msg('「{label}」を入れてください', ['label' => $partLabel]);
+        } elseif (str_len($partText) > $maxLength) {
+            $errorList[] = msg('「{label}」は {max} 文字までにしてください', ['label' => $partLabel, 'max' => $maxLength]);
+        }
+        $partByCode[$partCode] = $partText;
+        if ($partText !== '') {
+            $lineList[] = ($headingText === '' ? '' : $headingText . ': ') . $partText;
+        }
+    }
+    return ['text' => implode("\n", $lineList), 'parts' => $partByCode, 'errors' => $errorList];
+}
+
+/** 型の欄の中身（直すときに欄へ戻す）。読めないときは空 */
+function report_comment_parts(array $commentRow): array
+{
+    if ((string) ($commentRow['parts_enc'] ?? '') === '') {
+        return [];
+    }
+    $decoded = json_decode((string) dec((string) $commentRow['parts_enc'], 'cmtparts:' . (int) $commentRow['report_id'] . ':' . (int) $commentRow['id']), true);
+    return is_array($decoded) ? $decoded : [];
+}
+
+/**
+ * 型を選ぶ欄と、型ごとの入力欄（G-05 §5。K-083）。JavaScript が選んだ型の欄だけを出し、ほかの欄は止める（送らない）。
+ * JavaScript が無いときは全部の欄が出るが、サーバーは選んだ型の欄だけを読む。
+ *
+ * @param string $side reviewer（課長・確認者）か owner（報告を書いた本人）
+ * @param string $selectedForm 選んでおく型（空なら最初の型）
+ * @param array<string, string> $partByCode 欄に入れておく中身（直すとき・書き直すとき）
+ * @param bool $isFormFixed 型を変えられないか（直すとき）
+ */
+function report_comment_form_fields_html(string $side, string $selectedForm, array $partByCode, string $idPrefix, bool $isFormFixed = false): string
+{
+    $formNameList = $isFormFixed && $selectedForm !== '' ? [$selectedForm] : report_comment_forms_for($side);
+    $selectedForm = in_array($selectedForm, $formNameList, true) ? $selectedForm : $formNameList[0];
+    $html = '<label for="' . h($idPrefix) . '_form">コメントの型</label>';
+    $html .= '<select id="' . h($idPrefix) . '_form" name="comment_form" class="comment-form-select">';
+    foreach ($formNameList as $formName) {
+        $html .= '<option value="' . h($formName) . '"' . ($formName === $selectedForm ? ' selected' : '') . '>' . h(REPORT_COMMENT_FORMS[$formName][0]) . '</option>';
+    }
+    $html .= '</select>';
+    foreach ($formNameList as $formName) {
+        $html .= '<div class="comment-form-parts" data-comment-form="' . h($formName) . '">';
+        foreach (REPORT_COMMENT_FORMS[$formName][3] as $partDefinition) {
+            [$partCode, $partLabel, , , $maxLength] = $partDefinition;
+            $inputId = $idPrefix . '_' . $formName . '_' . $partCode;
+            $partValue = $formName === $selectedForm ? (string) ($partByCode[$partCode] ?? '') : '';
+            $html .= '<label for="' . h($inputId) . '">' . h($partLabel) . '</label>';
+            if (isset($partDefinition[5])) {
+                // 決まった文から選ぶだけ（確認・お礼）
+                $html .= '<select id="' . h($inputId) . '" name="parts[' . h($partCode) . ']">';
+                foreach ($partDefinition[5] as $choiceText) {
+                    $html .= '<option value="' . h($choiceText) . '"' . ($choiceText === $partValue ? ' selected' : '') . '>' . h($choiceText) . '</option>';
+                }
+                $html .= '</select>';
+            } elseif ($maxLength <= 40) {
+                $html .= '<input id="' . h($inputId) . '" name="parts[' . h($partCode) . ']" type="text" maxlength="' . (int) $maxLength . '" value="' . h($partValue) . '">';
+            } else {
+                $html .= '<textarea id="' . h($inputId) . '" name="parts[' . h($partCode) . ']" maxlength="' . (int) $maxLength . '" data-free-text="1">' . h($partValue) . '</textarea>';
+            }
+        }
+        $html .= '</div>';
+    }
+    $html .= '<p class="field-warning" hidden>客先名や個人名が含まれていませんか</p>';
+    if ($side === 'reviewer') {
+        $html .= '<p class="note conduct-note">' . h(conduct_input_note()) . '</p>';
+    }
+    return $html;
+}
+
+/** 直す前の文（新しい順）。保管期限で消したものは出さない */
+function report_comment_history(int $reportId, int $commentId): array
+{
+    $historyList = [];
+    foreach (db_all("SELECT * FROM report_comment_history WHERE report_id = ? AND comment_id = ? AND old_enc <> '' ORDER BY id DESC", [$reportId, $commentId]) as $historyRow) {
+        $historyList[] = [
+            'text' => (string) dec((string) $historyRow['old_enc'], 'cmthist:' . $reportId . ':' . $commentId . ':' . (int) $historyRow['id']),
+            'edited_at' => (string) $historyRow['edited_at'],
+        ];
+    }
+    return $historyList;
 }
 
 function report_find(int $id): ?array

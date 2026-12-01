@@ -11,6 +11,19 @@
 /** @var array $reviewSections */
 $editUrl = url('/reports/edit.php?period=' . rawurlencode($period));
 ?>
+<?php /** @var array{head: int, hr: int, vote: int, nobody: int} $conductAlertCounts 困った書き込みの知らせ（K-083 の第 2 段） */ ?>
+<?php if ($conductAlertCounts['head'] > 0): ?>
+  <div class="flash flash-error" role="alert"><a href="<?= h(url('/conduct.php')) ?>"><?= h_phrases(msg('部長として受け取った、困った書き込みの知らせがあります（{count} 件）。やり取りを確かめて、対応してください。7 日たっても対応がないと、人財管理者に上がります', ['count' => $conductAlertCounts['head']])) ?></a></div>
+<?php endif; ?>
+<?php if ($conductAlertCounts['hr'] > 0): ?>
+  <div class="flash flash-error" role="alert"><a href="<?= h(url('/conduct.php')) ?>"><?= h_phrases(msg('人財管理者として受け取った、困った書き込みの知らせがあります（{count} 件）。やり取りを確かめて、対応してください', ['count' => $conductAlertCounts['hr']])) ?></a></div>
+<?php endif; ?>
+<?php if ($conductAlertCounts['vote'] > 0): ?>
+  <div class="flash flash-error" role="alert"><a href="<?= h(url('/conduct.php')) ?>"><?= h_phrases(msg('困った書き込みの判定の依頼があります（{count} 件）。期限までに判定しないと、アウトに賛成とみなします', ['count' => $conductAlertCounts['vote']])) ?></a></div>
+<?php endif; ?>
+<?php if ($conductAlertCounts['nobody'] > 0): ?>
+  <div class="flash flash-error" role="alert"><?= h_phrases(msg('困った書き込みの知らせを受け取る人財管理者がいません（{count} 件）。組織・ユーザーで、人財管理者の印を付けてください', ['count' => $conductAlertCounts['nobody']])) ?></div>
+<?php endif; ?>
 <?php /** @var array $adminNoticeList 管理のアカウントへのログイン・ひも付けの変更の知らせ（ふだんのアカウント。K-080） */ ?>
 <?php foreach (array_slice($adminNoticeList, 0, ADMIN_NOTICE_SHOWN_MAX) as $adminNotice): ?>
   <div class="flash flash-error admin-account-notice" role="alert">

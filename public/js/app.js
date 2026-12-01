@@ -621,11 +621,35 @@
     renderChip();
   });
 
+  // ---- コメントの型（G-05。K-083）: 選んだ型の欄だけを出し、ほかの型の欄は止める（送らない） ----
+  function applyCommentForm(formSelect) {
+    var ownerForm = formSelect.closest('form');
+    if (!ownerForm) { return; }
+    ownerForm.querySelectorAll('.comment-form-parts').forEach(function (partGroup) {
+      var isSelectedGroup = partGroup.getAttribute('data-comment-form') === formSelect.value;
+      partGroup.hidden = !isSelectedGroup;
+      partGroup.querySelectorAll('input, textarea').forEach(function (partInput) { partInput.disabled = !isSelectedGroup; });
+    });
+  }
+  document.querySelectorAll('select.comment-form-select').forEach(applyCommentForm);
+  document.addEventListener('change', function (changeEvent) {
+    if (changeEvent.target.classList && changeEvent.target.classList.contains('comment-form-select')) { applyCommentForm(changeEvent.target); }
+  });
+  // 定型文を入れる先: 最後に触った型の欄（無ければ、出ている最初の欄）
+  document.addEventListener('focusin', function (focusEvent) {
+    var focusedInput = focusEvent.target;
+    if (focusedInput.closest && focusedInput.closest('.comment-form-parts') && focusedInput.form) { focusedInput.form.lastCommentInput = focusedInput; }
+  });
+
   // ---- コメントの定型文を本文に入れる（G-05。G-19 で課長が登録した文） ----
   document.addEventListener('change', function (changeEvent) {
     var templateSelect = changeEvent.target;
     if (!templateSelect.classList || !templateSelect.classList.contains('comment-template-select') || templateSelect.value === '') { return; }
-    var commentTextarea = templateSelect.closest('form').querySelector('textarea[name="comment"]');
+    var templateForm = templateSelect.closest('form');
+    var commentTextarea = templateForm.lastCommentInput && !templateForm.lastCommentInput.disabled ? templateForm.lastCommentInput
+      : (Array.prototype.filter.call(templateForm.querySelectorAll('.comment-form-parts textarea'), function (candidate) { return !candidate.disabled; })[0]
+        || templateForm.querySelector('textarea[name="comment"]'));
+    if (!commentTextarea) { return; }
     commentTextarea.value = commentTextarea.value === '' ? templateSelect.value : commentTextarea.value + '\n' + templateSelect.value;
     commentTextarea.dispatchEvent(new Event('input', { bubbles: true }));
     templateSelect.value = '';

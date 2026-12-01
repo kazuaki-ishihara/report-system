@@ -192,6 +192,8 @@ function support_request_validate(int $userId, array $requestValueByName): array
     }
     validate_text($requestValueByName['title'], msg('件名'), SUPPORT_REQUEST_TITLE_MAX_LENGTH, true, $errorTextList);
     validate_text($requestValueByName['body'], msg('内容'), SUPPORT_REQUEST_BODY_MAX_LENGTH, true, $errorTextList, true);
+    // 困った書き込み（K-083）。出す人（課長・確認者）からシステム管理者へ向けた文
+    conduct_guard($requestValueByName['title'] . ' ' . $requestValueByName['body'], CONDUCT_UP, 'support_request', $errorTextList);
     $activeRequestCount = (int) db_val(
         'SELECT COUNT(*) FROM support_requests WHERE user_id = ? AND status IN (' . support_request_active_status_sql() . ')', [$userId]
     );

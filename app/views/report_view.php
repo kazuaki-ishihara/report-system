@@ -18,6 +18,8 @@
 $rid = (int) $report['id'];
 $uid = (int) $user['id'];
 $typeLabels = ['request' => '追加情報の依頼', 'confirm' => '認識の確認', 'note' => '連絡'];
+/** @var array|null $conductRetry 困った書き込みで止めた・警告したコメントの書き直し（K-083） */
+/** @var array<int, bool> $reportedCommentIdSet 本人が困る文として知らせたコメント（K-083 の第 2 段） */
 $stateLabels = ['open' => '回答待ち', 'answered' => '回答あり', 'resolved' => '解決'];
 $fieldLabel = [];
 foreach ($fields as $f) {
@@ -28,10 +30,35 @@ foreach ($fields as $f) {
 /** @var array<int, array{id: int|string, body: string}> $commentTemplateList 報告の課のコメントの定型文（G-19） */
 /** @var array<int, array{id: int|string, body: string}> $personalCommentTemplateList 自分の定型文（G-19） */
 /** コメントの「直しました」の印と、書いた人が直す欄（G-05 §6） */
-$renderCommentEdit = function (array $commentRow) use ($rid, $uid): string {
+$renderCommentEdit = function (array $commentRow) use ($rid, $uid, $report, $isOwner, $reportedCommentIdSet): string {
     ob_start();
+    if ($isOwner && ($commentRow['text'] !== null || $commentRow['deleted_text'] !== null) && (int) $commentRow['user_id'] !== $uid && conduct_alert_is_supported()) {
+        // 受け取った本人が「この文は困る」と知らせる（K-083 の第 2 段。相手には知らせない）
+        if (isset($reportedCommentIdSet[(int) $commentRow['id']])) {
+            ?><span class="note conduct-reported"><?= h_phrases(msg('（この文は、困る文として知らせてあります）')) ?></span><?php
+        } else {
+            ?>
+            <form method="post" action="<?= h(url('/reports/act.php')) ?>" class="inline conduct-report-form" data-confirm="<?= h(msg('このコメントを、困る文として部長（部長がいなければ人財管理部）に知らせます。相手には知らせません。よろしいですか？')) ?>">
+              <?= form_hidden() ?><input type="hidden" name="report_id" value="<?= $rid ?>">
+              <input type="hidden" name="comment_id" value="<?= (int) $commentRow['id'] ?>">
+              <button type="submit" name="action" value="conduct_report" class="small">この文は困る（知らせる）</button>
+            </form>
+            <?php
+        }
+    }
     if ($commentRow['text'] !== null && ($commentRow['edited_at'] ?? null) !== null) {
         ?><span class="note comment-edited"><?= h_phrases(msg('（{time} に直しました）', ['time' => display_datetime((string) $commentRow['edited_at'])])) ?></span><?php
+    }
+    if (!empty($commentRow['history'])) {
+        // 直す前の文（証拠。K-083。見られる人はだれでも見られる）
+        ?>
+        <details class="comment-history">
+          <summary>直す前の文（<?= count($commentRow['history']) ?>）</summary>
+          <?php foreach ($commentRow['history'] as $historyEntry): ?>
+            <div class="comment-history-entry"><span class="note"><?= h(display_datetime($historyEntry['edited_at'])) ?> に直す前</span><div class="comment-text"><?= nl2br(h($historyEntry['text'])) ?></div></div>
+          <?php endforeach; ?>
+        </details>
+        <?php
     }
     if ($commentRow['text'] !== null && (int) $commentRow['user_id'] === $uid) {
         ?>
@@ -40,8 +67,12 @@ $renderCommentEdit = function (array $commentRow) use ($rid, $uid): string {
           <form method="post" action="<?= h(url('/reports/act.php')) ?>" class="form">
             <?= form_hidden() ?><input type="hidden" name="report_id" value="<?= $rid ?>">
             <input type="hidden" name="comment_id" value="<?= (int) $commentRow['id'] ?>">
-            <textarea name="comment" maxlength="1000" required data-free-text="1" aria-label="コメントを直す"><?= h((string) $commentRow['text']) ?></textarea>
-            <p class="field-warning" hidden>客先名や個人名が含まれていませんか</p>
+            <?php
+            // 型の前のコメントは、今の本文を最初の欄に入れて、型を選んで書き直す（K-083）
+            $editSide = (int) $commentRow['user_id'] === (int) $report['user_id'] ? 'owner' : 'reviewer';
+            $editParts = $commentRow['parts'] ?: [REPORT_COMMENT_FORMS[report_comment_forms_for($editSide)[0]][3][0][0] => (string) $commentRow['text']];
+            ?>
+            <?= report_comment_form_fields_html($editSide, (string) $commentRow['comment_form'], $editParts, 'edit' . (int) $commentRow['id'], (string) $commentRow['comment_form'] !== '') ?>
             <button type="submit" name="action" value="comment_edit">直したものを保存する</button>
           </form>
         </details>
@@ -58,16 +89,22 @@ $renderThreads = function (int $rpId, int $fid) use ($threads, $typeLabels, $sta
         ?>
         <div class="thread" id="comment-<?= (int) $hd['id'] ?>">
           <div class="comment">
-            <span class="tag"><?= h($typeLabels[$hd['comment_type']] ?? '') ?></span>
+            <span class="tag"><?= h(isset(REPORT_COMMENT_FORMS[(string) $hd['comment_form']]) ? REPORT_COMMENT_FORMS[(string) $hd['comment_form']][0] : ($typeLabels[$hd['comment_type']] ?? '')) ?></span>
             <?php if ($hd['thread_status'] !== null): ?><span class="tag tag-<?= h($hd['thread_status']) ?>"><?= h($stateLabels[$hd['thread_status']]) ?></span><?php endif; ?>
             <strong><?= h($hd['author']) ?></strong> <span class="note"><?= h(display_datetime($hd['created_at'])) ?></span>
             <div class="comment-text"><?= $hd['text'] === null ? '<span class="muted">（削除されました）</span>' : nl2br(h($hd['text'])) ?></div>
+            <?php if ($hd['deleted_text'] !== null): ?>
+              <details class="comment-deleted"><summary>削除された文を見る</summary><div class="comment-text"><?= nl2br(h($hd['deleted_text'])) ?></div></details>
+            <?php endif; ?>
             <?= $renderCommentEdit($hd) ?>
           </div>
           <?php foreach ($t['replies'] as $r): ?>
             <div class="comment reply" id="comment-<?= (int) $r['id'] ?>">
               <strong><?= h($r['author']) ?></strong> <span class="note"><?= h(display_datetime($r['created_at'])) ?></span>
               <div class="comment-text"><?= $r['text'] === null ? '<span class="muted">（削除されました）</span>' : nl2br(h($r['text'])) ?></div>
+            <?php if ($r['deleted_text'] !== null): ?>
+              <details class="comment-deleted"><summary>削除された文を見る</summary><div class="comment-text"><?= nl2br(h($r['deleted_text'])) ?></div></details>
+            <?php endif; ?>
               <?= $renderCommentEdit($r) ?>
               <?php if ($r['text'] !== null && (int) $r['user_id'] === $uid): ?>
                 <form method="post" action="<?= h(url('/reports/act.php')) ?>" class="inline" data-confirm="<?= h(msg('このコメントを削除します。よろしいですか？')) ?>">
@@ -84,8 +121,7 @@ $renderThreads = function (int $rpId, int $fid) use ($threads, $typeLabels, $sta
             <form method="post" action="<?= h(url('/reports/act.php')) ?>" class="form">
               <?= form_hidden() ?><input type="hidden" name="report_id" value="<?= $rid ?>">
               <input type="hidden" name="parent_id" value="<?= (int) $hd['id'] ?>">
-              <textarea name="comment" maxlength="1000" data-free-text="1" aria-label="返信"></textarea>
-              <p class="field-warning" hidden>客先名や個人名が含まれていませんか</p>
+              <?= report_comment_form_fields_html($isOwner ? 'owner' : 'reviewer', '', [], 'reply' . (int) $hd['id']) ?>
               <button type="submit" name="action" value="reply">返信する</button>
               <?php if ($canResolve && $hd['thread_status'] === 'resolved'): ?>
                 <button type="submit" name="action" value="reopen" formnovalidate>回答待ちに戻す</button>
@@ -109,11 +145,6 @@ $renderThreads = function (int $rpId, int $fid) use ($threads, $typeLabels, $sta
           <form method="post" action="<?= h(url('/reports/act.php')) ?>" class="form">
             <?= form_hidden() ?><input type="hidden" name="report_id" value="<?= $rid ?>">
             <input type="hidden" name="field_id" value="<?= $fid ?>"><input type="hidden" name="report_project_id" value="<?= $rpId ?>">
-            <select name="comment_type" aria-label="コメントの種類">
-              <option value="request">追加情報の依頼（回答を求める）</option>
-              <option value="confirm">認識の確認（回答を求める）</option>
-              <option value="note">連絡（返答不要）</option>
-            </select>
             <?php if ($commentTemplateList || $personalCommentTemplateList): ?>
               <select class="comment-template-select" aria-label="定型文を選ぶ">
                 <option value="">定型文を選ぶ（本文に入ります）</option>
@@ -126,8 +157,7 @@ $renderThreads = function (int $rpId, int $fid) use ($threads, $typeLabels, $sta
                 <?php endforeach; ?>
               </select>
             <?php endif; ?>
-            <textarea name="comment" maxlength="1000" required data-free-text="1" aria-label="コメント"></textarea>
-            <p class="field-warning" hidden>客先名や個人名が含まれていませんか</p>
+            <?= report_comment_form_fields_html('reviewer', '', [], 'new' . $rpId . '_' . $fid) ?>
             <button type="submit" name="action" value="comment">コメントする</button>
           </form>
         </details>
@@ -173,6 +203,23 @@ $renderField = function (array $f, int $rpId) use ($values, $canRestricted, $cha
 $blockFields = array_values(array_filter($fields, function ($f) { return $f['scope'] === 'project' && $f['type'] !== 'project'; }));
 $reportFields = array_values(array_filter($fields, function ($f) { return $f['scope'] === 'report'; }));
 ?>
+<?php if ($conductRetry !== null): ?>
+<section class="card conduct-retry" id="conduct-retry">
+  <div class="flash flash-error" role="alert">
+    <?php foreach ($conductRetry['messages'] as $retryMessage): ?><p><?= h_phrases((string) $retryMessage) ?></p><?php endforeach; ?>
+  </div>
+  <h2>書き直す</h2>
+  <form method="post" action="<?= h(url('/reports/act.php')) ?>" class="form">
+    <?= form_hidden() ?><input type="hidden" name="report_id" value="<?= $rid ?>">
+    <input type="hidden" name="action" value="<?= h((string) $conductRetry['action']) ?>">
+    <?php foreach (['field_id' => 'field_id', 'rp' => 'report_project_id', 'parent_id' => 'parent_id', 'comment_id' => 'comment_id'] as $retryKey => $retryFieldName): if (!isset($conductRetry[$retryKey])) { continue; } ?>
+      <input type="hidden" name="<?= h($retryFieldName) ?>" value="<?= (int) $conductRetry[$retryKey] ?>">
+    <?php endforeach; ?>
+    <?= report_comment_form_fields_html((string) $conductRetry['side'], (string) $conductRetry['form'], (array) $conductRetry['parts'], 'retry', $conductRetry['action'] === 'comment_edit') ?>
+    <button type="submit" class="primary">送る</button>
+  </form>
+</section>
+<?php endif; ?>
 <section class="card">
   <p><a href="<?= h(url('/index.php')) ?>">← ホーム</a></p>
   <h1><?= h($owner['display_name']) ?>さん <?= h(period_label((string) $report['period'])) ?>

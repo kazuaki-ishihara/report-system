@@ -26,6 +26,11 @@ function retention_run(): array
         "SELECT id FROM report_records WHERE status = 'confirmed' AND confirmed_at IS NOT NULL AND confirmed_at < ? AND free_text_purged_at IS NULL",
         [$limit]
     );
+    // 困った書き込みの知らせのあった報告は、本文・コメント・直す前の文を消さない（証拠。K-083）
+    $protectedReportIdList = conduct_alert_protected_report_ids();
+    $targets = array_values(array_filter($targets, function (array $targetRow) use ($protectedReportIdList): bool {
+        return !in_array((int) $targetRow['id'], $protectedReportIdList, true);
+    }));
     foreach ($targets as $r) {
         $rid = (int) $r['id'];
         tx(function () use ($rid, $now) {
@@ -38,7 +43,10 @@ function retention_run(): array
                 db_exec("UPDATE report_field_values SET value_text = '', is_encrypted = 0, has_warning = 0 WHERE report_id = ? AND field_id IN ({$in})", [$rid]);
                 db_exec("UPDATE report_value_history SET old_value = '', new_value = '', is_encrypted = 0 WHERE report_id = ? AND field_id IN ({$in})", [$rid]);
             }
-            db_exec("UPDATE report_field_comments SET comment_enc = '' WHERE report_id = ?", [$rid]);
+            db_exec("UPDATE report_field_comments SET comment_enc = '', parts_enc = '' WHERE report_id = ?", [$rid]);
+            if (db_val("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'report_comment_history'") !== null) {
+                db_exec("UPDATE report_comment_history SET old_enc = '' WHERE report_id = ?", [$rid]);   // 直す前の文も本体と同じ期限で消す（K-083）
+            }
             db_exec('UPDATE report_records SET free_text_purged_at = ? WHERE id = ?', [$now, $rid]);
         });
     }
@@ -65,8 +73,19 @@ function retention_run(): array
         $n++;
     }
     // 削除したコメント: 返信があるものは本文だけ消して残し、ないものは消す
-    db_exec("UPDATE report_field_comments SET comment_enc = '' WHERE deleted_at IS NOT NULL AND deleted_at < ?", [$trash]);
-    db_exec('DELETE FROM report_field_comments WHERE deleted_at IS NOT NULL AND deleted_at < ? AND id NOT IN (SELECT parent_id FROM report_field_comments WHERE parent_id IS NOT NULL)', [$trash]);
+    $protectedCommentIdList = conduct_alert_protected_comment_ids();   // 知らせのあったコメントは、消しても本文を残す（K-083）
+    // 30 日で本文を消すのは、報告の本人が自分で消したコメントだけ。上司が消したコメントは、受け取った本人が中身を見られるよう、保管期限まで残す（K-083 の A 案）
+    db_exec("UPDATE report_field_comments SET comment_enc = '', parts_enc = '' WHERE deleted_at IS NOT NULL AND deleted_at < ?"
+        . " AND user_id = (SELECT r.user_id FROM report_records r WHERE r.id = report_field_comments.report_id)"
+        . ($protectedCommentIdList ? ' AND id NOT IN (' . implode(',', array_map('intval', $protectedCommentIdList)) . ')' : ''), [$trash]);
+    // 行ごと消すのも、報告の本人が自分で消したコメントだけ（知らせのあったものは除く）。直す前の文の行を先に消す（外部キー）
+    $ownDeletedWhereSql = 'deleted_at IS NOT NULL AND deleted_at < ? AND id NOT IN (SELECT parent_id FROM report_field_comments WHERE parent_id IS NOT NULL)'
+        . ' AND user_id = (SELECT r.user_id FROM report_records r WHERE r.id = report_field_comments.report_id)'
+        . ($protectedCommentIdList ? ' AND id NOT IN (' . implode(',', array_map('intval', $protectedCommentIdList)) . ')' : '');
+    if (db_val("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'report_comment_history'") !== null) {
+        db_exec('DELETE FROM report_comment_history WHERE comment_id IN (SELECT id FROM report_field_comments WHERE ' . $ownDeletedWhereSql . ')', [$trash]);
+    }
+    db_exec('DELETE FROM report_field_comments WHERE ' . $ownDeletedWhereSql, [$trash]);
     db_exec('DELETE FROM adhoc_requests WHERE deleted_at IS NOT NULL AND deleted_at < ?', [$trash]);
     $log[] = '完全に消した削除データ（報告）: ' . $n;
     // 提出を促した記録（G-08 §6.3）: 1 年で消す（知らせを出すのは当月と過去 3 か月の分だけ）
