@@ -469,3 +469,18 @@ class Browser:
                 pass
         if getattr(self, "profile", None):
             _remove_profile(self.profile)
+
+
+# ---- 見学（ui_watch.py）: 確かめた結果を、画面の下の字幕にも出す --------------------------------
+WATCHED_BROWSER = {"browser": None}
+
+
+def make_watched_check(plain_check):
+    """lib_http.check を包み、見学のとき（slow_seconds > 0 のブラウザーを WATCHED_BROWSER に入れたとき）は字幕にも出す"""
+    def watched_check(name, ok, detail=""):
+        plain_check(name, ok, detail)
+        browser = WATCHED_BROWSER["browser"]
+        if browser is not None and browser.slow_seconds > 0:
+            browser.caption(name, bool(ok))
+            time.sleep(browser.slow_seconds)
+    return watched_check

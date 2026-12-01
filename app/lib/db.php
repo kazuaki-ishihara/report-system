@@ -8,7 +8,8 @@ declare(strict_types=1);
 
 function db(): PDO
 {
-    static $pdo = null;
+    // つなぎは 1 つを使い回す。DB のファイルを入れ替えるとき（K-084）は db_close() で閉じてから入れ替える
+    $pdo = $GLOBALS['RK_DB_PDO'] ?? null;
     if ($pdo instanceof PDO) {
         return $pdo;
     }
@@ -36,7 +37,15 @@ function db(): PDO
     $pdo->exec('PRAGMA foreign_keys = ON');
     $pdo->exec('PRAGMA busy_timeout = 5000');
     $pdo->exec('PRAGMA journal_mode = WAL');
+    $GLOBALS['RK_DB_PDO'] = $pdo;
     return $pdo;
+}
+
+/** DB のつなぎを閉じる（最後のつなぎが閉じると、SQLite は -wal を本体へ書き戻す。K-084 の入れ替えの前に使う） */
+function db_close(): void
+{
+    $GLOBALS['RK_DB_PDO'] = null;
+    gc_collect_cycles();
 }
 
 /** 1 つのトランザクションで実行する */

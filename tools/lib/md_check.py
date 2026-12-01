@@ -20,7 +20,7 @@ DATABASE = "docs/detailed_design/01_database.md"
 # 過去の状態の記録・検討の記録（いまの実装と違ってよい）
 RECORD_DOCUMENTS = ("docs/work_resume.md", "docs/verification_items.md", "docs/redesign_plan.md")
 # 文書に書くが、リポジトリに入れないファイル
-UNTRACKED_OK = ("config.local.php",)
+UNTRACKED_OK = ("config.local.php", "build_info.php")   # build_info.php は一式を作る道具が書く（G-28）
 SECTION_PATTERN = re.compile(r"(共通編|DB 編|基本設計書|G-\d\d) §(\d+(?:\.\d+)*)")
 PENDING_PATTERN = re.compile(r"今後作成|まだ作っていない|まだない|まだありません|未実装|TODO|作成予定")
 

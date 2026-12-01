@@ -272,7 +272,10 @@ if (is_post() && post_str('action') === 'bulk_preview') {
 $vars = ['title' => '組織・ユーザー', 'user' => $user, 'tab' => $tab, 'errors' => $errors];
 
 if ($tab === 'departments') {
-    $vars['departments'] = departments_all();
+    // 無効の課（組織の改訂で無くした課・お試しの課など）は、ふだんは一覧に出さない。「無効の課も見る」で出す（2026-12-01 指示）
+    $vars['showInactiveDepartments'] = get_str('dept_state') === 'all';
+    $vars['departments'] = departments_all(!$vars['showInactiveDepartments']);
+    $vars['inactiveDepartmentCount'] = (int) db_val('SELECT COUNT(*) FROM departments WHERE is_active = 0');
     $vars['reviewers'] = [];
     foreach (db_all('SELECT r.department_id, r.is_final, u.id AS user_id, u.display_name, u.role_title FROM department_reviewers r JOIN users u ON u.id = r.user_id AND u.is_active = 1 ORDER BY r.is_final DESC, r.sort_order') as $r) {
         $vars['reviewers'][(int) $r['department_id']][] = $r;

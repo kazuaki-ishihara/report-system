@@ -17,7 +17,10 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib_http  # noqa: E402
 from cdp import Browser  # noqa: E402
-from lib_http import check, section, summary  # noqa: E402
+from lib_http import section, summary  # noqa: E402
+import cdp  # noqa: E402
+
+check = cdp.make_watched_check(lib_http.check)   # 見学（--slow）のときは字幕にも出す
 
 # 要望・依頼を出すときの値
 REQUEST_FORM = {"action": "create", "kind": "improvement", "urgency": "normal", "screen_code": "G-04", "title": "検証の要望", "body": "検証の本文", "source_path": ""}
@@ -45,6 +48,9 @@ def main():
     ap.add_argument("--base", default="http://127.0.0.1:8000")
     ap.add_argument("--db", required=True)
     ap.add_argument("--show", action="store_true")
+    ap.add_argument("--slow", type=float, default=0.0, help="見学用: 1 操作ごとに待つ秒数（tools/lib/ui_watch.py が付ける）")
+    ap.add_argument("--browser-port", type=int, default=0, help="起動済みのブラウザー（--remote-debugging-port）につなぐ")
+    ap.add_argument("--keep-open", action="store_true", help="終わったあともブラウザーを閉じない（見学用）")
     a = ap.parse_args()
     if "127.0.0.1" not in a.base and "localhost" not in a.base:
         print("ローカル検証環境（127.0.0.1）以外には実行しません")
@@ -61,7 +67,10 @@ def main():
     duties = "#b0_%d" % field_ids["duties"]
     edit_url = a.base + "/reports/edit.php?period=" + period
 
-    b = Browser(headless=not a.show)
+    b = Browser(headless=not a.show, attach_port=a.browser_port or None)
+    if a.slow > 0:
+        b.slow_seconds = a.slow
+        cdp.WATCHED_BROWSER["browser"] = b
 
     def set_session(client):
         """lib_http でログインした Cookie をブラウザーに入れる（別のタブでログインしたのと同じ状態）"""
@@ -183,13 +192,13 @@ def main():
         comment_count = db.execute("SELECT COUNT(*) FROM report_field_comments").fetchone()[0]
         b.eval("document.querySelector('details.comment-form').open = true; true")
         # コメントの型（K-083）: 既定の「指摘・依頼」の 3 つの欄を書く
-        b.fill('details.comment-form textarea[name="parts[fact]"]', "切れたときのコメント")
+        b.fill('details.comment-form textarea[name="parts[fact]"]', "切れたときのコメント（作業内容の欄が空でした）")
         b.fill('details.comment-form textarea[name="parts[reason]"]', "確かめのため")
         b.fill('details.comment-form textarea[name="parts[request]"]', "返信してください")
         b.clear_cookies()
         b.click("details.comment-form button[type=submit]")
         check("コメント: 送らずに知らせ、入力が残る", wait_notice("ログインが切れたため") and
-              b.eval("document.querySelector(%r).value" % 'details.comment-form textarea[name="parts[fact]"]') == "切れたときのコメント", notice_text())
+              b.eval("document.querySelector(%r).value" % 'details.comment-form textarea[name="parts[fact]"]') == "切れたときのコメント（作業内容の欄が空でした）", notice_text())
         set_session(lib_http.login(a.base, "kacho_a", users["kacho_a"]))
         b.click("details.comment-form button[type=submit]", navigate=True)
         check("コメント: ログインし直すと書ける", db.execute("SELECT COUNT(*) FROM report_field_comments").fetchone()[0] == comment_count + 1)
@@ -420,7 +429,10 @@ def main():
     except Exception as error:  # noqa: BLE001
         check("自動操作が最後まで動く", False, repr(error))
     finally:
-        b.quit()
+        if a.keep_open:
+            b.detach()
+        else:
+            b.quit()
     return summary()
 
 

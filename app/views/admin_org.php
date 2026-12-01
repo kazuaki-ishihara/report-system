@@ -148,6 +148,14 @@
     </div>
   <?php endif; ?>
 
+  <?php /** @var bool $showInactiveDepartments 無効の課も出すか */ ?>
+  <?php /** @var int $inactiveDepartmentCount 無効の課の数 */ ?>
+  <?php if ($inactiveDepartmentCount > 0): ?>
+    <p class="note">
+      <?php if ($showInactiveDepartments): ?>無効の課（<?= (int) $inactiveDepartmentCount ?> 課）も出しています。 <a href="<?= h(url('/admin/org.php?tab=departments')) ?>">有効の課だけを見る</a>
+      <?php else: ?>無効の課（<?= (int) $inactiveDepartmentCount ?> 課）は出していません。 <a href="<?= h(url('/admin/org.php?tab=departments&dept_state=all')) ?>">無効の課も見る</a><?php endif; ?>
+    </p>
+  <?php endif; ?>
   <table class="table">
     <thead><tr><th>課</th><th>課員</th><th>締め日</th><th>確認者</th><th>状態</th><th></th></tr></thead>
     <tbody>

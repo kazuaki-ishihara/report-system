@@ -63,6 +63,9 @@ SQLite 3。テーブルは `app/lib/schema.php` の `schema_ensure()` で作る�
 | | `ui_messages` | 課長が変えた画面の文言（G-17） |
 | | `app_state` | 仕組みの状態（名前と値。管理担当の課、メンテナンス中（`maintenance`）など） |
 | | `error_events` | エラーの記録（お問い合わせ番号・画面・利用者・場所・呼び出しの経路。90 日で消す。G-28。K-079 の第 1 段） |
+| | `db_maint_keys` | DB の保守の鍵（システム管理者の端末ごとの公開鍵。G-28 §10。K-084） |
+| | `db_maint_exports` | DB の暗号化した写しの記録（表ごとの印・取り込んだ日時） |
+| | `db_maint_events` | DB の保守で行ったこと（管理者・補佐のホームに 7 日出す） |
 | 要望・依頼 | `support_requests` | 課長・確認者からシステム管理者への要望・依頼（G-22。件名・本文は暗号化） |
 | | `support_request_messages` | 要望・依頼のやり取り（返信・状態の変更。本文は暗号化） |
 | | `support_reply_templates` | 要望・依頼の返信の定型文（便利機能 B） |
@@ -629,6 +632,36 @@ CREATE TABLE IF NOT EXISTS error_events (
 );
 CREATE INDEX IF NOT EXISTS ix_error_events_created ON error_events (created_at);
 
+-- ライトプラン（SSH なし）での DB の保守（G-28 §10。K-084）。鍵の秘密の部分・写しの中身は DB に入れない
+CREATE TABLE IF NOT EXISTS db_maint_keys (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id),   -- 持ち主（システム管理者）
+    label TEXT NOT NULL DEFAULT '',                  -- 端末の名前
+    key_id TEXT NOT NULL UNIQUE,                     -- 公開鍵 2 つの SHA-256 の頭 8 バイト（見比べる文字のもと）
+    enc_pub TEXT NOT NULL,                           -- 暗号化用の公開鍵（RSA-3072。PEM）
+    sign_pub TEXT NOT NULL,                          -- 署名用の公開鍵（RSA-3072。PEM）
+    created_at TEXT NOT NULL,
+    revoked_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS db_maint_exports (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    export_code TEXT NOT NULL UNIQUE,                -- 写しの番号（ファイル名）
+    created_by INTEGER NOT NULL REFERENCES users(id),
+    key_ids TEXT NOT NULL DEFAULT '',                -- 読める鍵（key_id をカンマで）
+    fingerprint_json TEXT NOT NULL DEFAULT '{}',     -- 表ごとの印（取り込むときに、写しのあとでサーバーの DB が変わっていないかを見る）
+    created_at TEXT NOT NULL,
+    imported_at TEXT                                 -- この写しから取り込んだ日時（2 回は取り込まない）
+);
+
+CREATE TABLE IF NOT EXISTS db_maint_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    kind TEXT NOT NULL CHECK (kind IN ('key_add', 'key_revoke', 'export', 'migrate', 'backup', 'import', 'revert')),
+    user_id INTEGER REFERENCES users(id),
+    detail TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS login_throttle (
     throttle_key TEXT PRIMARY KEY,      -- ip:<IP アドレス>
     failures     INTEGER NOT NULL DEFAULT 0,
@@ -800,6 +833,7 @@ CREATE TABLE IF NOT EXISTS report_comment_history (
 | 困った書き込みの知らせがあった報告 | `conduct_alerts` にある報告・コメント | 自由記述を空にすること・報告とコメントと直す前の文の削除をしない（`conduct_alert_protected_report_ids()`・`conduct_alert_protected_comment_ids()`） |
 | 削除したコメント（上司が消したもの） | 受け取った本人に中身を見せるため | 30 日で消さず、報告の保管期限まで残す。報告の本人が消したものだけ、直す前の文を先に消してから消す |
 | エラーの記録（`error_events`） | 作ってから 90 日（`ERROR_EVENT_KEEP_DAYS`）を過ぎた | 削除（`error_event_purge()`） |
+| DB の保守の写し（`app/maintenance/*.rkx`） | 新しい 3 つより古い | 写しを作るたびに消す（`DB_MAINT_SERVER_EXPORT_KEEP`。システム管理者の手元には道具で 3 世代残す） |
 | 提出を促した記録（`report_reminders`） | 作ってから 1 年を過ぎた | 削除（`retention_run()`） |
 | 記録 | 会社が決める期間（未決） | 削除はまだ作っていない |
 

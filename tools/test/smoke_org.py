@@ -413,6 +413,17 @@ def main():
     _status_code, _location, org_html = admin_client.get("/admin/org.php?tab=departments&new=1")
     check("並び順の入力欄に max=\"999999\" がある", 'name="sort_order" type="number" min="0" max="999999"' in org_html)
 
+    # 無効の課は、課の一覧にふだんは出さない（2026-12-01 指示）
+    post_org("/admin/org.php?tab=departments&new=1", {"action": "dept_save", "name": "無効の確かめの課", "sort_order": "10"})
+    inactive_department_id = database.execute("SELECT id FROM departments WHERE name = '無効の確かめの課'").fetchone()
+    inactive_department_id = inactive_department_id[0] if inactive_department_id else 0
+    post_org("/admin/org.php?tab=departments&edit=%d" % inactive_department_id, {"action": "dept_save", "id": str(inactive_department_id), "name": "無効の確かめの課", "sort_order": "10"})
+    check("（準備）無効の課ができた", database.execute("SELECT is_active FROM departments WHERE id = ?", (inactive_department_id,)).fetchone() == (0,))
+    _status_code, _location, org_html = admin_client.get("/admin/org.php?tab=departments")
+    check("課の一覧に、無効の課はふだん出さず、「無効の課も見る」を出す", "無効の確かめの課" not in org_html and "dept_state=all" in org_html and "無効の課も見る" in org_html)
+    _status_code, _location, org_html = admin_client.get("/admin/org.php?tab=departments&dept_state=all")
+    check("「無効の課も見る」で、無効の課も出る", "無効の確かめの課" in org_html and "有効の課だけを見る" in org_html)
+
     return summary()
 
 

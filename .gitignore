@@ -3,6 +3,7 @@
 /app/keys/
 /app/logs/
 /app/backups/
+/app/maintenance/
 /app/config/config.local.php
 /app/build_info.php
 *.sqlite

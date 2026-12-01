@@ -58,6 +58,8 @@ report-system/                       ← リポジトリ
     │   ├── account_security.php    予備のコードの確認・復旧コード・凍結・総入れ替え（G-14 §6.11）
     │   ├── admin_check.php         管理のアカウントの点検（ふだんのアカウントへの知らせ・点検の依頼。G-14 §6.12）
     │   ├── backup.php              DB のバックアップ
+    │   ├── db_maint.php            ライトプラン（SSH なし）での DB の保守（鍵・写し・取り込み・元に戻す・DB の形。G-28 §10。K-084）
+    │   ├── db_maint_format.php     DB の保守の写し・取り込み・鍵のファイルの形（端末の道具 tools/lib/db_maint.php も読む）
     │   ├── conduct.php             人から人への文の困った書き込みの見分け（共通編 §16。K-083）
     │   ├── conduct_alert.php       困った書き込みの知らせ（部長 → 人財管理者・補佐たちの判定。共通編 §16）
     │   ├── expense.php             通勤定期代の精算（G-26）

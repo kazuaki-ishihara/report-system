@@ -59,7 +59,7 @@ border-bottom:1px solid var(--border)}main{padding:20px 16px 60px}.anchor{displa
 @media print{nav.toc{display:none}main{max-width:none;padding:0}.anchor{display:none}
 pre,table,h2,h3{break-inside:avoid}a{color:inherit}}
 </style></head>
-<body><div class="layout"><nav class="toc"><p class="doc-title">月次報告システム システム運用マニュアル（システム管理者・補佐向け）</p><input id="toc-filter" type="search" placeholder="目次を絞り込む"><ul><li class="l2"><a href="#9-システム管理者補佐の仕事">9. システム管理者・補佐の仕事</a></li><li class="l3"><a href="#91-管理のトップ">9.1 管理のトップ</a></li><li class="l3"><a href="#92-項目マスタ">9.2 項目マスタ</a></li><li class="l3"><a href="#93-案件の管理">9.3 案件の管理</a></li><li class="l3"><a href="#94-組織ユーザー">9.4 組織・ユーザー</a></li><li class="l3"><a href="#95-記録削除データ">9.5 記録・削除データ</a></li><li class="l3"><a href="#96-更新のお知らせ">9.6 更新のお知らせ</a></li><li class="l3"><a href="#97-要望依頼への返信">9.7 要望・依頼への返信</a></li><li class="l3"><a href="#98-よくある質問の管理">9.8 よくある質問の管理</a></li><li class="l3"><a href="#99-全課共通の臨時の調査">9.9 全課共通の臨時の調査</a></li><li class="l3"><a href="#910-予備のコードの確認復旧コードアカウントの凍結">9.10 予備のコードの確認・復旧コード・アカウントの凍結</a></li><li class="l3"><a href="#911-サーバーのコマンドで行うことシステム管理者">9.11 サーバーのコマンドで行うこと（システム管理者）</a></li><li class="l3"><a href="#912-エラーの調べ方システムの状態システム管理者補佐開発担当">9.12 エラーの調べ方・システムの状態（システム管理者・補佐（開発担当））</a></li><li class="l2"><a href="#12-linux-の-pc-で組織の-csv-を作る">12. Linux の PC で組織の CSV を作る</a></li></ul></nav><main><h1 id="月次報告システム-システム運用マニュアルシステム管理者補佐向け"><a class="anchor" href="#月次報告システム-システム運用マニュアルシステム管理者補佐向け" aria-hidden="true">#</a>月次報告システム システム運用マニュアル（システム管理者・補佐向け）</h1>
+<body><div class="layout"><nav class="toc"><p class="doc-title">月次報告システム システム運用マニュアル（システム管理者・補佐向け）</p><input id="toc-filter" type="search" placeholder="目次を絞り込む"><ul><li class="l2"><a href="#9-システム管理者補佐の仕事">9. システム管理者・補佐の仕事</a></li><li class="l3"><a href="#91-管理のトップ">9.1 管理のトップ</a></li><li class="l3"><a href="#92-項目マスタ">9.2 項目マスタ</a></li><li class="l3"><a href="#93-案件の管理">9.3 案件の管理</a></li><li class="l3"><a href="#94-組織ユーザー">9.4 組織・ユーザー</a></li><li class="l3"><a href="#95-記録削除データ">9.5 記録・削除データ</a></li><li class="l3"><a href="#96-更新のお知らせ">9.6 更新のお知らせ</a></li><li class="l3"><a href="#97-要望依頼への返信">9.7 要望・依頼への返信</a></li><li class="l3"><a href="#98-よくある質問の管理">9.8 よくある質問の管理</a></li><li class="l3"><a href="#99-全課共通の臨時の調査">9.9 全課共通の臨時の調査</a></li><li class="l3"><a href="#910-予備のコードの確認復旧コードアカウントの凍結">9.10 予備のコードの確認・復旧コード・アカウントの凍結</a></li><li class="l3"><a href="#911-サーバーのコマンドで行うことシステム管理者">9.11 サーバーのコマンドで行うこと（システム管理者）</a></li><li class="l3"><a href="#912-エラーの調べ方システムの状態システム管理者補佐開発担当">9.12 エラーの調べ方・システムの状態（システム管理者・補佐（開発担当））</a></li><li class="l3"><a href="#913-ライトプランでの-db-の保守システム管理者">9.13 ライトプランでの DB の保守（システム管理者）</a></li><li class="l2"><a href="#12-linux-の-pc-で組織の-csv-を作る">12. Linux の PC で組織の CSV を作る</a></li></ul></nav><main><h1 id="月次報告システム-システム運用マニュアルシステム管理者補佐向け"><a class="anchor" href="#月次報告システム-システム運用マニュアルシステム管理者補佐向け" aria-hidden="true">#</a>月次報告システム システム運用マニュアル（システム管理者・補佐向け）</h1>
 <p>最終更新: 2026-11-27</p>
 <p>システム管理者・補佐（補佐（開発担当）を含む）が行う、システムの運用の操作をまとめたものです。
 <strong>この冊は、システム管理者・補佐だけで扱ってください。</strong> 一般の利用者には配りません（よくある質問の記録や、心の不調に関わる質問の扱いなど、運用側だけが知っておくことを含みます）。</p>
@@ -212,6 +212,34 @@ pre,table,h2,h3{break-inside:avoid}a{color:inherit}}
 <li>「上げてある版」は、更新の一式を上げるたびに変わります。更新のあと、開発担当の手順書の版と同じかを確かめてください。</li>
 </ul></li>
 </ul>
+<h3 id="913-ライトプランでの-db-の保守システム管理者"><a class="anchor" href="#913-ライトプランでの-db-の保守システム管理者" aria-hidden="true">#</a>9.13 ライトプランでの DB の保守（システム管理者）</h3>
+<p>サーバー（さくらのライトプラン）には SSH で入れないので、9.11 のコマンドの代わりに、メニューの「DB の保守」の画面と、あなたの端末の道具を使います。道具は、リポジトリ（dev_ono_check8_3）を取り出したフォルダーで流します（PHP 8.3 以上・openssl・pdo_sqlite・mbstring が要ります）。</p>
+<p><strong>はじめに 1 回だけ: 鍵を作って登録する</strong></p>
+<ol>
+<li>端末で <code>php tools/lib/db_maint.php keygen --out ~/rkm/自宅.rkmkey --label 自宅のUbuntu</code> を流し、合言葉（12 文字以上）を 2 回入れます。合言葉は画面に出ません。紙などに控えず、忘れたら作り直します。</li>
+<li>出た「rkm1:」で始まる文字を、「DB の保守」の画面の「鍵を登録する」に貼り、端末の名前・あなたのパスワード・2 段階認証のアプリの 6 桁のコードを入れて登録します（予備のコードは使えません）。</li>
+<li>画面に出た見比べる文字が、道具に出た文字と同じかを確かめます。違えば、すぐに鍵を取り消して開発担当に連絡します。</li>
+<li>鍵のファイル（.rkmkey）は端末から出さないでください。端末を替えるときは、新しい端末で作って登録し、古い鍵を取り消します。</li>
+</ol>
+<p><strong>更新（DB の形を新しくする）</strong>: 開発担当の手順書（<code>--no-ssh</code> で作ったもの）に従います。</p>
+<ol>
+<li>管理のトップで「メンテナンス中にする」を押します。鍵を登録してあれば、DB の暗号化した写し（.rkx）が自動でできます。</li>
+<li>「DB の保守」の「サーバーに控えを作る」を押します。</li>
+<li>FTP でファイルを上げます。</li>
+<li>「DB の保守」の画面の URL を直接開き、「DB の形を新しくする」を押します（パスワードと 6 桁のコード）。出た行を開発担当に送ります。</li>
+</ol>
+<p><strong>データを直す（開発担当に頼まれたとき）</strong></p>
+<ol>
+<li>メンテナンス中にします（写しが自動でできます。できていなければ「写しを作る」）。</li>
+<li>FTP で <code>app/maintenance/</code> から写し（X….rkx）を落とし、<code>php tools/lib/db_maint.php open ~/rkm/X….rkx --key ~/rkm/自宅.rkmkey</code> で開きます。同じ名前の .sqlite ができます。</li>
+<li>開発担当の手順で .sqlite を直し、<code>php tools/lib/db_maint.php check ~/rkm/X….sqlite</code> で確かめます。</li>
+<li><code>php tools/lib/db_maint.php seal ~/rkm/X….sqlite --from ~/rkm/X….rkx --key ~/rkm/自宅.rkmkey --note &quot;直した中身&quot;</code> で取り込みのファイル（.rki）を作り、FTP で <code>app/maintenance/</code> に上げます。</li>
+<li>「DB の保守」の画面で「確かめる」を押し、変わる中身が頼まれた作業の説明と合っているかを確かめてから、パスワードと 6 桁のコードを入れて「反映」を押します。</li>
+<li>内容を確かめてからメンテナンスを終えます。おかしければ「元に戻す」を押します（取り込む前の DB に戻ります）。</li>
+<li><code>php tools/lib/db_maint.php prune ~/rkm --yes</code> で、手元の写しなどを新しい 3 つまでにします。</li>
+</ol>
+<p><strong>取り込めないとき</strong>: 画面に理由が出ます。よくあるのは「写しを作ったあとで、サーバーの〇〇が変わっています」（メンテナンス中にだれかが直した。写しを作り直して、やり直す）と「もとにした写しより新しい写しがあります」（いちばん新しい写しから作り直す）です。</p>
+<p><strong>守ること</strong>: 写しと作業の .sqlite には、名前などの個人情報が入っています（報告の文は暗号化されたままです）。あなたの端末の外（メール・チャット・共有のフォルダー）に出さないでください。DB の保守を行うと、管理者・補佐全員のホームに 7 日間出ます。</p>
 <hr>
 <h2 id="12-linux-の-pc-で組織の-csv-を作る"><a class="anchor" href="#12-linux-の-pc-で組織の-csv-を作る" aria-hidden="true">#</a>12. Linux の PC で組織の CSV を作る</h2>
 <p><strong>CSV を作る（組織の一括の入れ替え 9.4 で取り込むとき）</strong>: UTF-8 で保存してください（BOM はあってもなくてもかまいません）。

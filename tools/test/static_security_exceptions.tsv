@@ -57,3 +57,13 @@ XSS	app/views/report_view.php	$renderField($f,0)	クロージャーの中の HTM
 XSS	app/views/report_view.php	$renderThreads(0,0)	クロージャーの中の HTML を ob_start〜ob_get_clean で受け取ったもの。クロージャーの中の <?= は、それぞれこの道具で点検している
 危険	app/lib/html.php	extract($__vars,EXTR_SKIP)	render() がテンプレートに値を渡す所。値はコードが渡す配列で、EXTR_SKIP で $__template などを上書きしない
 危険	app/lib/html.php	requireAPP_DIR.'/views/'.$__template.'.php'	render() のテンプレートの名前。呼ぶ所（51 か所）はすべて固定の名前のリテラル
+SQL	app/lib/db_maint.php	"SELECT name FROM {$schemaName}.sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name"	表の一覧。$schemaName は呼ぶ所の固定の 'main' か 'live' だけ（db_maint.php の中）
+SQL	app/lib/db_maint.php	'PRAGMA '.$schemaName.'.table_info('.$pdo->quote($tableName).')'	列の一覧。$schemaName は固定の 'main' か 'live'、表の名前は quote() で囲む
+SQL	app/lib/db_maint.php	'SELECT rowid AS rk_rowid, '.$quotedColumns.' FROM "'.str_replace('"','""',$tableName).'" ORDER BY rowid'	表・列の名前は、その DB の sqlite_master・PRAGMA table_info から読んだもの（スキーマのコードだけが作る）を " で囲み、" を二重にしたもの。値は入らない
+SQL	app/lib/db_maint.php	'VACUUM INTO '.db()->quote($targetPath)	写しのファイルの場所は、サーバーが作る固定の場所（app/maintenance/ か backups/ とランダムな名前）を quote() で囲む
+SQL	app/lib/db_maint.php	'SELECT * FROM '.$quotedTable.' WHERE rowid = ?'	表の名前は sqlite_master から読んだもの（同上）を " で囲んだもの。rowid は ? で渡す
+SQL	app/lib/db_maint.php	'ATTACH DATABASE '.$newPdo->quote((string)cfg('db_path')).' AS live'	今の DB の場所（設定の db_path）を quote() で囲む
+SQL	app/lib/db_maint.php	'INSERT INTO main.'.$quote($tableName).' ('.$commonColumns.') SELECT '.$commonColumns.' FROM live.'.$quote($tableName).' WHERE rowid > (SELECT COALESCE(MAX(rowid), 0) FROM main.'.$quote($tableName).')'	表は DB_MAINT_APPEND_TABLES・DB_MAINT_REPLACE_TABLES の固定の一覧、列は両方の DB の PRAGMA table_info の共通の列。どれも " で囲む
+SQL	app/lib/db_maint.php	'DELETE FROM main.'.$quote($tableName)	表は DB_MAINT_REPLACE_TABLES の固定の一覧を " で囲んだもの
+SQL	app/lib/db_maint.php	'INSERT INTO main.'.$quote($tableName).' ('.$commonColumns.') SELECT '.$commonColumns.' FROM live.'.$quote($tableName)	表は DB_MAINT_REPLACE_TABLES の固定の一覧、列は両方の DB の PRAGMA table_info の共通の列。どれも " で囲む
+SQL	app/lib/db_maint.php	'UPDATE main.users SET '.$quote($columnName).' = (SELECT l.'.$quote($columnName).' FROM live.users l WHERE l.id = main.users.id)'.' WHERE id IN (SELECT id FROM live.users)'	列は DB_MAINT_USER_VOLATILE_COLUMNS の固定の一覧を " で囲んだもの

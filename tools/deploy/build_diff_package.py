@@ -78,19 +78,14 @@ STEPS_TEXT = """月次報告システム 差分の反映手順（{stamp}）
   - 「{site}」フォルダーの中から、ファイルを選んで一部だけ上げること（新旧のファイルが混ざると
     「Call to undefined function」で止まる。中身をまるごと上げる）
   - DB を手元の PC に持ってきて移行し、上げ直すこと（その間に入った報告が消える。移行はサーバーの DB で流す）
+    （ライトプランで DB のデータを直すときは、DB の保守の画面と道具を使う。システム運用のマニュアル §9.13）
   - メンテナンス中にしないで上げること・控えを取らないで上げること（1 を飛ばさない）
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 1. メンテナンス中にして、DB の控えを取る（必ず行う）
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   □ 管理者でログインし、管理のトップの「メンテナンス」を開始する（終わる日時は余裕を持って長めに）
-  cd ~/www/{site}
-  php app/bin/backup.php
-  □ 「バックアップ」の行が出て、エラーが出ないことを確かめる
-  □ 管理のトップの「最後のバックアップ」に、今の日時が出ることを確かめる
-     （「まだありません」と出ていたら、控えが取れていない。進まずに開発担当に連絡する）
-  □ 毎日のバックアップの定期実行（php app/bin/backup.php）が入っていなければ、この機会に入れる
-
+{backup_step}
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 2. ファイルを上げる
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -98,7 +93,7 @@ STEPS_TEXT = """月次報告システム 差分の反映手順（{stamp}）
      （{site}/{site}/ にならないよう注意。~/www/{site}/surveys/results.php のようになれば正しい）
 {delete_step}
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-3. DB の形を新しくする（SSH）
+3. DB の形を新しくする（{migrate_way}）
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 {migrate_step}
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -109,6 +104,41 @@ STEPS_TEXT = """月次報告システム 差分の反映手順（{stamp}）
   □ 困ったら: 2 の前に戻すには、1 の控え（app/backups/）と前の版の一式を開発担当に相談する
   □ 問題がなければ、管理のトップでメンテナンスを終える（記録に maintenance:end が残る）
 {notice_step}"""
+
+SSH_BACKUP_TEXT = """  cd ~/www/{site}
+  php app/bin/backup.php
+  □ 「バックアップ」の行が出て、エラーが出ないことを確かめる
+  □ 管理のトップの「最後のバックアップ」に、今の日時が出ることを確かめる
+     （「まだありません」と出ていたら、控えが取れていない。進まずに開発担当に連絡する）
+  □ 毎日のバックアップの定期実行（php app/bin/backup.php）が入っていなければ、この機会に入れる
+"""
+
+# SSH の無いサーバー（ライトプラン。K-084）: 控えと DB の形は、画面のボタンで行う。DB の保守の画面がまだ無い版では使えない
+NO_SSH_BACKUP_TEXT = """  □ https://<サーバー>/{site}/admin/db_maint.php を開き、「サーバーに控えを作る」を押す
+     （この画面がまだ無い版から上げるときは、ここは飛ばす。3 の「DB の形を新しくする」が、DB を変える前に
+       サーバーに控えを作る。ファイルを上げるだけでは DB は変わらないので、そのときの控えが上げる前の DB と同じになる）
+  □ 「サーバーに控えを作りました」と出て、管理のトップの「最後のバックアップ」に今の日時が出ることを確かめる
+  □ 保守の鍵を登録してあれば、メンテナンスを始めたときに DB の暗号化した写し（app/maintenance/X….rkx）もできている。
+     FTP で落として、手元に控えとして残す（道具の prune で新しい 3 つまで）
+"""
+
+NO_SSH_MIGRATE_TEXT = """  □ https://<サーバー>/{site}/admin/db_maint.php を開く（ホームなどほかの画面は、DB の形を新しくするまでエラーになることがある。
+     この画面の URL を直接開く）
+  □ パスワードと 2 段階認証のアプリの 6 桁のコードを入れて「DB の形を新しくする」を押す（先にサーバーに控えを作る）
+  □ 「DB の形を新しくしました」と、足した列などの行が出ることを確かめる
+  □ 出た行を開発担当に送る
+"""
+
+NO_SSH_NOTICE_STEP_TEXT = """
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+5. 更新のお知らせを出す（画面。4 で問題がなければ）
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  全員のホームに、この版で変わることのお知らせを出します。文は開発担当が書いたものです（サーバーには上げない）。
+  □ 管理の「更新のお知らせ」の画面を開き、同じフォルダーの「お知らせ.txt」の「題名: 」の行を題名に、「---」より下を本文に写す
+  □ 出す期間は、お知らせ.txt に書いてあればそのとおりに、無ければ今日から 2 週間にする
+  □ 本文の最後に「{signature}」の 1 行を足して、出す
+  □ ホームの「更新のお知らせ」に出ていることを確かめる
+"""
 
 NOTICE_STEP_TEXT = """
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -158,6 +188,8 @@ def main():
     argument_parser.add_argument("--base", required=True, help="サーバーに今ある版のコミット")
     argument_parser.add_argument("--ref", default="HEAD", help="上げる版（既定: HEAD）")
     argument_parser.add_argument("--site", default="report-system", help="サーバーのフォルダー名（~/www/<site>/。既定: report-system）")
+    argument_parser.add_argument("--no-ssh", action="store_true",
+                                 help="SSH の無いサーバー（さくらのライトプラン）向けの手順にする。控えと DB の形は、画面のボタンで行う（K-084）")
     argument_parser.add_argument("--notice", help="反映のときに出す更新のお知らせの文（app/bin/post_notice.php の形）。一式に「お知らせ.txt」として入れ、手順に 5 を足す")
     arguments = argument_parser.parse_args()
     notice_text = None
@@ -227,9 +259,12 @@ def main():
         "schema_note": ("  変わっています。上げたあとに必ず migrate.php を 1 回実行する（反映手順.txt の 3）。\n"
                         "  何度実行しても同じ結果になる。実行すると「〜を追加」「〜を作り直した」の行が出る。") if schema_changed else "  変わっていません（migrate.php の実行は要りません）。",
         "delete_step": ("  □ 差分公開範囲.txt の「サーバーから消すもの」を、~/www/%s/ から消す\n" % arguments.site) if deleted_path_list else "",
-        "migrate_step": ("  cd ~/www/%s\n  php app/bin/migrate.php\n  □ エラーが出ず、最後に「テーブルを確認しました」と出ることを確かめる\n"
+        "backup_step": (NO_SSH_BACKUP_TEXT if arguments.no_ssh else SSH_BACKUP_TEXT).format(site=arguments.site),
+        "migrate_way": "画面のボタン" if arguments.no_ssh else "SSH",
+        "migrate_step": NO_SSH_MIGRATE_TEXT.format(site=arguments.site) if arguments.no_ssh and schema_changed else ("  cd ~/www/%s\n  php app/bin/migrate.php\n  □ エラーが出ず、最後に「テーブルを確認しました」と出ることを確かめる\n"
                          "  □ 出た行（「〜を追加」「〜を作り直した」）を開発担当に送る\n" % arguments.site) if schema_changed else "  今回は要りません。\n",
-        "notice_step": NOTICE_STEP_TEXT.format(site=arguments.site, signature=NOTICE_AI_SIGNATURE) if notice_text is not None else "",
+        "notice_step": ((NO_SSH_NOTICE_STEP_TEXT if arguments.no_ssh else NOTICE_STEP_TEXT).format(site=arguments.site, signature=NOTICE_AI_SIGNATURE)
+                        if notice_text is not None else ""),
     }
     if notice_text is not None:
         with open(os.path.join(output_directory, "お知らせ.txt"), "w", encoding="utf-8", newline="\n") as notice_output_file:

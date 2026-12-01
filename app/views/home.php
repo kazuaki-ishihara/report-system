@@ -24,6 +24,13 @@ $editUrl = url('/reports/edit.php?period=' . rawurlencode($period));
 <?php if ($conductAlertCounts['nobody'] > 0): ?>
   <div class="flash flash-error" role="alert"><?= h_phrases(msg('困った書き込みの知らせを受け取る人財管理者がいません（{count} 件）。組織・ユーザーで、人財管理者の印を付けてください', ['count' => $conductAlertCounts['nobody']])) ?></div>
 <?php endif; ?>
+<?php /** @var array $dbMaintEventList DB の保守で行ったこと（直近 7 日。管理者・補佐。K-084） */ ?>
+<?php if ($dbMaintEventList): ?>
+  <div class="flash flash-info db-maint-events" role="status">
+    <p><?= h_phrases(msg('DB の保守が行われました（直近 7 日）。心当たりがなければ、システム管理者に確かめてください。')) ?></p>
+    <ul><?php foreach (array_slice($dbMaintEventList, 0, 5) as $dbMaintEvent): ?><li><?= h(display_datetime((string) $dbMaintEvent['created_at'])) ?> <?= h((string) ($dbMaintEvent['display_name'] ?? '')) ?>: <?= h((string) $dbMaintEvent['detail']) ?></li><?php endforeach; ?></ul>
+  </div>
+<?php endif; ?>
 <?php /** @var array $adminNoticeList 管理のアカウントへのログイン・ひも付けの変更の知らせ（ふだんのアカウント。K-080） */ ?>
 <?php foreach (array_slice($adminNoticeList, 0, ADMIN_NOTICE_SHOWN_MAX) as $adminNotice): ?>
   <div class="flash flash-error admin-account-notice" role="alert">

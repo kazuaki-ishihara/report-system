@@ -50,6 +50,16 @@ if (is_post()) {
         maintenance_start($untilDateTime->format('Y-m-d H:i:s'), $maintenanceMessageText, (int) $user['id']);
         audit_log('admin', 'maintenance:start:' . $untilDateTime->format('Y-m-d H:i'));
         flash('success', msg('メンテナンス中にしました（{until} まで）', ['until' => display_datetime($untilDateTime->format('Y-m-d H:i:s'))]));
+        // 保守の鍵があれば、DB の暗号化した写しを自動で作る（ライトプランでの保守。K-084）
+        if (db_maint_is_supported() && db_maint_active_keys()) {
+            try {
+                $exportCode = db_maint_create_export($user);
+                flash('info', msg('DB の暗号化した写し {code}.rkx を作りました（DB の保守の画面）', ['code' => (string) $exportCode]));
+            } catch (Throwable $exportError) {
+                app_log('WARN DB の写しを作れませんでした: ' . $exportError->getMessage());
+                flash('error', msg('DB の写しを作れませんでした。DB の保守の画面で「写しを作る」を押してください'));
+            }
+        }
         rk_done('/admin/index.php');
     }
     rk_cancel();

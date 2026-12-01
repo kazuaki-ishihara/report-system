@@ -663,6 +663,33 @@ function schema_ensure(PDO $pdo): array
             count INTEGER NOT NULL DEFAULT 0,
             PRIMARY KEY (counted_on, place_code, category, verdict)
         )",
+        // ライトプラン（SSH なし）での DB の保守（K-084。G-28 §10）: システム管理者の端末の鍵・写し・行ったこと
+        "CREATE TABLE IF NOT EXISTS db_maint_keys (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL REFERENCES users(id),   -- 持ち主（システム管理者）
+            label TEXT NOT NULL DEFAULT '',                  -- 端末の名前
+            key_id TEXT NOT NULL UNIQUE,                     -- 公開鍵 2 つの SHA-256 の頭 8 バイト（見比べる文字のもと）
+            enc_pub TEXT NOT NULL,                           -- 暗号化用の公開鍵（RSA-3072。PEM）
+            sign_pub TEXT NOT NULL,                          -- 署名用の公開鍵（RSA-3072。PEM）
+            created_at TEXT NOT NULL,
+            revoked_at TEXT
+        )",
+        "CREATE TABLE IF NOT EXISTS db_maint_exports (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            export_code TEXT NOT NULL UNIQUE,                -- 写しの番号（ファイル名）
+            created_by INTEGER NOT NULL REFERENCES users(id),
+            key_ids TEXT NOT NULL DEFAULT '',                -- 読める鍵（key_id をカンマで）
+            fingerprint_json TEXT NOT NULL DEFAULT '{}',     -- 表ごとの印（取り込むときに、写しのあとでサーバーの DB が変わっていないかを見る）
+            created_at TEXT NOT NULL,
+            imported_at TEXT                                 -- この写しから取り込んだ日時（2 回は取り込まない）
+        )",
+        "CREATE TABLE IF NOT EXISTS db_maint_events (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            kind TEXT NOT NULL CHECK (kind IN ('key_add', 'key_revoke', 'export', 'migrate', 'backup', 'import', 'revert')),
+            user_id INTEGER REFERENCES users(id),
+            detail TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL
+        )",
         // エラーの記録（K-079 の第 1 段。お問い合わせ番号。90 日で消す）
         "CREATE TABLE IF NOT EXISTS error_events (
             id INTEGER PRIMARY KEY AUTOINCREMENT,

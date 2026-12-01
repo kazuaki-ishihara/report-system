@@ -77,6 +77,10 @@ function backup_create(): string
         throw new RuntimeException('バックアップの置き場所を作れません: ' . $backupDirectory);
     }
     $backupPath = $backupDirectory . '/' . BACKUP_FILE_PREFIX . date('Ymd_His') . '.sqlite';
+    for ($sameSecondIndex = 2; is_file($backupPath); $sameSecondIndex++) {
+        // 同じ秒に 2 つ目を作るとき（DB の形を新しくするボタンの控えのすぐあとなど。K-084）は、番号を付ける
+        $backupPath = $backupDirectory . '/' . BACKUP_FILE_PREFIX . date('Ymd_His') . '_' . $sameSecondIndex . '.sqlite';
+    }
     // 動いている DB の写しを、ひとまとまりの状態で作る（SQLite 3.27 以上の VACUUM INTO）
     db()->exec('VACUUM INTO ' . db()->quote($backupPath));
     @chmod($backupPath, 0600);

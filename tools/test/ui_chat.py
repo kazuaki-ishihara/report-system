@@ -16,7 +16,10 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib_http  # noqa: E402
 from cdp import Browser  # noqa: E402
-from lib_http import check, section, summary  # noqa: E402
+from lib_http import section, summary  # noqa: E402
+import cdp  # noqa: E402
+
+check = cdp.make_watched_check(lib_http.check)   # 見学（--slow）のときは字幕にも出す
 
 MOCK_JS = """
 (function () {
@@ -44,6 +47,9 @@ def main():
     ap.add_argument("--base", default="http://127.0.0.1:8000")
     ap.add_argument("--db", required=True)
     ap.add_argument("--show", action="store_true")
+    ap.add_argument("--slow", type=float, default=0.0, help="見学用: 1 操作ごとに待つ秒数（tools/lib/ui_watch.py が付ける）")
+    ap.add_argument("--browser-port", type=int, default=0, help="起動済みのブラウザー（--remote-debugging-port）につなぐ")
+    ap.add_argument("--keep-open", action="store_true", help="終わったあともブラウザーを閉じない（見学用）")
     a = ap.parse_args()
     here = os.path.dirname(os.path.abspath(__file__))
     seed = json.load(open(os.path.join(here, "output_dev_users.json"), encoding="utf-8"))
@@ -51,7 +57,10 @@ def main():
     db = sqlite3.connect(a.db, timeout=10, isolation_level=None)
     field_ids = dict(db.execute("SELECT code, id FROM report_fields"))
     project = db.execute("SELECT id FROM projects WHERE code = 'P-0001'").fetchone()[0]
-    b = Browser(headless=not a.show)
+    b = Browser(headless=not a.show, attach_port=a.browser_port or None)
+    if a.slow > 0:
+        b.slow_seconds = a.slow
+        cdp.WATCHED_BROWSER["browser"] = b
 
     def login_as(login_id):
         b.clear_cookies()
@@ -278,7 +287,10 @@ def main():
     except Exception as error:  # noqa: BLE001
         check("自動操作が最後まで動く", False, repr(error))
     finally:
-        b.quit()
+        if a.keep_open:
+            b.detach()
+        else:
+            b.quit()
     return summary()
 
 
