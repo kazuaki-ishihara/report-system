@@ -120,6 +120,7 @@ $adminCheckAlerts = $isPersonalOfAdmin ? admin_check_alerts_for_others($uid, tru
 
 render('home', [
     'conductAlertCounts'          => conduct_alert_counts($user),   // 困った書き込みの知らせ（K-083 の第 2 段）
+    'reflectionAwaitingCount'     => tanka_awaiting_reply_count($user),   // 返事をしていない業務の振り返り（G-29。課長・課長代理）
     'dbMaintEventList'            => can_manage_system($user) ? db_maint_recent_events() : [],   // DB の保守（K-084）。管理者・補佐全員に 7 日出す
     'adminNoticeList'             => admin_check_notices_for($uid),
     'adminCheckList'              => admin_check_pending_for($uid),

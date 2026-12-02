@@ -39,7 +39,7 @@ const DB_MAINT_TABLE_LABELS = [
     'report_value_history' => '報告の変更履歴', 'report_status_history' => '報告の状態の履歴', 'report_reviews' => 'チェック',
     'report_field_comments' => 'コメント', 'report_comment_history' => 'コメントの直す前の文', 'adhoc_requests' => '臨時の調査',
     'support_requests' => '要望・依頼', 'support_request_messages' => '要望・依頼のやり取り', 'faq_entries' => 'よくある質問',
-    'update_notices' => '更新のお知らせ', 'goal_sheets' => '目標管理シート', 'expense_sheets' => '通勤定期代の精算書',
+    'update_notices' => '更新のお知らせ', 'goal_sheets' => '目標管理シート', 'tanka_sheets' => '単価改定申請書', 'expense_sheets' => '通勤定期代の精算書',
     'user_backup_codes' => '予備のコード', 'conduct_alerts' => '困った書き込みの知らせ',
 ];
 

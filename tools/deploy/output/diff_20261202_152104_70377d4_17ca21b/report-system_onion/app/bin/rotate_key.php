@@ -75,6 +75,9 @@ function rotate_key_targets(): array
         ['goal_sheets', 'data_enc', '1 = 1', $byId('goal_sheets:')],
         ['goal_sheet_comments', 'body_enc', '1 = 1', $bySheet('goal_sheet_comments:')],
         ['goal_sheet_meetings', 'note_enc', '1 = 1', $bySheet('goal_sheet_meetings:')],
+        // 単価改定申請書（G-29。表があるブランチだけ）
+        ['tanka_sheets', 'data_enc', '1 = 1', $byId('tanka_sheets:')],
+        ['tanka_sheet_comments', 'body_enc', '1 = 1', $bySheet('tanka_sheet_comments:')],
     ];
 }
 

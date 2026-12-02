@@ -1,10 +1,10 @@
-月次報告システム 差分公開範囲（20261202_123006）
+月次報告システム 差分公開範囲（20261202_152104）
 
 対象のサイト: ~/www/report-system_onion/
 今サーバーにある版: 70377d4（2026-11-27 14:39 操作マニュアルを 3 冊（全員・課長と課長代理と主任・システム運用）に分け、画像を撮り直した。2 段階認証の設定の画面に iPhone の案内とセットアップキーのコピーを足した）
-上げる版:           992ff8a（2026-12-02 12:29 未検証の分岐を 0 にした（確かめを足し、通せない分岐は理由付きで例外に登録））
+上げる版:           17ca21b（2026-12-02 15:20 業務の振り返りの確かめに、欄の説明が入力の欄の下に出ることを足した（未検証の分岐））
 
-■ 上げるもの（追加 21 ・変更 53 ファイル）
+■ 上げるもの（追加 34 ・変更 53 ファイル）
   同じフォルダーの「report-system_onion」フォルダーの中身を、サーバーの ~/www/report-system_onion/ に上書きで上げる。
   [追加] account_check.php
   [追加] admin/db_maint.php
@@ -35,6 +35,7 @@
   [変更] app/lib/support_request.php
   [変更] app/lib/survey.php
   [追加] app/lib/system_status.php
+  [追加] app/lib/tanka.php
   [変更] app/lib/util.php
   [追加] app/pages/account_check.php
   [追加] app/pages/admin_db_maint.php
@@ -58,6 +59,11 @@
   [変更] app/pages/survey_answer.php
   [変更] app/pages/survey_edit.php
   [変更] app/pages/survey_result.php
+  [追加] app/pages/tanka_download.php
+  [追加] app/pages/tanka_edit.php
+  [追加] app/pages/tanka_fields.php
+  [追加] app/pages/tanka_list.php
+  [追加] app/templates/tanka_request.xlsx
   [追加] app/views/account_check.php
   [追加] app/views/admin_db_maint.php
   [追加] app/views/admin_errors.php
@@ -77,9 +83,16 @@
   [変更] app/views/survey_edit.php
   [変更] app/views/survey_result.php
   [変更] app/views/survey_result_all.php
+  [追加] app/views/tanka_edit.php
+  [追加] app/views/tanka_fields.php
+  [追加] app/views/tanka_list.php
   [追加] conduct.php
   [変更] css/app.css
   [変更] js/app.js
+  [追加] reflection/download.php
+  [追加] reflection/edit.php
+  [追加] reflection/fields.php
+  [追加] reflection/index.php
 
 ■ サーバーから消すもの（0 ファイル）
   なし

@@ -657,7 +657,7 @@ function schema_ensure(PDO $pdo): array
         "CREATE INDEX IF NOT EXISTS ix_report_comment_history_comment ON report_comment_history (comment_id, id)",
         "CREATE TABLE IF NOT EXISTS conduct_block_counts (
             counted_on TEXT NOT NULL,
-            place_code TEXT NOT NULL,   -- report_comment・report_body・goal_comment・goal_meeting・support_request・survey
+            place_code TEXT NOT NULL,   -- report_comment・report_body・goal_comment・goal_meeting・tanka_comment・support_request・survey
             category TEXT NOT NULL,     -- abuse・sarcasm・evaluation・sexual・family
             verdict TEXT NOT NULL CHECK (verdict IN ('block', 'gray', 'gray_sent')),
             count INTEGER NOT NULL DEFAULT 0,
@@ -735,6 +735,54 @@ function schema_ensure(PDO $pdo): array
             voted_at TEXT NOT NULL,
             PRIMARY KEY (alert_id, voter_id)
         )",
+        // 業務の振り返り（G-29。単価改定申請書の材料。dev_ono_check8_3_tanka だけの試作）: 項目マスタ・振り返り・コメント・更新の履歴
+        "CREATE TABLE IF NOT EXISTS tanka_fields (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            department_id INTEGER REFERENCES departments(id),   -- NULL は共通項目
+            code TEXT NOT NULL,
+            label TEXT NOT NULL,
+            field_type TEXT NOT NULL CHECK (field_type IN ('text', 'textarea', 'number', 'month', 'date')),
+            template_cell TEXT NOT NULL DEFAULT '',   -- 様式の欄の位置（A2 など）。空は足した項目（様式の下の「追加の項目」）
+            is_input INTEGER NOT NULL DEFAULT 1 CHECK (is_input IN (0, 1)),       -- 入力する（しないなら画面に出さず、保存のときに値を消す）
+            is_required INTEGER NOT NULL DEFAULT 0 CHECK (is_required IN (0, 1)), -- 必須（提出のときだけ見る）
+            is_carry INTEGER NOT NULL DEFAULT 0 CHECK (is_carry IN (0, 1)),       -- 前回から写せる
+            placeholder TEXT NOT NULL DEFAULT '',
+            help_text TEXT NOT NULL DEFAULT '',
+            max_length INTEGER NOT NULL DEFAULT 0,
+            sort_order INTEGER NOT NULL DEFAULT 0,
+            is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        )",
+        "CREATE UNIQUE INDEX IF NOT EXISTS ux_tanka_fields_code ON tanka_fields (IFNULL(department_id, 0), code)",
+        "CREATE TABLE IF NOT EXISTS tanka_sheets (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL REFERENCES users(id),
+            department_id INTEGER REFERENCES departments(id),   -- 作ったときの課
+            status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'submitted')),
+            data_enc TEXT NOT NULL,   -- 値の JSON（項目のコード => 値）を暗号化。付加データ tanka_sheets:<ID>
+            submitted_at TEXT,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        )",
+        "CREATE INDEX IF NOT EXISTS ix_tanka_sheets_user ON tanka_sheets (user_id, created_at)",
+        "CREATE TABLE IF NOT EXISTS tanka_sheet_comments (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            sheet_id INTEGER NOT NULL REFERENCES tanka_sheets(id),
+            user_id INTEGER NOT NULL REFERENCES users(id),
+            parent_id INTEGER REFERENCES tanka_sheet_comments(id),
+            body_enc TEXT NOT NULL,   -- 付加データ tanka_sheet_comments:<申請書 ID>
+            created_at TEXT NOT NULL
+        )",
+        "CREATE INDEX IF NOT EXISTS ix_tanka_sheet_comments_sheet ON tanka_sheet_comments (sheet_id, id)",
+        "CREATE TABLE IF NOT EXISTS tanka_sheet_history (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            sheet_id INTEGER NOT NULL REFERENCES tanka_sheets(id),
+            user_id INTEGER NOT NULL REFERENCES users(id),
+            action TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        )",
+        "CREATE INDEX IF NOT EXISTS ix_tanka_sheet_history_sheet ON tanka_sheet_history (sheet_id, id)",
     ];
     foreach ($statements as $sql) {
         $pdo->exec($sql);
@@ -854,6 +902,9 @@ function schema_ensure(PDO $pdo): array
         ->execute([NO_PROJECT_CODE]);
 
     // 客先名らしい言葉の初期値（一般的な言葉だけ。実際の客先名は入れない）
+    // 業務の振り返りのはじめからある欄（G-29。様式の「2．」。無いものだけ）
+    tanka_seed_template_fields($pdo);
+
     $words = ['株式会社', '（株）', '(株)', '㈱', '有限会社', '（有）', '㈲', '合同会社', '様', '御中', 'Inc.', 'Co., Ltd.', 'Corporation', 'Ltd.'];
     $st = $pdo->prepare('INSERT OR IGNORE INTO warning_words (word, created_at) VALUES (?, ?)');
     foreach ($words as $w) {

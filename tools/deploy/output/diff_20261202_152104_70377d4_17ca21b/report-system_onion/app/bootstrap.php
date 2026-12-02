@@ -54,5 +54,6 @@ require_once APP_DIR . '/lib/faq_chat_log.php';
 require_once APP_DIR . '/lib/faq_csv.php';
 require_once APP_DIR . '/lib/expense.php';
 require_once APP_DIR . '/lib/goal.php';
+require_once APP_DIR . '/lib/tanka.php';
 
 app_init_error_handling();

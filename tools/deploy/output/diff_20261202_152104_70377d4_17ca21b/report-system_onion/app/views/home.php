@@ -11,6 +11,10 @@
 /** @var array $reviewSections */
 $editUrl = url('/reports/edit.php?period=' . rawurlencode($period));
 ?>
+<?php /** @var int $reflectionAwaitingCount 課長・課長代理が、まだ返事をしていない業務の振り返りの数（G-29） */ ?>
+<?php if ($reflectionAwaitingCount > 0): ?>
+  <div class="flash flash-info" role="status"><a href="<?= h(url('/reflection/index.php')) ?>"><?= h_phrases(msg('まだ返事をしていない業務の振り返りがあります（{count} 件）。読んで、良かったところと次に期待することを返してください', ['count' => $reflectionAwaitingCount])) ?></a></div>
+<?php endif; ?>
 <?php /** @var array{head: int, hr: int, vote: int, nobody: int} $conductAlertCounts 困った書き込みの知らせ（K-083 の第 2 段） */ ?>
 <?php if ($conductAlertCounts['head'] > 0): ?>
   <div class="flash flash-error" role="alert"><a href="<?= h(url('/conduct.php')) ?>"><?= h_phrases(msg('部長として受け取った、困った書き込みの知らせがあります（{count} 件）。やり取りを確かめて、対応してください。7 日たっても対応がないと、人財管理者に上がります', ['count' => $conductAlertCounts['head']])) ?></a></div>
