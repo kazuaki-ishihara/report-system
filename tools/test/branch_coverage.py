@@ -24,13 +24,24 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 EXCEPTIONS = os.path.join(HERE, "coverage_exceptions.tsv")
 SKIP_DIRS = {".git", "__pycache__", "他端末検証"}
-SKIP_PATHS = {os.path.join("tools", "deploy", "output"), os.path.join("tools", "test", "output"), os.path.join("app", "data"), os.path.join("app", "logs"), os.path.join("app", "backups")}
+# 写さない場所: 検証の出力・DB・記録・控え、Git の外の作業ツリー（src/。別のブランチ）と Claude Code の設定（.claude/）
+SKIP_PATHS = {os.path.join("tools", "test", "output"), os.path.join("app", "data"), os.path.join("app", "logs"), os.path.join("app", "backups"), "src", ".claude"}
+DEPLOY_OUTPUT = os.path.join("tools", "deploy", "output")
+
+
+def is_skipped(relative_path):
+    """写さないフォルダーか。反映用の出力（tools/deploy/output）は、Git で管理する差分の一式（diff_*）だけを写す
+    （ほかの一式は大きく、Git の外。差分の一式は Git に入っているので、秘密の確かめなどが読む）"""
+    relative_path = os.path.normpath(relative_path)
+    if relative_path in SKIP_PATHS:
+        return True
+    return os.path.dirname(relative_path) == DEPLOY_OUTPUT and not os.path.basename(relative_path).startswith("diff_")
 
 
 def copy_tree(target):
     for folder, names, files in os.walk(ROOT):
         relative = os.path.relpath(folder, ROOT)
-        names[:] = [n for n in names if n not in SKIP_DIRS and os.path.normpath(os.path.join(relative, n)) not in SKIP_PATHS]
+        names[:] = [n for n in names if n not in SKIP_DIRS and not is_skipped(os.path.join(relative, n))]
         destination = os.path.normpath(os.path.join(target, relative))
         os.makedirs(destination, exist_ok=True)
         for name in files:
