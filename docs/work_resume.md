@@ -2,7 +2,7 @@
 
 | 項目 | 内容 |
 |---|---|
-| 最終更新 | 2026-11-30 |
+| 最終更新 | 2026-12-02 |
 | ブランチ | `dev_ono_check`（`main` の `9ffe3e5` から派生。PHP 7.4 で動く書き方）と `dev_ono_check8_3`（`dev_ono_check` の `f583992` から派生。PHP 8.3 が前提） |
 | 内容 | 月次報告システムの見直し版（設計書・実装・検証） |
 
@@ -152,6 +152,13 @@ python tools\lib\ui_watch.py --keep-open      # 終わったあともブラウ�
 | 移行 | 本番では移行後に `legacy_reports`・`legacy_comments`（平文）を確認して削除する |
 
 ## 8. 次の作業
+
+> **2026-12-02 の終わり（この端末: `D:\ReportSystem`）**。このブランチ `dev_ono_check8_3_tanka` は、本筋 `dev_ono_check8_3`（`891b9e6`）から派生した試作。業務の振り返り（G-29。単価改定申請書の「2．アピールポイント」の材料）を足した。push 済み。
+> - **作業ツリーの置き場所**: 本筋は `D:\ReportSystem`（`dev_ono_check8_3`）、このブランチは `D:\ReportSystem\src\dev_ono_check8_3_tanka`、`dev_ono_check` は `src\dev_ono_check`、`main` は `src\main`（`origin/main` を読むだけ。手元に main ブランチは作らない）。`src/` は `.git/info/exclude` で除外。作業ツリーには `app/config/config.local.php` と `app/keys/` を手で写した。
+> - **業務の振り返り（G-29）**: 本人が書くのは「2．」の 3 つの欄だけ。単価はシステムで持たず（項目マスタに数の種類が無い）、一般職・課長代理の画面と全員向け・課長向けのマニュアルに「単価」「申請書」を出さない（URL は `/reflection/`）。様式の xlsx は課長だけ。課長・課長代理の返事は振り返り専用の型「振り返りへの返事」。返事をしていない振り返りはホームに件数。設計書 `docs/detailed_design/G29_tanka.md`、検証の工程 `tanka`（`smoke_tanka.py`）、マニュアル 15 章・15.3・9.14。
+> - **onion への差分の一式が 2 つある**: 本筋は `tools/deploy/output/diff_20261202_123006_70377d4_992ff8a`（振り返りなし）、このブランチは `diff_20261202_152104_70377d4_17ca21b`（振り返りあり）。どちらも onion の今の版 `70377d4` から。上げるのは片方だけ。差分の一式は手順書・お知らせと組で Git で管理し、新しい一式を作ったら前のものは消す（`.gitignore` で `diff_*` だけを管理）。
+> - **検証**: 未検証の分岐 0・全工程（画面の自動操作を含む）NG 0。検証環境はこのブランチ用に `D:erify_tanka`（本筋は `D:erify`）。どちらも `1_起動.bat` は 8100 番なので、同時に使うときは片方を別の番号で立てる。
+> - **次にすること**: (1) onion にどちらの一式を上げるか決めて、システム管理者に渡す。(2) 本筋の作業再開ポイントにも今日の状態（K-085・分岐 0・数え直しの道具の直し）を書く。(3) 前の端末の Git の外のメモ（`仮設定.md` など）と、この端末の `未着手一覧.md` を 1 つにまとめる（K-085 は `仮設定.md` にまだ無い）。
 
 > **2026-12-02 から別の端末で続ける（ここから再開）**。dev8_3（`dev_ono_check8_3`）は push 済み。続きは次の 3 つ（どれも指示を待っている）。
 > 1. onion への差分の一式づくり: `python tools/deploy/build_diff_package.py --base 70377d4 --site report-system_onion --no-ssh --notice <お知らせの文>`。一式は手順書と組でコミットする。

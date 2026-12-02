@@ -436,7 +436,7 @@ function tanka_comments(int $sheetId): array
 
 /**
  * 送られた型の欄からコメントの文を作り、困った書き込みを見分ける。[文, 誤りの文の一覧]。
- * 本人は上司へ（返信の型）、課長・課長代理は部下へ（上司の型）。単価の交渉の場なので、評価・処遇の言い回しは見ない（目標管理と同じ）
+ * 本人は上司へ（返信の型）、課長・課長代理は部下へ（振り返りへの返事の型: 良かったところ・次に期待すること）。評価の場に近いので、評価・処遇の言い回しは見ない（目標管理と同じ）
  *
  * @return array{0: string, 1: string[]}
  */
@@ -444,7 +444,7 @@ function tanka_compose_comment(bool $isOwnerSide): array
 {
     $errorTextList = [];
     $formName = post_str('comment_form');
-    if (!in_array($formName, report_comment_forms_for($isOwnerSide ? 'owner' : 'reviewer'), true)) {
+    if (!in_array($formName, report_comment_forms_for($isOwnerSide ? 'owner' : 'reflection_reviewer'), true)) {
         error_page(400);
     }
     $postedPartByCode = $_POST['parts'] ?? [];

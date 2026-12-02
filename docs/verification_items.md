@@ -4,15 +4,15 @@
 
 | 項目 | 内容 |
 |---|---|
-| 作った日時 | 20261202_114140 |
+| 作った日時 | 20261202_160938 |
 | 範囲 | すべての工程（画面の自動操作を含む） |
 
 ## 画面ごとの数
 
 | 画面 | 名前 | 確かめの数 | 少ない |
 |---|---|---|---|
-| コード | コード（構文・PHP 8.3・秘密・文言の一覧。数はファイルの数） | 130 |  |
-| 共通 | 共通（全画面の決まり。00_common） | 491 |  |
+| コード | コード（構文・PHP 8.3・秘密・文言の一覧。数はファイルの数） | 133 |  |
+| 共通 | 共通（全画面の決まり。00_common） | 498 |  |
 | DB | DB（01_database。暗号化・保管期限） | 49 |  |
 | G-01 | ログイン | 152 |  |
 | G-02 | パスワードの再設定 | 9 |  |
@@ -42,9 +42,10 @@
 | G-26 | 通勤定期代の精算 | 81 |  |
 | G-27 | 目標管理 | 134 |  |
 | G-28 | 本番のデータの保守（調べる入口） | 121 |  |
+| G-29 | 業務の振り返り（単価改定申請書の材料） | 111 |  |
 | 道具 | 道具（tools/。配布・確認の道具） | 14 |  |
 
-## コード コード（構文・PHP 8.3・秘密・文言の一覧。数はファイルの数）（130 件）
+## コード コード（構文・PHP 8.3・秘密・文言の一覧。数はファイルの数）（133 件）
 
 - **PHP の構文**
   - PHP の構文
@@ -53,23 +54,23 @@
 - **リポジトリに秘密が入っていない**
   - リポジトリに秘密が入っていない
 - **メッセージの一覧が最新**
-  - メッセージの一覧が最新（742 件）
+  - メッセージの一覧が最新（785 件）
   - msg()・M() の最初の引数がすべて文字列そのもの
 - **正規表現は文字列全体で確かめる**
-  - 入力の確かめの正規表現は文字列全体（\A・\z）で確かめている（119 か所）
+  - 入力の確かめの正規表現は文字列全体（\A・\z）で確かめている（122 か所）
 - **静的な安全点検（SQL・XSS・危険な関数・転送）**
   - h() は htmlspecialchars に ENT_QUOTES を渡して書き出す（app/lib/html.php）
-  - SQL: SQL の文は、固定の文か安全な部品だけで組み立てている（点検 878 か所: 自動で安全 839・仕分け済み 39）
-  - XSS: 画面に出す値は、h() などで書き出すか安全な値だけ（点検 2151 か所: 自動で安全 2118・仕分け済み 33）
-  - 属性: 属性の値に出す <?= は引用符で囲んでいる（点検 2112 か所: 自動で安全 2112・仕分け済み 0）
-  - 危険: 危険な関数・逆引用符・変数を含むパスの include は、安全と確かめた所だけ（点検 170 か所: 自動で安全 168・仕分け済み 2）
+  - SQL: SQL の文は、固定の文か安全な部品だけで組み立てている（点検 915 か所: 自動で安全 876・仕分け済み 39）
+  - XSS: 画面に出す値は、h() などで書き出すか安全な値だけ（点検 2233 か所: 自動で安全 2199・仕分け済み 34）
+  - 属性: 属性の値に出す <?= は引用符で囲んでいる（点検 2192 か所: 自動で安全 2192・仕分け済み 0）
+  - 危険: 危険な関数・逆引用符・変数を含むパスの include は、安全と確かめた所だけ（点検 179 か所: 自動で安全 177・仕分け済み 2）
   - 転送: Location の転送は redirect()（is_safe_local_path で外への転送を防ぐ）の中だけ（点検 1 か所: 自動で安全 1・仕分け済み 0）
-  - 例外の行（65 行）は、どれも点検した箇所に当たる
+  - 例外の行（66 行）は、どれも点検した箇所に当たる
 - **スーパーグローバル変数を型を確かめて読む**
-  - 215 ファイルを確かめた
+  - 227 ファイルを確かめた
 - **操作が自動検証に入っている**
-  - 操作 activate（/admin/fields.php）
-  - 操作 add（/admin/comment_templates.php, /admin/projects.php）
+  - 操作 activate（/admin/fields.php, /reflection/fields.php）
+  - 操作 add（/admin/comment_templates.php, /admin/projects.php, /reflection/fields.php）
   - 操作 add_custom（/surveys/survey_edit.php）
   - 操作 add_source（/surveys/survey_edit.php）
   - 操作 admin_check_issue（/admin/security.php）
@@ -96,14 +97,16 @@
   - 操作 conduct_report（/reports/act.php）
   - 操作 confirm（/reports/act.php）
   - 操作 copy（/surveys/survey_edit.php）
+  - 操作 copy_previous（/reflection/edit.php）
   - 操作 create（app/views/support_request_list.php）
-  - 操作 deactivate（/admin/fields.php）
-  - 操作 delete（/admin/comment_templates.php, /admin/notices.php, /expenses/edit.php, /faq.php, /reports/save.php, /surveys/survey_edit.php）
+  - 操作 deactivate（/admin/fields.php, /reflection/fields.php）
+  - 操作 delete（/admin/comment_templates.php, /admin/notices.php, /expenses/edit.php, /faq.php, /reflection/edit.php, /reports/save.php, /surveys/survey_edit.php）
   - 操作 delete_added（/admin/field_options.php）
   - 操作 delete_unused（/admin/messages.php）
   - 操作 dept_save（/admin/org.php）
   - 操作 device_revoke（/account.php）
   - 操作 distress_handled（app/views/admin_faq_logs.php）
+  - 操作 down（/reflection/fields.php）
   - 操作 draft（/reports/save.php）
   - 操作 end（/admin/projects.php）
   - 操作 export（/admin/db_maint.php）
@@ -145,7 +148,7 @@
   - 操作 recovery_issue（/admin/user_edit.php）
   - 操作 remind（/status/index.php）
   - 操作 reopen（/admin/projects.php, /reports/act.php）
-  - 操作 reply（/goals/edit.php, /reports/act.php, /requests/view.php）
+  - 操作 reply（/goals/edit.php, /reflection/edit.php, /reports/act.php, /requests/view.php）
   - 操作 reset（/admin/messages.php）
   - 操作 reset_2fa（/admin/user_edit.php）
   - 操作 reset_backup_codes（/admin/user_edit.php）
@@ -154,7 +157,7 @@
   - 操作 restore_report（/admin/trash.php）
   - 操作 restore_survey（/admin/trash.php）
   - 操作 revert（/admin/db_maint.php）
-  - 操作 save（/admin/field_options.php, /admin/messages.php, /admin/notices.php, /admin/user_edit.php, /expenses/edit.php, /faq.php, /reports/save.php）
+  - 操作 save（/admin/field_options.php, /admin/messages.php, /admin/notices.php, /admin/user_edit.php, /expenses/edit.php, /faq.php, /reflection/edit.php, /reports/save.php）
   - 操作 save_boss（/goals/edit.php）
   - 操作 save_meta（/surveys/survey_edit.php）
   - 操作 save_owner（/goals/edit.php）
@@ -164,7 +167,7 @@
   - 操作 security_report（/account.php）
   - 操作 settings_save（/admin/department.php）
   - 操作 staff_reply（/requests/view.php）
-  - 操作 submit（/reports/save.php）
+  - 操作 submit（/reflection/edit.php, /reports/save.php）
   - 操作 succession_save（/admin/org.php）
   - 操作 team_add（/admin/department.php）
   - 操作 team_update（/admin/department.php）
@@ -178,18 +181,19 @@
   - 操作 unconfirm（/reports/act.php）
   - 操作 unknown_login_checked（app/views/admin_logs.php）
   - 操作 unlock（/admin/user_edit.php）
-  - 操作 update（/admin/comment_templates.php, /admin/projects.php）
+  - 操作 up（/reflection/fields.php）
+  - 操作 update（/admin/comment_templates.php, /admin/projects.php, /reflection/fields.php）
   - 操作 view_backup_codes（/admin/user_edit.php）
   - 操作 vote（/conduct.php）
   - 操作 withdraw（/reports/save.php, /requests/view.php）
   - 操作 word_add（/admin/org.php）
   - 操作 word_delete（/admin/org.php）
 
-## 共通 共通（全画面の決まり。00_common）（491 件）
+## 共通 共通（全画面の決まり。00_common）（498 件）
 
 - **操作マニュアルの画像がそろっている**
-  - 操作マニュアルが使う画像がすべてある（95 枚）
-  - 操作マニュアルが使っていない画像がない（画像 95 枚）
+  - 操作マニュアルが使う画像がすべてある（101 枚）
+  - 操作マニュアルが使っていない画像がない（画像 101 枚）
 - **操作マニュアルの HTML が最新（operation_manual）**
   - docs\manual\operation_manual.html が docs\operation_manual.md から作り直したものと同じ
 - **操作マニュアルの HTML が最新（manager_manual）**
@@ -382,6 +386,8 @@
   - 入れ替えの前: チャットの記録 が読める
   - 入れ替えの前: 通勤定期代の精算書 が読める
   - 入れ替えの前: 目標管理シート が読める
+  - 入れ替えの前: 業務の振り返り が読める
+  - 入れ替えの前: 業務の振り返りのコメント が読める
   - 入れ替えの前: 目標管理のコメント が読める
   - 入れ替えの前: 目標管理の面談 が読める
   - 入れ替えの前: 予備のコードの確認で読める
@@ -427,6 +433,8 @@
   - 入れ替えのあと: チャットの記録 が読める
   - 入れ替えのあと: 通勤定期代の精算書 が読める
   - 入れ替えのあと: 目標管理シート が読める
+  - 入れ替えのあと: 業務の振り返り が読める
+  - 入れ替えのあと: 業務の振り返りのコメント が読める
   - 入れ替えのあと: 目標管理のコメント が読める
   - 入れ替えのあと: 目標管理の面談 が読める
   - 入れ替えのあと: 予備のコードの確認で読める
@@ -552,7 +560,10 @@
   - /surveys/manage.php の「state」に配列を送っても 500 にならない（管理者・課長・部下: 400・400・403）
   - /surveys/result.php の「detail」に配列を送っても 500 にならない（管理者・課長・部下: 400・400・400）
   - /surveys/result.php の「id」に配列を送っても 500 にならない（管理者・課長・部下: 400・400・400）
-  - 確かめた項目がある（103 個）
+  - /reflection/download.php の「id」に配列を送っても 500 にならない（管理者・課長・部下: 400・400・400）
+  - /reflection/edit.php の「id」に配列を送っても 500 にならない（管理者・課長・部下: 400・400・400）
+  - /reflection/fields.php の「dept」に配列を送っても 500 にならない（管理者・課長・部下: 400・400・400）
+  - 確かめた項目がある（106 個）
   - /admin/org.php?tab[]=x は 400 で断る
   - /admin/logs.php?who[]=x は 400 で断る
   - /admin/org.php?tab=users&q[]=a は 400 で断る
@@ -4349,6 +4360,121 @@
   - サーバーに残す写しは 3 つまで
   - 管理のトップに、最後のバックアップの日時と数が出る
   - 古いバックアップしかなければ、管理のトップに「〇 日より前」の印を出す
+
+## G-29 業務の振り返り（単価改定申請書の材料）（111 件）
+
+- **業務の振り返り（2．アピールポイントだけ・単価を出さない・返事・項目マスタ・前回の内容・コメント・課長だけの様式の xlsx）**
+  - メニューに「業務の振り返り」が出る
+  - 一覧が開き、振り返りがまだ無いと出る。使い道を単価に触れずに書く
+  - 新しい振り返り: ①②③ の 3 つの欄だけが出て、例が薄く出る
+  - 前回が無いときは、前回の案内を出さない
+  - 必須の欄が空でも、下書きは保存できる
+  - 中身は暗号化して持つ
+  - 提出のときは、必須の欄が空なら断る
+  - 長すぎる文は保存しない
+  - 文字でない値（配列）は保存しない
+  - すべて書いて提出できる
+  - 提出したあとも直して提出でき、提出した日時は最初のまま
+  - ippan_a1 の /index.php に出さない
+  - ippan_a1 の /reflection/index.php に出さない
+  - ippan_a1 の /reflection/edit.php?new=1 に出さない
+  - ippan_a1 の /reflection/edit.php?id=1 に出さない
+  - dairi_a の /reflection/index.php に出さない
+  - dairi_a の /reflection/edit.php?id=1 に出さない
+  - 課長の画面にだけ、単価改定申請書の Excel を受け取るボタンが出る
+  - 提出済みの振り返り: kacho_a は 200
+  - 様式の Excel: kacho_a は 200
+  - 提出済みの振り返り: dairi_a は 200
+  - 様式の Excel: dairi_a は 404
+  - 提出済みの振り返り: ippan_a1 は 200
+  - 様式の Excel: ippan_a1 は 404
+  - 提出済みの振り返り: leader_a は 404
+  - 様式の Excel: leader_a は 404
+  - 提出済みの振り返り: ippan_a2 は 404
+  - 様式の Excel: ippan_a2 は 404
+  - 提出済みの振り返り: kacho_b は 404
+  - 様式の Excel: kacho_b は 404
+  - 提出済みの振り返り: admin01 は 404
+  - 様式の Excel: admin01 は 404
+  - 提出済みの振り返り: hosa01 は 404
+  - 様式の Excel: hosa01 は 404
+  - 下書きは課長も見られない（404）
+  - 無い振り返りは 404
+  - 課長・課長代理の返事の欄は「振り返りへの返事」（良かったところ・次に期待すること）で、月次報告の注意（報告の確認・客先名）は出ない
+  - 課長の画面は読むだけ（入力の欄が無い）
+  - 課長は振り返りを書き換えられない（403）
+  - 課長のホームに、返事をしていない振り返りの数が出る
+  - 課長代理のホームにも出る
+  - ほかの課の課長には出ない
+  - 課長の一覧に、課の人の提出済みの振り返りが「返事をしていない」で出る（下書きは出ない）
+  - 返事が無いあいだ、本人には「まだ返事はありません」
+  - 課長は「振り返りへの返事」の型（良かったところ・次に期待すること）で返事できる（暗号化して持つ）
+  - 返事をすると、ホームの数から消える
+  - 本人の一覧に「返事あり」と出る
+  - 困った書き込みは送れず、説明を出す
+  - 型の欄が空なら送らない
+  - 本人は返信の型で返信できる
+  - 返信は親のコメントの下に出る
+  - コメント: 本人は新しいコメントを始められない（403）
+  - コメント: 本人は上司の型を使えない（400）
+  - コメント: 型の欄を配列でなく送ったら断る（400）
+  - コメント: 課長は月次報告の型を使えない（400）
+  - コメント: 無いコメントには返信できない（404）
+  - コメント: 知らない操作は断る（403）
+  - 新しい振り返りには、保存・提出・写すのほかは送れない（403）
+  - 「2．」の欄に振り返りの文、技術者名に本人の名前が入る
+  - 「1．」の単価などは、様式のまま（システムでは入れない）
+  - 様式の決まった文（単価改定のお願い・注記）はそのまま
+  - 課長が受け取ったことを更新の履歴に残す（本人には「課長が資料に使った」と出す）
+  - スマホからは受け取れない（403）
+  - 項目マスタ: ippan_a1 が /reflection/fields.php?dept=common を開くと 403
+  - 項目マスタ: kacho_a が /reflection/fields.php?dept=common を開くと 403
+  - 項目マスタ: admin01 が /reflection/fields.php?dept=common を開くと 200
+  - 項目マスタ: kacho_a が /reflection/fields.php?dept=1 を開くと 200
+  - 項目マスタ: kacho_b が /reflection/fields.php?dept=1 を開くと 403
+  - 項目マスタ: admin01 が /reflection/fields.php?dept=99999999 を開くと 404
+  - 管理者の一覧に、共通項目の項目マスタの入口が出る
+  - 提出された振り返りが無い課の課長には、そう出る
+  - 様式の最後の行は、追加の項目（22 行目から）より上（追加の項目は最後に足す）
+  - 一覧に、変えられる区分の項目マスタの入口が出る
+  - 「入力しない」にできる
+  - 入力しない欄は、入力の画面に出ない
+  - 入力しない欄の値は、保存のときに消え、Excel では空欄
+  - 入力しない項目は必須にできない（書いた中身を戻す）
+  - 必須を外した欄は、空でも提出できる
+  - 項目マスタの変更を記録に残す
+  - 共通項目を足せる（前回から写せる）
+  - 課長は課別項目を足せる
+  - 足した共通項目は全員に、課別項目はその課の人にだけ出る（年月・日付の入力の欄）
+  - 欄の説明は、入力の欄の下に出す
+  - ありえない年月は保存しない
+  - ありえない日付は保存しない
+  - 足した項目は、Excel の様式の下の「追加の項目」に入る（値は B〜D をつなぐ。年月・日付は日本語の書き方）
+  - 課長の画面でも、年月・日付は日本語の書き方で出る
+  - 項目を足す: 表示名が空なら足さない
+  - 項目を足す: 数の種類（金額の欄を作らせない）なら足さない
+  - 項目を足す: 長さの上限が数でないなら足さない
+  - 項目を足す: 長さの上限が大きすぎるなら足さない
+  - 足した項目は無効にでき、画面に出なくなる
+  - 無効にした項目は、有効に戻せる
+  - はじめからある欄は無効にできない（400）
+  - はじめからある欄は種類を変えられない
+  - 並び順を 1 つ上に動かせる
+  - 1 つ下に戻せる
+  - いちばん上はそれ以上動かせないと出す
+  - 並び順が同じ項目どうしでも入れ替えられる
+  - 項目マスタ: 知らない操作は断る（400）
+  - 項目マスタ: ほかの区分の項目は変えられない（404）
+  - 項目は区分ごとに 30 までしか足せない（400）
+  - 前回の内容を、欄ごとに「前回」として出す（コピーして貼り付けられる）
+  - 「前回の内容を写す」で、写せる欄（担当業務）だけを写し、書きかけの欄は残す（保存はしない）
+  - 写せる欄が無ければ、前回のラベルだけを出して、写すボタンは出さない
+  - 前回が無い人は写せない（400）
+  - 下書きは消せる
+  - 提出した振り返りは消せない（400）
+  - 読めない振り返りは、そう出す
+  - 読めない振り返りは上書きしない（409）
+  - 読めない振り返りの Excel は作らない（500）
 
 ## 道具 道具（tools/。配布・確認の道具）（14 件）
 

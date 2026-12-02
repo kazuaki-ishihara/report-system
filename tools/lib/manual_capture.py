@@ -643,6 +643,41 @@ def capture_all(camera, php_path, environment, database_path):
                                       mark('details.goal-reply-form button[value="reply"]', label=3)])
     run_scene(camera, "14 章 目標管理", chapter_goals)
 
+    # ---- 15 章 業務の振り返り（G-29。本人が書き、課長・課長代理が返事をする） ----
+    # 一般職・課長代理・主任も読むマニュアルなので、課長だけのボタン（様式の Excel）は撮らない
+    def chapter_reflection():
+        camera.use_width("pc")
+        camera.login("ippan_a1")
+        camera.goto("/reflection/index.php")
+        camera.shoot("m15_01_list", [mark("a.button", text="新しい振り返りを書く", label=1)], scroll="top")
+        camera.goto("/reflection/edit.php?new=1")
+        browser.fill("#reflection_appeal_skill", "Java と SQL を用い、在庫管理システムの設計から製造・テストまで対応した。")
+        browser.fill("#reflection_appeal_contribution", "障害の調査の手順を資料にし、調査にかかる時間を半分にした。")
+        browser.fill("#reflection_appeal_future", "業務の知識を生かし、新しく入る人の立ち上げを手伝える。")
+        camera.shoot("m15_02_write", [mark("#reflection_appeal_skill", label=1), mark("#reflection_appeal_contribution", label=2),
+                                      mark("#reflection_appeal_future", label=3), mark('button[value="submit"]', label=4)])
+        browser.click('button[value="submit"]', navigate=True)
+        sheet_path = browser.eval("location.pathname + location.search")
+        camera.login("kacho_a")
+        camera.goto("/index.php")
+        camera.shoot("m15_03_boss_home", [mark(".flash a", text="まだ返事をしていない業務の振り返り", label=1)], scroll="top")
+        camera.goto(sheet_path)
+        browser.fill("#reflection_new_reflection_reply_good", "障害の調査の手順を資料にした点は、チームの助けになっています。")
+        browser.fill("#reflection_new_reflection_reply_next", "次は、資料をチームの新しい人と一緒に見直してください。")
+        camera.shoot("m15_04_boss_reply", [mark("#reflection_new_reflection_reply_good", label=1), mark("#reflection_new_reflection_reply_next", label=2),
+                                           mark('button[value="comment"]', label=3)])
+        browser.click('button[value="comment"]', navigate=True)
+        camera.login("ippan_a1")
+        camera.goto("/reflection/index.php")
+        camera.shoot("m15_05_owner_replied", [mark(".list .tag", text="返事あり", label=1)], scroll="top")
+        camera.login("admin01")
+        camera.goto("/reflection/fields.php?dept=common")
+        camera.click_text("details.reflection-field-setting summary", "② 業務への貢献・実績")
+        camera.shoot("m15_06_fields", [mark("details.reflection-field-setting[open] input[name=\"is_input\"]", label=1),
+                                       mark("details.reflection-field-setting[open] input[name=\"is_required\"]", label=2),
+                                       mark("details.reflection-field-setting[open] button[value=\"update\"]", label=3)])
+    run_scene(camera, "15 章 業務の振り返り", chapter_reflection)
+
 
 def referenced_image_names():
     # マニュアルは 3 冊（全員・課長と課長代理と主任・システム運用）。画像はどの冊が使っていてもよい

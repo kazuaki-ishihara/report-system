@@ -67,6 +67,7 @@ report-system/                       ← リポジトリ
     │   ├── faq_csv.php             よくある質問の記録・メンテナンスの CSV（G-25 §2.19）
     │   ├── faq_standard.php        標準のよくある質問
     │   ├── goal.php                目標管理（G-27）
+    │   ├── tanka.php               業務の振り返り（G-29。単価改定申請書の材料。このブランチだけ）
     │   ├── goal_criteria.php       コンピテンシー評価基準の表（自動生成）
     │   ├── goal_templates.php      目標管理の様式の定数（自動生成）
     │   ├── maintenance.php         メンテナンス中の表示（G-21 §7）

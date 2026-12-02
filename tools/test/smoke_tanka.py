@@ -162,6 +162,9 @@ def main():
         check("様式の Excel: %s は %d" % (login_id, expected_download), download(login_id, first_sheet_id)[0] == expected_download)
     check("下書きは課長も見られない（404）", page("kacho_a", "/reflection/edit.php?id=%d" % draft_sheet_id)[0] == 404)
     check("無い振り返りは 404", page("ippan_a1", "/reflection/edit.php?id=99999999")[0] == 404)
+    check("課長・課長代理の返事の欄は「振り返りへの返事」（良かったところ・次に期待すること）で、月次報告の注意（報告の確認・客先名）は出ない",
+          '<option value="reflection_reply"' in boss_html and '<option value="instruction"' not in boss_html and "良かったところ（具体的に）" in boss_html
+          and "報告に書かれた内容の確認" not in boss_html and 'class="field-warning"' not in boss_html)
     check("課長の画面は読むだけ（入力の欄が無い）", 'name="f[appeal_skill]"' not in boss_html and "障害の調査を早め、手順を資料にした。" in boss_html)
     status_code, _, _ = post("kacho_a", edit_path, dict(sheet_values(FULL_VALUES), sheet_id=str(first_sheet_id), action="save"))
     check("課長は振り返りを書き換えられない（403）", status_code == 403, status_code)
@@ -179,27 +182,28 @@ def main():
 
     # ================================================================ コメント
     section("G-29", "業務の振り返り: コメント（型・困った書き込みを止める・直さない）")
-    post("kacho_a", edit_path, {"sheet_id": str(first_sheet_id), "action": "comment", "comment_form": "thanks", "parts[body]": "了解しました。"})
+    post("kacho_a", edit_path, {"sheet_id": str(first_sheet_id), "action": "comment", "comment_form": "reflection_reply", "parts[good]": "手順を資料にした点が良かったです。", "parts[next]": "次は資料をチームで見直してください。"})
     head_comment_id = one("SELECT MAX(id) FROM tanka_sheet_comments WHERE sheet_id = ? AND parent_id IS NULL", first_sheet_id)
-    check("課長は型を選んでコメントできる（暗号化して持つ）", head_comment_id is not None and one("SELECT body_enc FROM tanka_sheet_comments WHERE id = ?", head_comment_id).startswith("v1:"))
+    check("課長は「振り返りへの返事」の型（良かったところ・次に期待すること）で返事できる（暗号化して持つ）", head_comment_id is not None and one("SELECT body_enc FROM tanka_sheet_comments WHERE id = ?", head_comment_id).startswith("v1:"))
     check("返事をすると、ホームの数から消える", "まだ返事をしていない業務の振り返り" not in page("kacho_a", "/index.php")[1])
     check("本人の一覧に「返事あり」と出る", "返事あり" in page("ippan_a1", "/reflection/index.php")[1] and "返事済み" in page("kacho_a", "/reflection/index.php")[1])
     comment_count = one("SELECT COUNT(*) FROM tanka_sheet_comments WHERE sheet_id = ?", first_sheet_id)
-    _, _, refused_html = post("dairi_a", edit_path, {"sheet_id": str(first_sheet_id), "action": "comment", "comment_form": "instruction",
-                                                     "parts[fact]": "何度言ったら分かるんですか", "parts[reason]": "x", "parts[request]": "y"})
+    _, _, refused_html = post("dairi_a", edit_path, {"sheet_id": str(first_sheet_id), "action": "comment", "comment_form": "reflection_reply",
+                                                     "parts[good]": "何度言ったら分かるんですか", "parts[next]": "y"})
     check("困った書き込みは送れず、説明を出す", one("SELECT COUNT(*) FROM tanka_sheet_comments WHERE sheet_id = ?", first_sheet_id) == comment_count
           and "それはシステム禁止事項に該当します" in refused_html and one("SELECT SUM(count) FROM conduct_block_counts WHERE place_code = 'tanka_comment'") == 1)
-    _, _, refused_html = post("kacho_a", edit_path, {"sheet_id": str(first_sheet_id), "action": "comment", "comment_form": "instruction", "parts[fact]": "x", "parts[reason]": "", "parts[request]": "z"})
+    _, _, refused_html = post("kacho_a", edit_path, {"sheet_id": str(first_sheet_id), "action": "comment", "comment_form": "reflection_reply", "parts[good]": "x", "parts[next]": ""})
     check("型の欄が空なら送らない", "を入れてください" in refused_html and one("SELECT COUNT(*) FROM tanka_sheet_comments WHERE sheet_id = ?", first_sheet_id) == comment_count)
     post("ippan_a1", edit_path, {"sheet_id": str(first_sheet_id), "action": "reply", "parent_id": str(head_comment_id), "comment_form": "done", "parts[what]": "書き直しました"})
     check("本人は返信の型で返信できる", one("SELECT COUNT(*) FROM tanka_sheet_comments WHERE parent_id = ?", head_comment_id) == 1)
     _, owner_view = page("ippan_a1", edit_path)
-    check("返信は親のコメントの下に出る", owner_view.index("了解しました。") < owner_view.index("書き直しました"))
+    check("返信は親のコメントの下に出る", owner_view.index("手順を資料にした点が良かったです。") < owner_view.index("書き直しました"))
     for refusal_name, login_id, values, expected_status in (
             ("本人は新しいコメントを始められない", "ippan_a1", {"action": "comment", "comment_form": "done", "parts[what]": "x"}, 403),
             ("本人は上司の型を使えない", "ippan_a1", {"action": "reply", "parent_id": str(head_comment_id), "comment_form": "instruction", "parts[fact]": "x"}, 400),
-            ("型の欄を配列でなく送ったら断る", "kacho_a", {"action": "comment", "comment_form": "thanks", "parts": "x"}, 400),
-            ("無いコメントには返信できない", "kacho_a", {"action": "reply", "parent_id": "99999999", "comment_form": "thanks", "parts[body]": "了解しました。"}, 404),
+            ("型の欄を配列でなく送ったら断る", "kacho_a", {"action": "comment", "comment_form": "reflection_reply", "parts": "x"}, 400),
+            ("課長は月次報告の型を使えない", "kacho_a", {"action": "comment", "comment_form": "instruction", "parts[fact]": "x"}, 400),
+            ("無いコメントには返信できない", "kacho_a", {"action": "reply", "parent_id": "99999999", "comment_form": "reflection_reply", "parts[good]": "x", "parts[next]": "y"}, 404),
             ("知らない操作は断る", "ippan_a1", {"action": "unknown"}, 403)):
         status_code, _, _ = post(login_id, edit_path, dict(values, sheet_id=str(first_sheet_id)))
         check("コメント: %s（%d）" % (refusal_name, expected_status), status_code == expected_status, status_code)

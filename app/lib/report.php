@@ -102,7 +102,10 @@ function report_comment_ensure_edited_column(): void
  */
 const REPORT_COMMENT_THANKS_PHRASES = ['確認しました。', 'ありがとうございます。', '了解しました。', '対応ありがとうございました。', '引き続きよろしくお願いします。'];
 
-/** 型の定義: 名前 => [表示名, 書く人（reviewer・owner）, コメントの種類（comment_type）, 欄の一覧 [コード, 入力欄の名前, 本文の見出し, 必須, 最大文字数, 選べる文（あれば選ぶだけ）]] */
+/**
+ * 型の定義: 名前 => [表示名, 書く人（reviewer・owner・reflection_reviewer）, コメントの種類（comment_type）, 欄の一覧 [コード, 入力欄の名前, 本文の見出し, 必須, 最大文字数, 選べる文（あれば選ぶだけ）]]。
+ * reflection_reviewer は業務の振り返り（G-29）の課長・課長代理の返事だけで使う（良かったところと次に期待することを返す。月次報告では使わない）
+ */
 const REPORT_COMMENT_FORMS = [
     'instruction' => ['指摘・依頼', 'reviewer', 'request', [
         ['fact', '事実（何が、どうなっていたか）', '事実', true, 500],
@@ -129,6 +132,10 @@ const REPORT_COMMENT_FORMS = [
     ]],
     'consult' => ['相談があります', 'owner', 'note', [
         ['body', '相談したいこと', '', true, 1000],
+    ]],
+    'reflection_reply' => ['振り返りへの返事', 'reflection_reviewer', 'note', [
+        ['good', '良かったところ（具体的に）', '良かったところ', true, 500],
+        ['next', '次に期待すること', '次に期待すること', true, 500],
     ]],
 ];
 
@@ -223,6 +230,11 @@ function report_comment_form_fields_html(string $side, string $selectedForm, arr
             }
         }
         $html .= '</div>';
+    }
+    if ($side === 'reflection_reviewer') {
+        // 業務の振り返りへの返事（G-29）: 月次報告の注意（報告の内容の確認に使う・客先名の注意）は出さない
+        $html .= '<p class="note conduct-note">' . h_phrases(msg('良かったところと、次に期待することを、具体的に返してください。人を責める言葉は送れません。')) . '</p>';
+        return $html;
     }
     $html .= '<p class="field-warning" hidden>客先名や個人名が含まれていませんか</p>';
     if ($side === 'reviewer') {
