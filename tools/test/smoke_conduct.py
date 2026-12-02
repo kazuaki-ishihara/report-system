@@ -272,6 +272,12 @@ def main():
         "sort_order": str(one("SELECT sort_order FROM departments WHERE id = ?", department_a_id)), "is_active": "1", "head_user_id": str(users[head_login]["id"])})
     check("管理者が課の部長を決められ、記録に残る", one("SELECT head_user_id FROM departments WHERE id = ?", department_a_id) == users[head_login]["id"]
           and one("SELECT COUNT(*) FROM access_logs WHERE target = ?", "department:%d:head" % department_a_id) == 1, status_code)
+    _, _, org_html = admin.get("/admin/org.php?tab=departments&edit=%d" % department_a_id)
+    status_code, _, refused_html = admin.post("/admin/org.php?tab=departments&edit=%d" % department_a_id, {
+        "csrf_token": csrf(org_html), "request_key": rkey(org_html), "action": "dept_save", "id": str(department_a_id), "name": one("SELECT name FROM departments WHERE id = ?", department_a_id),
+        "sort_order": str(one("SELECT sort_order FROM departments WHERE id = ?", department_a_id)), "is_active": "1", "head_user_id": str(users["ippan_a2"]["id"])})
+    check("部長以上の印も役職の部長も無い人は、課の部長にできない", "部長が正しくありません" in without_phrase_markup(refused_html)
+          and one("SELECT head_user_id FROM departments WHERE id = ?", department_a_id) == users[head_login]["id"], status_code)
 
     view_html = view_of("ippan_a1")
     check("報告の本人には、受け取ったコメントに「この文は困る（知らせる）」が出る", 'value="conduct_report"' in view_html)
@@ -345,6 +351,69 @@ def main():
     unreported_deleted_id = one("SELECT MAX(id) FROM report_field_comments WHERE report_id = ? AND user_id = ?", report_id, users["leader_a"]["id"])
     act("leader_a", {"action": "comment_delete", "comment_id": unreported_deleted_id})
     database.execute("UPDATE report_field_comments SET deleted_at = datetime('now', 'localtime', '-40 days') WHERE id IN (?, ?)", (deleted_comment_id, unreported_deleted_id))
+
+    section("G-05", "コメントの送り方の誤り・本人の返信の心の不調・上司が消した返信")
+    status_code, _, _ = act("leader_a", {"action": "comment", "field_id": "0", "report_project_id": "0", "comment_form": "instruction", "parts": "配列でない"})
+    check("型の欄を配列でなく送ったら断る（400）", status_code == 400, status_code)
+    status_code, _, _ = act("ippan_a1", {"action": "conduct_report", "comment_id": "99999999"})
+    check("無いコメントは知らせられない（404）", status_code == 404, status_code)
+    distress_count_before = one("SELECT COUNT(*) FROM conduct_alerts WHERE report_id = ? AND reason = 'distress'", report_id)
+    act("ippan_a1", {"action": "reply", "parent_id": head_id, "comment_form": "consult", "parts[body]": "最近眠れない日が続いています"})
+    check("本人の返信に心の不調の言葉があれば、被害の訴えでなくても知らせになる",
+          one("SELECT COUNT(*) FROM conduct_alerts WHERE report_id = ? AND reason = 'distress'", report_id) == distress_count_before + 1)
+    act("leader_a", dict(instruction("P-0001 の件の返信として書いて、あとで消す文"), action="reply", parent_id=head_id))
+    deleted_reply_id = one("SELECT MAX(id) FROM report_field_comments WHERE parent_id = ? AND user_id = ?", head_id, users["leader_a"]["id"])
+    act("leader_a", {"action": "comment_delete", "comment_id": deleted_reply_id})
+    check("上司が消した返信も、受け取った本人には「削除された文を見る」で中身を出す", deleted_reply_id is not None
+          and one("SELECT deleted_at FROM report_field_comments WHERE id = ?", deleted_reply_id) is not None and "P-0001 の件の返信として書いて、あとで消す文" in view_of("ippan_a1"))
+
+    section("共通", "困った書き込みの知らせ: 部長が当事者・補佐の判定・断る操作")
+
+    def conduct_post(login_id, values):
+        _, _, home_html = client_of(login_id).get("/index.php")
+        return client_of(login_id).post("/conduct.php", dict(values, csrf_token=csrf(home_html), request_key=os.urandom(16).hex()))[0]
+
+    database.execute("UPDATE departments SET head_user_id = ? WHERE id = ?", (users["leader_a"]["id"], department_a_id))
+    act("leader_a", dict(instruction("P-0001 の進み方を確かめたいです"), action="comment", field_id="0", report_project_id="0"))
+    party_comment_id = one("SELECT MAX(id) FROM report_field_comments WHERE report_id = ? AND user_id = ? AND parent_id IS NULL", report_id, users["leader_a"]["id"])
+    act("ippan_a1", {"action": "conduct_report", "comment_id": party_comment_id})
+    party_alert = database.execute("SELECT id, stage, escalation_reason FROM conduct_alerts WHERE comment_id = ? AND reason = 'recipient'", (party_comment_id,)).fetchone()
+    check("課の部長が書いた人（当事者）なら、はじめから人財管理者へ", party_alert is not None and party_alert[1:] == ("hr", "party"), party_alert)
+    database.execute("UPDATE departments SET head_user_id = ? WHERE id = ?", (users[head_login]["id"], department_a_id))
+    party_alert_id = party_alert[0] if party_alert else 0
+    check("知らない操作は断る（400）", conduct_post(deputy_login, {"action": "unknown", "alert_id": str(party_alert_id)}) == 400)
+    check("無い知らせは断る（404）", conduct_post(hr_login, {"action": "handle", "alert_id": "99999999"}) == 404)
+    check("部長・人財管理者でない人は「対応した」を押せない（403）", conduct_post(deputy_login, {"action": "handle", "alert_id": str(party_alert_id)}) == 403)
+    check("対応済みの知らせは、もう一度「対応した」にできない（400）", conduct_post(hr_login, {"action": "handle", "alert_id": str(recipient_alert_id)}) == 400)
+    check("判定は「許容」か「アウト」だけ（400）", conduct_post(deputy_login, {"action": "vote", "alert_id": str(party_alert_id), "vote": "maybe"}) == 400)
+    check("補佐でない人は判定できない（403）", conduct_post(hr_login, {"action": "vote", "alert_id": str(party_alert_id), "vote": "out"}) == 403)
+    conduct_post(deputy_login, {"action": "vote", "alert_id": str(party_alert_id), "vote": "allow"})
+    check("補佐が「システム的許容文」と判定できる", one("SELECT vote FROM conduct_votes WHERE alert_id = ? AND voter_id = ?", party_alert_id, users[deputy_login]["id"]) == "allow")
+    _, _, deputy_view = client_of(deputy_login).get("/conduct.php?id=%d" % party_alert_id)
+    check("判定したあとは、判定のボタンの代わりに「判定済み」と出す", "判定済み（システム的許容文）" in deputy_view and 'name="vote" value="out"' not in deputy_view)
+    check("同じ知らせを 2 回は判定できない（400）", conduct_post(deputy_login, {"action": "vote", "alert_id": str(party_alert_id), "vote": "out"}) == 400)
+    check("無い知らせは開けない（404）", client_of(hr_login).get("/conduct.php?id=99999999")[0] == 404)
+    check("部長・人財管理者・補佐でない人は、知らせの一覧を開けない（403）", client_of("ippan_a2").get("/conduct.php")[0] == 403)
+    body_alert_id = one("SELECT id FROM conduct_alerts WHERE report_id = ? AND source_kind = 'report_body'", report_id)
+    status_code, _, body_view = client_of(hr_login).get("/conduct.php?id=%d" % body_alert_id)
+    check("本文の知らせは、報告の本文の自由記述の欄を出す", status_code == 200 and "報告の本文: " in without_phrase_markup(body_view), status_code)
+
+    database.execute("UPDATE users SET department_id = ? WHERE id = ?", (department_a_id, users[deputy_login]["id"]))
+    check("当事者の課の補佐は判定しない（知らせを開けない）", client_of(deputy_login).get("/conduct.php?id=%d" % party_alert_id)[0] == 403)
+    database.execute("UPDATE users SET department_id = NULL WHERE id = ?", (users[deputy_login]["id"],))
+    database.execute("UPDATE conduct_alerts SET reporter_id = ? WHERE id = ?", (users[deputy_login]["id"], party_alert_id))
+    check("知らせた本人の補佐は判定しない（知らせを開けない）", client_of(deputy_login).get("/conduct.php?id=%d" % party_alert_id)[0] == 403)
+    database.execute("UPDATE conduct_alerts SET reporter_id = ? WHERE id = ?", (users["ippan_a1"]["id"], party_alert_id))
+
+    department_b_id = seed_info["dept_b"]
+    database.execute("UPDATE departments SET head_user_id = ? WHERE id = ?", (users["kacho_a"]["id"], department_b_id))
+    status_code, _, empty_list_html = client_of("kacho_a").get("/conduct.php")
+    check("知らせの無い部長には「知らせはありません」と出す", status_code == 200 and "知らせはありません" in empty_list_html, status_code)
+    database.execute("UPDATE departments SET head_user_id = NULL WHERE id = ?", (department_b_id,))
+    database.execute("UPDATE users SET is_hr_manager = 0 WHERE id = ?", (users[hr_login]["id"],))
+    admin_home = without_phrase_markup(client_of("admin01").get("/index.php")[2])
+    check("人財管理者がいないときは、管理者のホームに知らせる", "困った書き込みの知らせを受け取る人財管理者がいません" in admin_home)
+    database.execute("UPDATE users SET is_hr_manager = 1 WHERE id = ?", (users[hr_login]["id"],))
 
     # 知らせのあった報告は、保管期限が来ても本文・コメントを消さない
     database.execute("UPDATE report_records SET status = 'confirmed', confirmed_at = '2000-01-01 00:00:00' WHERE id = ?", (report_id,))

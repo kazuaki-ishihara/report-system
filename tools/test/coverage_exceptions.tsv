@@ -81,3 +81,44 @@ app/bin/rotate_key.php	if ($unreadable) {	復号できない値の守り（そ�
 app/bin/rotate_key.php	if ($leftCount > 0) {	新しい鍵になっていない値の守り（入れ替えはトランザクションの中で対象の列のすべての値を書き換えるので、途中で古い鍵の値が足されたときだけ通る）
 app/bin/rotate_key.php	if ($unreadableCountByColumn || $verifiedCount < $rotatedCount || crypto_version() !== $newVersion) {	入れ替えのあとの読み直しが合わないときの守り（書き込んだ直後に同じ鍵で読み直すので、DB か鍵のファイルが書き込みのあとに壊れたときだけ通る）
 app/lib/session.php	if (maintenance_blocks($user)) {	メンテナンス中に止める人は、この前（ログインの確かめのすぐあと）で必ずログアウトさせるので、保存の操作を 503 で断るここには届かない二重の守り（追い出しは smoke_conveniences.py の F で確かめる）
+app/lib/admin_check.php	if (!admin_check_is_supported()) {	migrate.php の前の古い DB 用の守り（表がある環境では常に false 側）
+app/lib/admin_check.php	if (!admin_check_is_supported()) {	migrate.php の前の古い DB 用の守り（表がある環境では常に false 側）
+app/lib/admin_check.php	if (!admin_check_is_supported()) {	migrate.php の前の古い DB 用の守り（表がある環境では常に false 側）
+app/lib/admin_check.php	if (!admin_check_is_supported()) {	migrate.php の前の古い DB 用の守り（表がある環境では常に false 側）
+app/lib/admin_check.php	if (!admin_check_is_supported()) {	migrate.php の前の古い DB 用の守り（表がある環境では常に false 側）
+app/lib/admin_check.php	if (!admin_check_is_supported()) {	migrate.php の前の古い DB 用の守り（表がある環境では常に false 側）
+app/lib/conduct.php	if (!conduct_is_supported()) {	migrate.php の前の古い DB 用の守り（表がある環境では常に false 側）
+app/lib/conduct_alert.php	if (!conduct_alert_is_supported()) {	migrate.php の前の古い DB 用の守り（表がある環境では常に false 側）
+app/lib/conduct_alert.php	if (!conduct_alert_is_supported()) {	migrate.php の前の古い DB 用の守り（表がある環境では常に false 側）
+app/lib/conduct_alert.php	if (!conduct_alert_is_supported()) {	migrate.php の前の古い DB 用の守り（表がある環境では常に false 側）
+app/lib/conduct_alert.php	if (!conduct_alert_is_supported()) {	migrate.php の前の古い DB 用の守り（表がある環境では常に false 側）
+app/lib/conduct_alert.php	if (!conduct_alert_is_supported()) {	migrate.php の前の古い DB 用の守り（表がある環境では常に false 側）
+app/lib/db_maint.php	if (!db_maint_is_supported()) {	migrate.php の前の古い DB 用の守り（表がある環境では常に false 側）
+app/lib/system_status.php	if (!error_event_is_supported()) {	migrate.php の前の古い DB 用の守り（表がある環境では常に false 側）
+app/pages/account_check.php	if (!admin_check_is_supported()) {	migrate.php の前の古い DB 用の守り（表がある環境では常に false 側）
+app/pages/admin_errors.php	if (!error_event_is_supported()) {	migrate.php の前の古い DB 用の守り（表がある環境では常に false 側）
+app/pages/admin_user_edit.php	if (!admin_check_is_supported()) {	migrate.php の前の古い DB 用の守り（表がある環境では常に false 側）
+app/pages/conduct.php	if (!conduct_alert_is_supported()) {	migrate.php の前の古い DB 用の守り（表がある環境では常に false 側）
+app/pages/report_act.php	if (!conduct_alert_is_supported()) {	migrate.php の前の古い DB 用の守り（表がある環境では常に false 側）
+app/lib/db_maint.php	if (!is_dir($directory) && !mkdir($directory, 0700, true) && !is_dir($directory)) {	初回のフォルダー作成の守り（環境が整うと通らない）
+app/lib/db_maint.php	if (!is_dir(dirname($keyPath))) {	初回のフォルダー作成の守り（環境が整うと通らない）
+app/lib/db_maint.php	if (is_file($targetPath)) {	同じ秒に同じ名前の控えを 2 回作ったときの守り（検証では同じ秒にならない）
+app/lib/db_maint.php	if (!in_array($tableName, $liveTableList, true) || !in_array($tableName, db_maint_table_names($newPdo), true)) {	引き継ぐ表が、ブランチの違いなどで片方の DB に無いときの守り（同じ版の DB どうしでは通らない）
+app/lib/db_maint.php	if ((string) $newPdo->query('PRAGMA integrity_check')->fetchColumn() !== 'ok') {	引き継いだあとの DB が壊れたときの守り（SQLite が正しく動くかぎり通らない）
+app/lib/db_maint.php	if (is_file($databasePath . $suffix)) {	最後のつなぎを閉じたあとに -wal・-shm が残っていたときの守り（閉じると SQLite が消すため、ふつうは無い）
+app/lib/db_maint.php	if (!rename($newPath, $databasePath)) {	ファイルの名前を変えられないときの守り（OS・権限の障害。検証では起こせない）
+app/lib/db_maint.php	if ((string) db()->query('PRAGMA quick_check')->fetchColumn() !== 'ok') {	入れ替えたあとの DB が壊れたときの守り（SQLite が正しく動くかぎり通らない）
+app/lib/db_maint.php	if (!is_dir(backup_directory())) {	初回のフォルダー作成の守り（環境が整うと通らない）
+app/lib/db_maint.php	if (is_file($tempPath)) {	元に戻す途中で失敗したときの後片付け（成功すると作業のファイルは入れ替えで無くなる）
+app/lib/db_maint_format.php	if ($privateKey === false || !openssl_pkey_export($privateKey, $privatePem, null, $options)) {	openssl が鍵を作れないときの守り（openssl の障害。検証では起こせない）
+app/lib/conduct_alert.php	if ($report === null) {	知らせの元の報告が無いときの守り（報告の画面・保存から、報告があるときだけ呼ぶ）
+app/lib/report.php	if (!isset($existingColumnNameSet[$columnName])) {	migrate.php の前の古い DB 用の守り（列がある環境では常に false 側）
+app/lib/admin_check.php	if ($personalUser === null || security_is_frozen($adminUser)) {	呼ぶ側（アカウントの凍結の画面・決まった間隔の依頼）で同じことを確かめてから呼ぶ守り
+app/lib/system_status.php	} catch (Throwable $recordError) {	エラーの記録を DB に書けないとき（DB の障害）の守り。app.log に残す
+app/lib/system_status.php	if (is_file(dirname(APP_DIR) . '/_boot.php')) {	本番の配置（サイトのフォルダーの中に app/）でだけ通る。開発・検証は app/ と public/ の配置
+app/lib/system_status.php	} else {	app をサイトの外に置いた配置でだけ通る（開発・検証は app/ と public/ の配置）
+app/lib/util.php	if ($GLOBALS['ERROR_INQUIRY_CODE'] === null) {	エラーの記録を残せなかったとき（DB の障害）の守り。app.log に残す
+app/lib/util.php	if (function_exists('error_event_record')) {	時間切れ・メモリ不足などの致命的なエラーのときだけ通る（検証では起こさない）
+app/lib/html.php	} catch (Throwable $lookupError) {	エラーの画面で DB に届かないとき（エラーの原因が DB のとき）の守り
+app/lib/auth.php	} catch (Throwable $e) {	1 日 1 回の後片付けが DB の障害などで失敗したときの守り。app.log に残す
+app/bin/import_tomato.php	if (!is_dir($backupDirectory)) {	初回のフォルダー作成の守り（環境が整うと通らない）

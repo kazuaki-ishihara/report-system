@@ -388,6 +388,22 @@ def main():
     count_after_update, _period = home_unchecked_count()
     check("チェックしたあとに本人が直す（更新あり）と、ふたたび未チェックに数える", count_after_update == count_after_check + 1, (count_after_check, count_after_update))
 
+    section("G-04", "提出後に案件を足す・外す（変更履歴と更新の回数）")
+    full_values = {"duties": "一般の作業（直した）", "progress": option_code_by_field["progress"], "continuation": option_code_by_field["continuation"]}
+
+    def revision_of(report_id_value):
+        return database.execute("SELECT revision FROM report_records WHERE id = ?", (report_id_value,)).fetchone()[0]
+
+    revision_before_add = revision_of(member_b_report[0])
+    save_report(member_b_client, home_target_period, "save", [("P-0001", full_values), ("P-0002", dict(full_values, duties="足した案件の作業"))], report_values={"trouble_note": "特になし"})
+    check("提出後に案件を足すと、更新の回数が上がる", revision_of(member_b_report[0]) == revision_before_add + 1
+          and database.execute("SELECT COUNT(*) FROM report_projects WHERE report_id = ?", (member_b_report[0],)).fetchone()[0] == 2)
+    history_count_before_remove = database.execute("SELECT COUNT(*) FROM report_value_history WHERE report_id = ?", (member_b_report[0],)).fetchone()[0]
+    save_report(member_b_client, home_target_period, "save", [("P-0001", full_values)], report_values={"trouble_note": "特になし"})
+    check("提出後に案件を外すと、更新の回数が上がり、外した案件の値は変更履歴に残す", revision_of(member_b_report[0]) == revision_before_add + 2
+          and database.execute("SELECT COUNT(*) FROM report_projects WHERE report_id = ?", (member_b_report[0],)).fetchone()[0] == 1
+          and database.execute("SELECT COUNT(*) FROM report_value_history WHERE report_id = ?", (member_b_report[0],)).fetchone()[0] > history_count_before_remove)
+
     # ================================================================ G-01 期限切れの記憶の Cookie
     section("G-01", "ログイン（期限切れの記憶の Cookie）")
     remember_client = Client(arguments.base)

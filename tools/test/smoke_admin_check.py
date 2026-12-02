@@ -113,6 +113,13 @@ def main():
     _, home_html = page("ippan_a2", "/index.php")
     check("ほかの人のふだんのアカウントには出ない", "（admin01）にログインがありました" not in home_html)
 
+    for _ in range(12):   # 出す数（10 件）を超えたときは、ほかの数だけ出す
+        database.execute("INSERT INTO admin_account_notices (admin_user_id, personal_user_id, kind, detail, created_at) VALUES (?, ?, 'login', '検証の端末', datetime('now', 'localtime'))",
+                         (uid("admin01"), uid("ippan_a1")))
+    _, home_html = page("ippan_a1", "/index.php")
+    check("知らせが 10 件を超えたら、10 件だけ出し、ほかの数を出す", home_html.count("心当たりがある（消す）") == 10
+          and re.search(r"管理のアカウントの知らせが、ほかに \d+ 件あります", home_html) is not None)
+
     section("G-16", "知らせを消す（心当たりがある）")
     login_notice_id = one("SELECT MAX(id) FROM admin_account_notices WHERE personal_user_id = ? AND kind = 'login'", uid("ippan_a1"))
     other_notice_id = one("SELECT MAX(id) FROM admin_account_notices WHERE personal_user_id = ?", uid("ippan_a2"))
@@ -141,7 +148,11 @@ def main():
     check("ふだんのアカウントのホームに、依頼した人の名前で出る",
           "%s さん（システム管理者補佐（開発担当））から、あなたの管理のアカウント（admin01）の点検の依頼が届いています" % names["hosa01"] in home_html
           and "/account_check.php?id=%d" % check_id in home_html)
+    for logged_target in ("maintenance:start", "verify_unknown_target:1"):
+        database.execute("INSERT INTO access_logs (user_id, action, target, created_at) VALUES (?, 'admin', ?, datetime('now', 'localtime'))", (uid("admin01"), logged_target))
     status_code, check_html = page("ippan_a1", "/account_check.php?id=%d" % check_id)
+    check("点検の画面: ユーザー以外の管理の操作は、分野の名前を付けて出す（知らない操作は記録の文字のまま）",
+          "メンテナンス（maintenance:start）" in check_html and "verify_unknown_target:1" in check_html)
     login_count = one("SELECT COUNT(*) FROM admin_account_notices WHERE admin_user_id = ? AND kind = 'login'", uid("admin01"))
     check("点検の画面に、期間の中のログインが端末とともに出る（ひも付けてからの %d 回）" % login_count,
           status_code == 200 and login_count >= 2 and "ログイン（%d 回）" % login_count in check_html and "Windows の ブラウザー" in check_html and "ログインの失敗" in check_html, status_code)
@@ -149,6 +160,33 @@ def main():
           "%s さん: ふだんのアカウントをひも付け" % names["hosa01"] in check_html)
     status_code, _ = page("ippan_a2", "/account_check.php?id=%d" % check_id)
     check("ほかの人は点検の画面を開けない（404）", status_code == 404, status_code)
+    status_code, _, _ = post("ippan_a1", "/account_check.php", {"action": "unknown", "check_id": str(check_id)}, get_path="/index.php")
+    check("点検の画面: 知らない操作は断る（400）", status_code == 400, status_code)
+    status_code, _, _ = post("ippan_a1", "/account_check.php", {"action": "check_ok", "check_id": "99999999"}, get_path="/index.php")
+    check("点検の画面: 無い依頼には答えられない（404）", status_code == 404, status_code)
+    original_since_at = one("SELECT since_at FROM admin_account_checks WHERE id = ?", check_id)
+    database.execute("UPDATE admin_account_checks SET since_at = datetime('now', 'localtime', '+1 days') WHERE id = ?", (check_id,))
+    _, empty_check_html = page("ippan_a1", "/account_check.php?id=%d" % check_id)
+    check("点検の画面: 期間の中にログインも管理の操作も無ければ、そう出る",
+          "この期間のログインはありません" in empty_check_html and "この期間の管理の操作はありません" in empty_check_html)
+    database.execute("UPDATE admin_account_checks SET since_at = ? WHERE id = ?", (original_since_at, check_id))
+    database.execute("UPDATE users SET is_admin_deputy_lead = 0 WHERE id = ?", (uid("hosa01"),))
+    status_code, _, _ = link("hosa01", "admin01", "ippan_a2")
+    check("ふつうの補佐（開発担当でない）は、ひも付けを変えられない（403）", status_code == 403 and personal_of("admin01") == uid("ippan_a1"), status_code)
+    status_code, _, _ = link("hosa01", "kacho_a", "ippan_a2")
+    check("ふつうの補佐は、管理のアカウントでない人のひも付けの操作もできない（403）", status_code == 403, status_code)
+    # 開発担当の復旧の申請があると、ふつうの補佐も承認のために画面に入れる。そこから再初期化を送っても断る
+    database.execute("INSERT INTO lead_recovery_requests (user_id, requester_id, requester_name, requester_role, reason, status, created_at)"
+                     " VALUES (?, ?, '検証', 'システム管理者', '検証', 'pending', datetime('now', 'localtime'))", (uid("kacho_a"), uid("admin01")))
+    check("開発担当の復旧の申請があると、ふつうの補佐も画面に入れる（前提）", page("hosa01", "/admin/security.php")[0] == 200)
+    status_code, _, _ = post("hosa01", "/admin/security.php", {"action": "freeze_reinit", "user_id": str(uid("admin01"))})
+    check("ふつうの補佐は、画面に入れても、凍結したアカウントを再初期化できない（403）", status_code == 403, status_code)
+    status_code, _, _ = post("hosa01", "/admin/security.php", {"action": "admin_check_issue", "user_id": str(uid("admin01"))})
+    check("ふつうの補佐は、画面に入れても、点検を依頼できない（403）", status_code == 403, status_code)
+    database.execute("DELETE FROM lead_recovery_requests WHERE reason = '検証'")
+    database.execute("UPDATE users SET is_admin_deputy_lead = 1 WHERE id = ?", (uid("hosa01"),))
+    status_code, _, _ = post("hosa01", "/admin/security.php", {"action": "unknown"})
+    check("アカウントの凍結の画面: 知らない操作は断る（400）", status_code == 400, status_code)
     post("ippan_a1", "/account_check.php", {"action": "check_ok", "check_id": str(check_id)}, get_path="/account_check.php?id=%d" % check_id)
     check("「問題ありません」で答え済みになる", one("SELECT status FROM admin_account_checks WHERE id = ?", check_id) == "ok")
     _, home_html = page("ippan_a1", "/index.php")
@@ -207,6 +245,9 @@ def main():
     link("hosa01", "admin01", None, reason="異動")
     check("外すと、ふだんのアカウントが空になる", personal_of("admin01") is None)
     check("前のふだんのアカウントに知らせる", notice_count("ippan_a1", "unlink") == 1)
+    check("前のふだんのアカウントのホームに「あなたを外しました」と出る", "管理のアカウント（admin01）のふだんのアカウントから、あなたを外しました" in page("ippan_a1", "/index.php")[1])
+    check("凍結が解けた管理のアカウントのホームに、ふだんのアカウントからの知らせで凍結したことが出る",
+          "ふだんのアカウント（%s さん）から「心当たりがない」と知らせがあり、このアカウントを凍結しました" % names["ippan_a2"] in page("hosa01", "/index.php")[1])
     check("答えを待つ点検の依頼は取り消す", one("SELECT COUNT(*) FROM admin_account_checks WHERE admin_user_id = ? AND status = 'pending'", uid("admin01")) == 0)
     before_count = one("SELECT COUNT(*) FROM admin_account_notices WHERE kind = 'login'")
     client_of("admin01", fresh=True)

@@ -20,6 +20,7 @@ import shutil
 import sqlite3
 import subprocess
 import sys
+import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib_http import check, csrf, login, section, summary, totp, without_phrase_markup  # noqa: E402
@@ -125,6 +126,7 @@ def main():
     section("G-28", "この版を初めて上げた直後（保守の表がまだ無い）: DB の形を新しくするだけを出す")
     for table_name in ("db_maint_events", "db_maint_exports", "db_maint_keys"):
         database().execute("DROP TABLE " + table_name)
+    database().execute("ALTER TABLE support_reply_templates DROP COLUMN kind")   # あとから足した列が無い古い DB（足した列を画面に出す）
     status_code, page_html = page("admin01")
     check("表が無くても画面は開き、DB の形を新しくするだけを出す（ライトプランの migrate.php の代わり）", status_code == 200
           and 'value="migrate"' in page_html and "鍵を登録する" not in page_html, status_code)
@@ -134,6 +136,7 @@ def main():
     status_code, page_html = post("admin01", {"action": "migrate"}, reauth=True)
     check("DB の形を新しくすると、保守の表ができ、ふだんの画面になる", "DB の形を新しくしました" in page_html
           and one("SELECT COUNT(*) FROM sqlite_master WHERE name IN ('db_maint_keys', 'db_maint_exports', 'db_maint_events')") == 3 and "鍵を登録する" in page_html)
+    check("DB の形を新しくすると、足した列を画面に出す", "<li>support_reply_templates.kind を追加</li>" in page_html)
     post("admin01", {"action": "maintenance_end"}, path="/admin/index.php")
 
     section("G-28", "DB の保守（K-084）: 使える人と、メンテナンス中だけの操作")
@@ -144,6 +147,10 @@ def main():
     check("ほかの人のメニューには出ない", "/admin/db_maint.php" not in page("hosa01", "/index.php")[1])
     status_code, page_html = post("admin01", {"action": "export"})
     check("メンテナンス中でなければ、写しを作れない", status_code == 400 and "メンテナンス中にしてから" in page_html, status_code)
+    status_code, page_html = post("admin01", {"action": "unknown"})
+    check("知らない操作は断る（400）", status_code == 400, status_code)
+    database().execute("UPDATE db_maint_events SET created_at = '2000-01-01 00:00:00'")
+    check("直近 7 日の保守の記録が無いときは、そう出る", re.search(r"直近 7 日の保守の記録</h2>\s*<p>ありません。</p>", page("admin01")[1]) is not None)
 
     section("G-28", "鍵を作って登録する")
     return_code, keygen_output = tool("keygen", "--out", key_path, "--label", "検証の端末", "--passphrase-file", passphrase_path)
@@ -161,6 +168,9 @@ def main():
     check("パスワードが違うと登録しない", "パスワードが違います" in page_html and one("SELECT COUNT(*) FROM db_maint_keys") == 0)
     status_code, page_html = post("admin01", {"action": "key_add", "label": "検証の端末", "public_key": public_key_text}, reauth=True, code="ab12cd34ef")
     check("予備のコードでは登録しない（6 桁のコードだけ）", "予備のコードは使えません" in page_html and one("SELECT COUNT(*) FROM db_maint_keys") == 0)
+    wrong_code = "%06d" % ((int(totp(users["admin01"]["totp"])) + 500000) % 1000000)
+    status_code, page_html = post("admin01", {"action": "key_add", "label": "検証の端末", "public_key": public_key_text}, reauth=True, code=wrong_code)
+    check("6 桁でも違うコードでは登録しない", "2 段階認証のコードが違います" in page_html and one("SELECT COUNT(*) FROM db_maint_keys") == 0)
     status_code, page_html = post("admin01", {"action": "key_add", "label": "検証の端末", "public_key": "rkm1:abc"}, reauth=True)
     check("形の違う公開鍵は断る", "公開鍵の形が違います" in page_html and one("SELECT COUNT(*) FROM db_maint_keys") == 0)
     status_code, page_html = post("admin01", {"action": "key_add", "label": "検証の端末", "public_key": public_key_text}, reauth=True)
@@ -211,6 +221,60 @@ def main():
     schema_path, _ = open_and_seal(new_export_path, ["ALTER TABLE departments ADD COLUMN extra_column TEXT"])
     status_code, page_html = post("admin01", {"action": "import_check", "file": upload(schema_path)})
     check("DB の形が違うものは取り込めない（DB の形はボタンで新しくする）", "DB の形が今の DB と違います" in page_html)
+    no_change_path, _ = open_and_seal(new_export_path, [])
+    status_code, page_html = post("admin01", {"action": "import_check", "file": upload(no_change_path)})
+    check("何も直していないファイルは「変わる行はありません」と出る", "変わる行はありません" in page_html and "取り込めません" not in page_html)
+    status_code, page_html = post("admin01", {"action": "import_check", "file": upload(second_import_path)})
+    check("前の写しから作ったファイルは、新しい写しがあるので取り込めない", "もとにした写しより新しい写しがあります" in page_html)
+    with open(os.path.join(MAINTENANCE_DIRECTORY, "garbage.rki"), "wb") as garbage_file:
+        garbage_file.write(b"not an import file")
+    status_code, page_html = post("admin01", {"action": "import_check", "file": "garbage.rki"})
+    check("取り込みの形でないファイルは、読めない理由を出す", "取り込みのファイルではありません" in page_html)
+
+    # 道具を通さずに作った取り込みのファイル（道具は壊れた DB を封じないが、サーバーでも確かめる）。署名は登録した鍵で行う
+    raw_builder_path = os.path.join(work_directory, "build_raw_import.php")
+    with open(raw_builder_path, "w", encoding="utf-8") as builder_file:
+        builder_file.write("<?php require %s;\n" % json.dumps(os.path.join(REPOSITORY_ROOT, "app", "lib", "db_maint_format.php").replace(os.sep, "/"))
+                           + "[, $exportPath, $keyPath, $passphrasePath, $databasePath, $outputPath] = $argv;\n"
+                           + "$export = db_maint_read_export((string) file_get_contents($exportPath));\n"
+                           + "$keyFile = db_maint_read_key_file((string) file_get_contents($keyPath));\n"
+                           + "$secret = db_maint_unlock_key_file($keyFile, trim((string) file_get_contents($passphrasePath)));\n"
+                           + "file_put_contents($outputPath, db_maint_build_import((string) file_get_contents($databasePath), (string) $export['header']['export_code'],"
+                           + " (string) $export['header']['server_pub'], $secret['sign_private'], $keyFile['key_id'], '道具を通さない', date('Y-m-d H:i:s')));\n")
+
+    def raw_import(database_path):
+        output_path = database_path.replace(".sqlite", ".rki")
+        subprocess.run([arguments.php, raw_builder_path, new_export_path, key_path, passphrase_path, database_path, output_path], cwd=REPOSITORY_ROOT, check=True)
+        return output_path
+
+    broken_database_path = os.path.join(work_directory, "raw_broken.sqlite")
+    broken_database = sqlite3.connect(broken_database_path, isolation_level=None)
+    broken_database.execute("CREATE TABLE t (a TEXT)")
+    broken_database.execute("CREATE INDEX ix_t ON t (a)")
+    for row_number in range(400):
+        broken_database.execute("INSERT INTO t VALUES (?)", ("value-%05d" % row_number,))
+    broken_database.close()
+    with open(broken_database_path, "r+b") as broken_file:   # 表の 3 ページ目の中ほどを書き換える（索引と中身が合わなくなる）
+        broken_file.seek(3 * 4096 + 2000)
+        original_bytes = broken_file.read(2)
+        broken_file.seek(3 * 4096 + 2000)
+        broken_file.write(bytes(value ^ 0xFF for value in original_bytes))
+    status_code, page_html = post("admin01", {"action": "import_check", "file": upload(raw_import(broken_database_path))})
+    check("中身の壊れた DB は取り込めない", "取り込む DB が壊れています" in page_html, re.findall(r"<li>[^<]*</li>", page_html)[:3])
+    orphan_database_path = os.path.join(work_directory, "raw_orphan.sqlite")
+    orphan_database = sqlite3.connect(orphan_database_path, isolation_level=None)
+    orphan_database.execute("CREATE TABLE parent_rows (id INTEGER PRIMARY KEY)")
+    orphan_database.execute("CREATE TABLE child_rows (parent_id INTEGER REFERENCES parent_rows(id))")
+    orphan_database.executemany("INSERT INTO child_rows VALUES (?)", [(row_number,) for row_number in range(1, 2001)])
+    orphan_database.close()
+    status_code, page_html = post("admin01", {"action": "import_check", "file": upload(raw_import(orphan_database_path))})
+    check("つながりの切れた行が今の DB より多いものは取り込めない", "つながりの切れた行が" in page_html)
+
+    new_export_code = os.path.basename(new_export_path)[:-len(".rkx")]
+    database().execute("UPDATE db_maint_exports SET export_code = export_code || '-moved' WHERE export_code = ?", (new_export_code,))
+    status_code, page_html = post("admin01", {"action": "import_check", "file": upload(no_change_path)})
+    check("もとにした写しがサーバーの記録に無いものは取り込めない", "もとにした写しが、このサーバーの記録にありません" in page_html)
+    database().execute("UPDATE db_maint_exports SET export_code = ? WHERE export_code = ?", (new_export_code, new_export_code + "-moved"))
     changed_path, _ = open_and_seal(new_export_path, ["UPDATE departments SET name = 'z' WHERE id = %d" % department_id])
     database().execute("UPDATE projects SET alias = alias || '（写しのあと）' WHERE id = (SELECT MIN(id) FROM projects)")
     status_code, page_html = post("admin01", {"action": "import_check", "file": upload(changed_path)})
@@ -220,25 +284,83 @@ def main():
     status_code, page_html = post("admin01", {"action": "import_check", "file": "../../config/config.php"})
     check("場所の違うファイル名は断る", "見つかりません" in page_html)
 
+    # サーバーの保守の鍵（app/keys/maint_server.pem）: 無ければ初めて使うときに作る。作り直すと、前の鍵あてのファイルは開けない
+    server_key_path = os.path.join(REPOSITORY_ROOT, "app", "keys", "maint_server.pem")
+    saved_server_key_path = os.path.join(work_directory, "saved_maint_server.pem")
+    shutil.move(server_key_path, saved_server_key_path)
+    try:
+        status_code, page_html = post("admin01", {"action": "export"})
+        check("サーバーの保守の鍵が無ければ、写しを作るときに作る", os.path.isfile(server_key_path) and ".rkx を作りました" in page_html)
+        status_code, page_html = post("admin01", {"action": "import_check", "file": upload(changed_path)})
+        check("前のサーバーの鍵あてのファイルは開かない（別のサーバーの写しから作ったもの）", "このサーバーあてのファイルではありません" in page_html)
+        with open(server_key_path, "rb") as server_key_file:
+            new_server_key_bytes = server_key_file.read()
+        with open(server_key_path, "wb") as server_key_file:
+            server_key_file.write(b"broken")
+        status_code, _ = post("admin01", {"action": "export"})
+        check("サーバーの保守の鍵が読めなければ、写しを作らない（エラーの画面）", status_code == 500 and len(files("rkx")) <= 3, status_code)
+        post("admin01", {"action": "maintenance_end"}, path="/admin/index.php")
+        status_code, page_html = start_maintenance()
+        check("メンテナンス中にするときに写しを作れなければ、そう出す（メンテナンス中にはなる）",
+              "DB の写しを作れませんでした" in page_html and one("SELECT COUNT(*) FROM app_state WHERE name = 'maintenance'") == 1, status_code)
+        with open(server_key_path, "wb") as server_key_file:
+            server_key_file.write(new_server_key_bytes)
+        for _ in range(2):
+            post("admin01", {"action": "export"})
+    finally:
+        shutil.move(saved_server_key_path, server_key_path)
+
     section("G-28", "元に戻す・DB の形・控え")
     release_database()
     status_code, page_html = post("admin01", {"action": "revert"}, reauth=True)
     check("元に戻すと、取り込む前の中身に戻る", one("SELECT name FROM departments WHERE id = ?", department_id) == original_name and "戻しました" in page_html)
     check("戻したあとも、ログインしたまま使える", page("admin01")[0] == 200)
+    unused_backup_list = glob.glob(os.path.join(REPOSITORY_ROOT, "app", "backups", "before_import_*.sqlite"))
+    for unused_backup_path in unused_backup_list:
+        shutil.move(unused_backup_path, unused_backup_path + ".aside")
+    try:
+        status_code, page_html = post("admin01", {"action": "revert"}, reauth=True)
+        check("戻せる控えが無ければ、そう出る", "戻せる控えがありません" in page_html)
+    finally:
+        for unused_backup_path in unused_backup_list:
+            shutil.move(unused_backup_path + ".aside", unused_backup_path)
     status_code, page_html = post("admin01", {"action": "migrate"}, reauth=True)
     check("DB の形を新しくするボタン（変える所がなければ、そう出る）", "DB の形を新しくしました" in page_html and one("SELECT COUNT(*) FROM db_maint_events WHERE kind = 'migrate'") == 2)
-    backup_count_before = len(glob.glob(os.path.join(REPOSITORY_ROOT, "app", "backups", "*.sqlite")))
+    # 同じ秒に控えがもうあるときは、番号を付けた名前で作る（その秒と続く数秒の名前を先に置いておく）
+    placeholder_backup_list = []
+    for second_offset in range(-1, 6):
+        placeholder_name = "reports_" + (datetime.datetime.now() + datetime.timedelta(seconds=second_offset)).strftime("%Y%m%d_%H%M%S") + ".sqlite"
+        placeholder_path = os.path.join(REPOSITORY_ROOT, "app", "backups", placeholder_name)
+        if not os.path.exists(placeholder_path):
+            open(placeholder_path, "wb").close()
+            placeholder_backup_list.append(placeholder_path)
     status_code, page_html = post("admin01", {"action": "backup"})
-    check("サーバーに控えを作るボタン", "サーバーに控えを作りました" in page_html and len(glob.glob(os.path.join(REPOSITORY_ROOT, "app", "backups", "*.sqlite"))) >= backup_count_before)
+    numbered_backup_list = [path for path in glob.glob(os.path.join(REPOSITORY_ROOT, "app", "backups", "reports_*_2.sqlite")) if os.path.getsize(path) > 0]
+    check("同じ秒に控えがもうあれば、番号を付けた名前で作る（上書きしない）", len(numbered_backup_list) >= 1, numbered_backup_list)
+    for placeholder_path in placeholder_backup_list:
+        if os.path.exists(placeholder_path) and os.path.getsize(placeholder_path) == 0:
+            os.remove(placeholder_path)
+    created_backup_name = re.search(r"サーバーに控えを作りました（([^）]+)）", page_html)
+    check("サーバーに控えを作るボタン（作った控えの名前を出し、そのファイルがある）", created_backup_name is not None
+          and os.path.isfile(os.path.join(REPOSITORY_ROOT, "app", "backups", created_backup_name.group(1))), status_code)
     check("サーバーに残す写しは 3 つまで", len(files("rkx")) <= 3)
+    check("管理のトップに、最後のバックアップの日時と数が出る", re.search(r"最後のバックアップ</span><span>\s*[^<]+（\d+ 個）", page("admin01", "/admin/index.php")[1]) is not None)
+    old_backup_time = time.time() - 60 * 86400
+    for backup_path in glob.glob(os.path.join(REPOSITORY_ROOT, "app", "backups", "*.sqlite")):
+        os.utime(backup_path, (old_backup_time, old_backup_time))
+    check("古いバックアップしかなければ、管理のトップに「〇 日より前」の印を出す", "日より前</span>" in page("admin01", "/admin/index.php")[1])
 
     section("G-03", "保守の知らせと、鍵の取り消し")
     home_html = page("hosa01", "/index.php")[1]
-    check("管理者・補佐のホームに、直近の保守が出る", "DB の保守が行われました" in home_html and "取り込んだ" in home_html)
+    check("管理者・補佐のホームに、直近の保守が出る", "DB の保守が行われました" in home_html and "に戻した" in home_html)   # 直近の 5 件（元に戻す・控えなど）
     check("ふつうの人のホームには出ない", "DB の保守が行われました" not in page("kacho_a", "/index.php")[1])
     key_row_id = one("SELECT id FROM db_maint_keys WHERE revoked_at IS NULL")
     status_code, page_html = post("admin01", {"action": "key_revoke", "key_id": str(key_row_id)}, reauth=True)
     check("鍵を取り消せる", one("SELECT COUNT(*) FROM db_maint_keys WHERE revoked_at IS NULL") == 0 and "鍵を取り消しました" in page_html)
+    status_code, _ = post("admin01", {"action": "key_revoke", "key_id": str(key_row_id)}, reauth=True)
+    check("取り消した鍵・無い鍵は取り消せない（404）", status_code == 404, status_code)
+    status_code, page_html = post("admin01", {"action": "import_check", "file": upload(no_change_path)})
+    check("取り消した鍵で署名したファイルは取り込めない", "署名した鍵が、登録された有効な鍵ではありません" in page_html)
     status_code, page_html = post("admin01", {"action": "export"})
     check("鍵が無ければ写しを作れない", "鍵が登録されていないので" in page_html)
     check("保守の操作を記録に残す", one("SELECT COUNT(*) FROM access_logs WHERE target LIKE 'db_maint:%'") >= 6)

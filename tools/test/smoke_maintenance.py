@@ -145,6 +145,16 @@ def main():
     database.execute("DELETE FROM app_state WHERE name = 'housekeeping'")
     client_of("ippan_a1").get("/login.php")   # 1 日 1 回の後片付けは、ログインの画面を開いたときに動く
     check("90 日より古い記録は、1 日 1 回の後片付けで消える", one("SELECT COUNT(*) FROM error_events WHERE inquiry_code = ?", inquiry_code) == 0)
+    database.execute("DELETE FROM error_events")
+    check("エラーの記録の画面: 期間の中に無ければ、そう出る", "この期間のエラーはありません" in page("admin01", "/admin/errors.php")[1])
+    admin_client = client_of("admin01")
+    pc_user_agent = admin_client.headers["User-Agent"]
+    admin_client.headers["User-Agent"] = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Mobile/15E148 test"
+    try:
+        status_code, _, _ = admin_client.get("/admin/errors.php?days=7&csv=1")
+    finally:
+        admin_client.headers["User-Agent"] = pc_user_agent
+    check("エラーの記録の CSV は、スマホからは出さない（403）", status_code == 403, status_code)
 
     return summary()
 

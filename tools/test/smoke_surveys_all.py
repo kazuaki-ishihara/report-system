@@ -418,6 +418,80 @@ def main():
           len(copied_rows) == 3 and copied_settings.get("どこが使いにくいか") == {"show_when": {"field": "q%d" % copied_id_by_label.get("使いやすさ", 0), "values": ["o2"]}}
           and copied_id_by_label.get("使いやすさ") != ease_id, copied_rows)
 
+    # 条件のつながり: 条件つきのラジオ（頻度）を、さらに別の質問の条件のもとにする。もとの質問が出ないときは、その先も出ない
+    section("G-11", "臨時の調査の表示の条件（条件のつながり・消えた質問を指す条件）")
+    copied_survey_id = int(copy_match.group(1)) if copy_match else 0
+
+    def copied_edit(form_values):
+        _, _, page_html = admin_client.get("/surveys/survey_edit.php?id=%d" % copied_survey_id)
+        return admin_client.post("/surveys/survey_edit.php?id=%d" % copied_survey_id, dict(form_values, csrf_token=csrf(page_html), request_key=rkey(page_html)))
+
+    copied_ease_id = copied_id_by_label.get("使いやすさ", 0)
+    copied_edit({"action": "add_custom", "q_label": "使いにくいと感じる頻度", "q_type": "radio", "q_options": "毎日\nたまに", "q_conf": "internal",
+                 "show_when_field": "q%d" % copied_ease_id, "show_when_value[]": ["o2"]})
+    frequency_id = database.execute("SELECT id FROM adhoc_request_fields WHERE request_id = ? AND label = '使いにくいと感じる頻度'", (copied_survey_id,)).fetchone()
+    frequency_id = frequency_id[0] if frequency_id else 0
+    copied_edit({"action": "add_custom", "q_label": "たまに使いにくいときの様子", "q_type": "multi_text", "q_options": "", "q_conf": "internal",
+                 "show_when_field": "q%d" % frequency_id, "show_when_value[]": ["o2"]})
+    chained_id = database.execute("SELECT id FROM adhoc_request_fields WHERE request_id = ? AND label = 'たまに使いにくいときの様子'", (copied_survey_id,)).fetchone()
+    chained_id = chained_id[0] if chained_id else 0
+    _, _, copied_edit_html = admin_client.get("/surveys/survey_edit.php?id=%d" % copied_survey_id)
+    check("2 つ目より後の質問を条件のもとにすると、その番号で出る", "表示の条件: 4. で『たまに』のときだけ" in without_phrase_markup(copied_edit_html))
+    copied_edit({"action": "save_meta", "department_id": "all", "title": "条件つきの調査（条件のつながり）", "requester": "", "purpose": "",
+                 "due_at": due_date_text, "result_visibility": "summary", "target_type": "all"})   # 複製は回答期限が空になる
+    copied_edit({"action": "publish"})
+    chain_client = login(arguments.base, "ippan_a1", user_info_by_login_id["ippan_a1"])
+    _, _, chain_html = chain_client.get("/surveys/answer.php?id=%d" % copied_survey_id)
+    status_code, _, _ = chain_client.post("/surveys/answer.php?id=%d" % copied_survey_id, {
+        "csrf_token": csrf(chain_html), "request_key": rkey(chain_html), "id": str(copied_survey_id),
+        "q[%d]" % copied_ease_id: "o1", "q[%d]" % frequency_id: "o2", "q[%d]" % chained_id: "捨てられる答え"})
+    stored_ids = sorted(row[0] for row in database.execute(
+        "SELECT v.request_field_id FROM adhoc_response_values v JOIN adhoc_responses r ON r.id = v.response_id WHERE r.request_id = ? AND r.user_id = ?",
+        (copied_survey_id, user_info_by_login_id["ippan_a1"]["id"])))
+    check("条件のもとの質問（頻度）が出ないときは、その先の質問も出ない（送られた値は捨てる）", status_code == 303 and stored_ids == [copied_ease_id], (status_code, stored_ids))
+    writable_database = sqlite3.connect(arguments.db, timeout=10, isolation_level=None)
+    writable_database.execute("UPDATE adhoc_request_fields SET settings_json = ? WHERE id = ?", (json.dumps({"show_when": {"field": "q99999999", "values": ["o1"]}}), chained_id))
+    writable_database.close()
+    _, _, copied_edit_html = admin_client.get("/surveys/survey_edit.php?id=%d" % copied_survey_id)
+    check("消えた質問を指す条件は無いものとして扱う（いつも出す）", "表示の条件: 4." not in without_phrase_markup(copied_edit_html)
+          and "表示の条件: 1. で『使いにくい』のときだけ" in without_phrase_markup(copied_edit_html))
+
+    # 課の調査でも、条件で出なかった人を「対象外」に数え、結果の画面・出力（印刷・CSV）に出す
+    section("G-10", "課の臨時の調査の表示の条件（結果・出力の対象外）")
+    department_a_id = seed["dept_a"]
+    _, _, edit_html = kacho_client.get("/surveys/survey_edit.php")
+    status_code, location, _ = kacho_client.post("/surveys/survey_edit.php", {
+        "csrf_token": csrf(edit_html), "request_key": rkey(edit_html), "action": "save_meta", "department_id": str(department_a_id),
+        "title": "課の条件つきの調査", "requester": "", "purpose": "", "due_at": due_date_text, "result_visibility": "summary", "target_type": "all"})
+    department_survey_match = re.search(r"id=(\d+)", location or "")
+    department_survey_id = int(department_survey_match.group(1)) if department_survey_match else 0
+
+    def department_edit(form_values):
+        _, _, page_html = kacho_client.get("/surveys/survey_edit.php?id=%d" % department_survey_id)
+        return kacho_client.post("/surveys/survey_edit.php?id=%d" % department_survey_id, dict(form_values, csrf_token=csrf(page_html), request_key=rkey(page_html)))
+
+    department_edit({"action": "add_custom", "q_label": "使いやすさ", "q_type": "radio", "q_options": "使いやすい\n使いにくい", "q_conf": "internal", "q_required": "1"})
+    department_ease_id = database.execute("SELECT id FROM adhoc_request_fields WHERE request_id = ? AND label = '使いやすさ'", (department_survey_id,)).fetchone()[0]
+    department_edit({"action": "add_custom", "q_label": "どこが使いにくいか", "q_type": "multi_check", "q_options": "入力\n画面", "q_conf": "internal",
+                     "show_when_field": "q%d" % department_ease_id, "show_when_value[]": ["o2"]})
+    department_where_id = database.execute("SELECT id FROM adhoc_request_fields WHERE request_id = ? AND label = 'どこが使いにくいか'", (department_survey_id,)).fetchone()[0]
+    department_edit({"action": "publish"})
+    for answer_login_id, answer_values in (("ippan_a1", {"q[%d]" % department_ease_id: "o2", "q[%d][]" % department_where_id: ["o1"]}),
+                                           ("ippan_a2", {"q[%d]" % department_ease_id: "o1"})):
+        answer_client = login(arguments.base, answer_login_id, user_info_by_login_id[answer_login_id])
+        _, _, answer_html = answer_client.get("/surveys/answer.php?id=%d" % department_survey_id)
+        answer_client.post("/surveys/answer.php?id=%d" % department_survey_id, dict(answer_values, csrf_token=csrf(answer_html), request_key=rkey(answer_html), id=str(department_survey_id)))
+    _, _, department_result_html = kacho_client.get("/surveys/result.php?id=%d" % department_survey_id)
+    check("課の調査の結果: 条件で出なかった人を「対象外」に数える", "対象外（条件に合わず出なかった）</td><td class=\"num\">1<" in department_result_html)
+    outputs = {}
+    for output_format in ("csv", "print"):
+        _, _, export_html = kacho_client.get("/export/index.php")
+        kacho_client.post("/export/index.php", {"csrf_token": csrf(export_html), "request_key": rkey(export_html), "type": "survey",
+                                                "survey_id": str(department_survey_id), "format": output_format})
+        outputs[output_format] = kacho_client.last_raw.decode("utf-8-sig", "replace")
+    check("課の調査の出力（CSV）に対象外の行が入る", "対象外（条件に合わず出なかった）" in outputs["csv"])
+    check("課の調査の出力（印刷）に対象外の行が入る", "対象外（条件に合わず出なかった）</td><td class=\"num\">1<" in outputs["print"])
+
     return summary()
 
 

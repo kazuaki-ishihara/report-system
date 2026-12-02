@@ -259,12 +259,29 @@ def main():
         b.fill("details.comment-form select.comment-form-select", "hearing")
         check("コメントの欄: 型を「ヒアリング」に変えると、その欄だけを出す",
               b.eval(form_group_state) == "instruction:hidden:off,hearing:shown:on,thanks:hidden:off", b.eval(form_group_state))
+        # 課の定型文を 1 つ入れておく（無いと定型文の欄が出ず、下の確かめが流れない）
+        db.execute("INSERT INTO comment_templates (department_id, body, sort_order, created_at, updated_at) VALUES (?, '完了の見込みを教えてください', 1, 'x', 'x')", (seed["dept_a"],))
+        b.goto(a.base + "/reports/view.php?id=%d" % member_report_id)
+        b.eval("document.querySelector('details.comment-form').open = true; true")
+        b.fill("details.comment-form select.comment-form-select", "hearing")
+        check("コメントの定型文の欄が出る（前提）", b.eval("!!document.querySelector('details.comment-form select.comment-template-select')") is True)
         if b.eval("!!document.querySelector('details.comment-form select.comment-template-select')"):
-            b.click('details.comment-form textarea[name="parts[purpose]"]')
+            # 人が押すと欄に入る（focusin）。道具の click() は要素の click だけで欄に入らず、ヘッドレスでは focus() でも focusin が届かないことがあるので、
+            # 人が押したときと同じ focusin を送る
+            b.eval("(function () { var x = document.querySelector('details.comment-form textarea[name=\"parts[purpose]\"]'); x.focus();"
+                   " x.dispatchEvent(new FocusEvent('focusin', {bubbles: true})); return true; })()")
             first_template = b.eval("document.querySelector('details.comment-form select.comment-template-select option[value]:not([value=\"\"])').value")
             b.fill("details.comment-form select.comment-template-select", first_template)
             check("コメントの定型文は、最後に触った欄（聞く目的）に入る",
-                  b.eval("document.querySelector('details.comment-form textarea[name=\"parts[purpose]\"]:not([disabled])').value") == first_template)
+                  b.eval("document.querySelector('details.comment-form textarea[name=\"parts[purpose]\"]:not([disabled])').value") == first_template,
+                  b.eval("Array.prototype.map.call(document.querySelector('details.comment-form form').querySelectorAll('.comment-form-parts textarea'),"
+                         " function (x) { return x.name + (x.disabled ? '(off)' : '') + '=' + x.value; }).join(' | ')"))
+            b.fill("details.comment-form select.comment-form-select", "thanks")
+            b.fill("details.comment-form select.comment-template-select", first_template)
+            check("コメントの定型文: 文を書く欄の無い型（確認・お礼）では、どこにも入れない（選んだ定型文はそのまま）",
+                  b.eval("document.querySelector('details.comment-form select.comment-template-select').value") == first_template
+                  and b.eval("document.querySelector('details.comment-form select[name=\"parts[body]\"]').value") != first_template)
+            b.fill("details.comment-form select.comment-form-select", "hearing")
         no_js_errors("コメントの型")
 
         section("共通", "部品が無いとき（画面の作りが変わっても、ほかの補助を止めない）")
@@ -274,11 +291,13 @@ def main():
             ("絞り込む表が無い", "function () { var x = document.querySelector('#user-table'); if (x) { x.remove(); } }", a.base + "/admin/org.php?tab=users"),
             ("分野の並びが無い", "function () { document.querySelectorAll('#faq-chat .chat-initial.chat-choices').forEach(function (x) { x.remove(); }); }", a.base + "/faq.php"),
             ("トークンの欄が無い", "function () { document.querySelectorAll('.faq-chat-csrf').forEach(function (x) { x.remove(); }); }", a.base + "/faq.php"),
+            ("コメントの型を選ぶ欄がフォームの外", "function () { document.querySelectorAll('select.comment-form-select').forEach(function (x) { document.querySelector('main').appendChild(x); }); }",
+             a.base + "/reports/view.php?id=%d" % member_report_id),
         ]
         if os.path.exists(os.path.join(here, "..", "..", "public", "goals", "criteria.php")):
             pages.append(("横スライドの枠が無い", "function () { document.querySelectorAll('.goal-criteria-slider').forEach(function (x) { x.remove(); }); }", a.base + "/goals/criteria.php"))
         for title, script, url in pages:
-            login_as("ippan_a2" if url == edit_url else "admin01")
+            login_as("ippan_a2" if url == edit_url else ("kacho_a" if "/reports/view.php" in url else "admin01"))
             script_id = without(title, script, url)
             check(title + ": 画面が開く", b.eval("!!document.querySelector('main')") is True)
             if "faq.php" in url:

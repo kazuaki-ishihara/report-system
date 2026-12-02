@@ -181,5 +181,100 @@ $check('共通', '困った書き込みの見分け: 目標管理（評価の場
 $check('共通', '困った書き込みの見分け: 型の欄のどれか 1 つが止まる文なら、まとめても止める',
     conduct_check_all(['〇月の報告で欄が空でした', '社会人なら当然です', '確かめてください'], CONDUCT_DOWN)['verdict'] === 'block');
 
+$check('共通', '困った書き込みの見分け: 欄をつなぐと気づかう言い方に変わっても、欄ごとに見て止める（「無理」＋「しないように」）',
+    conduct_check('育休中の仕事は無理' . "\n" . 'しないように調整します', CONDUCT_DOWN)['verdict'] !== 'block'
+    && conduct_check_all(['育休中の仕事は無理', 'しないように調整します'], CONDUCT_DOWN)['verdict'] === 'block');
+foreach (['evaluation' => '評価', 'appearance' => '服装', 'scope' => '職務の範囲', 'health' => '病気'] as $explainedCategory => $expectedWord) {
+    $check('共通', '困った書き込みの説明: ' . $explainedCategory . ' は「' . $expectedWord . '」について説明する',
+        strpos(implode("\n", conduct_explanation($explainedCategory)), $expectedWord) !== false);
+}
+$check('共通', '困った書き込み: 空の文は、報告と関係のない話とみなさない', conduct_is_unrelated_to_report(" \n", 0) === false);
+$composeErrorsOf = static function (array $postedParts): string {
+    return implode("\n", report_comment_compose('instruction', $postedParts + ['fact' => '事実', 'reason' => '理由', 'request' => '依頼'])['errors']);
+};
+$check('G-05', 'コメントの型の欄: 制御文字は断る', strpos($composeErrorsOf(['fact' => "事実\x07"]), '使えない文字があります') !== false);
+$check('G-05', 'コメントの型の欄: 文字でない値（配列）は断る', strpos($composeErrorsOf(['fact' => ['事実']]), '使えない文字があります') !== false);
+$check('G-05', 'コメントの型の欄: 決まった長さを超える文は断る', strpos($composeErrorsOf(['fact' => str_repeat('あ', 5000)]), '文字までにしてください') !== false);
+$check('G-05', 'コメントの型の欄: 型の前のコメント（欄の中身が無い）は、直すときに欄へ戻すものが無い', report_comment_parts(['parts_enc' => '', 'report_id' => 1, 'id' => 1]) === []);
+
+// ---- G-28: DB の保守のファイルの形（K-084）。違う・切れた・書き換えた・別の鍵のファイルを断る ----
+require_once APP_DIR . '/lib/db_maint_format.php';
+$throwsWith = static function (callable $action, string $expectedText): bool {
+    try {
+        $action();
+    } catch (Throwable $thrown) {
+        return $expectedText === '' || strpos($thrown->getMessage(), $expectedText) !== false;
+    }
+    return false;
+};
+putenv('OPENSSL_CONF=' . sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'rkm_units_dummy.cnf');
+$check('G-28', '保守の鍵: openssl の設定ファイルの指定があれば（Windows 以外も）、空の設定を渡さない', db_maint_openssl_options() === []);
+putenv('OPENSSL_CONF');
+$emptyOpensslConfigPath = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'rkm_openssl_empty.cnf';
+if (PHP_OS_FAMILY === 'Windows' && is_file($emptyOpensslConfigPath)) {
+    unlink($emptyOpensslConfigPath);   // 初めての端末と同じ状態にする（空の設定ファイルを作るところを通す）
+}
+$serverKeyPair = db_maint_rsa_keypair();
+$check('G-28', '保守の鍵: Windows では空の openssl の設定ファイルを作って鍵を作れる', PHP_OS_FAMILY !== 'Windows' || is_file($emptyOpensslConfigPath));
+$encryptKeyPair = db_maint_rsa_keypair();
+$signKeyPair = db_maint_rsa_keypair();
+$weakPrivateKey = openssl_pkey_new(['private_key_bits' => 1024, 'private_key_type' => OPENSSL_KEYTYPE_RSA] + db_maint_openssl_options());
+$weakPublicPem = $weakPrivateKey === false ? '' : (string) openssl_pkey_get_details($weakPrivateKey)['key'];
+$check('G-28', '保守の鍵: 「rkm1:」で始まらない公開鍵の文字は読まない', db_maint_parse_public_key('abc') === null);
+$check('G-28', '保守の鍵: 3072 ビットより弱い鍵は登録しない', $weakPublicPem !== '' && db_maint_parse_public_key(db_maint_public_key_text($weakPublicPem, $signKeyPair['public'])) === null);
+$check('G-28', '保守の鍵: 正しい公開鍵の文字は読める', db_maint_parse_public_key(db_maint_public_key_text($encryptKeyPair['public'], $signKeyPair['public'])) !== null);
+$check('G-28', '保守のファイル: 16 バイトより短い暗号文は復号しない', db_maint_aes_decrypt('short', random_bytes(32), random_bytes(12), '') === null);
+$check('G-28', '保守のファイル: IV が無いと暗号化しない（openssl が断る）', $throwsWith(static function (): void {
+    @db_maint_aes_encrypt('x', random_bytes(32), '', '');
+}, '暗号化できません'));
+$check('G-28', '保守のファイル: 公開鍵でない文字では鍵を包まない', $throwsWith(static function (): void {
+    @db_maint_wrap_key(random_bytes(32), 'not a public key');
+}, '鍵を包めません'));
+$check('G-28', '保守のファイル: base64 でない包んだ鍵は開かない', db_maint_unwrap_key('!!!', $encryptKeyPair['private']) === null);
+$check('G-28', '保守のファイル: ほかの鍵で包んだ鍵は開かない', db_maint_unwrap_key(db_maint_wrap_key(random_bytes(32), $encryptKeyPair['public']), $signKeyPair['private']) === null);
+
+$exportBytes = db_maint_build_export('DB の中身', 'EXPORT1', $serverKeyPair['public'], [['key_id' => 'key1', 'enc_pub' => $encryptKeyPair['public']]], '2026-12-02 00:00:00');
+$check('G-28', '写し: 登録した鍵で開ける（前提）', db_maint_open_export($exportBytes, $encryptKeyPair['private'], 'key1') === 'DB の中身');
+$check('G-28', '写し: 写しの形でないファイルは断る', $throwsWith(static function (): void {
+    db_maint_read_export('RKM-IMPORT-1' . "\nabc");
+}, '写しのファイルではありません'));
+$check('G-28', '写し: 見出しの行が終わらない（途中で切れた）ファイルは断る', $throwsWith(static function (): void {
+    db_maint_read_export(DB_MAINT_EXPORT_MAGIC . 'abc');
+}, '途中で切れています'));
+$check('G-28', '写し: 見出しに要る値が無いファイルは断る', $throwsWith(static function (): void {
+    db_maint_read_export(DB_MAINT_EXPORT_MAGIC . base64_encode('{"export_code":"x"}') . "\n" . 'cipher');
+}, '見出しが読めません'));
+$check('G-28', '写し: 写しを作ったときに無かった鍵では開けない', $throwsWith(static function () use ($exportBytes, $encryptKeyPair): void {
+    db_maint_open_export($exportBytes, $encryptKeyPair['private'], 'other-key');
+}, 'この鍵では開けません'));
+$check('G-28', '写し: 1 バイトでも書き換えたら開かない', $throwsWith(static function () use ($exportBytes, $encryptKeyPair): void {
+    db_maint_open_export(substr($exportBytes, 0, -1) . chr(ord(substr($exportBytes, -1)) ^ 1), $encryptKeyPair['private'], 'key1');
+}, '書き換えられています'));
+
+$importBytes = db_maint_build_import('直した DB', 'EXPORT1', $serverKeyPair['public'], $signKeyPair['private'], 'key1', '検証', '2026-12-02 00:00:00');
+$parsedImport = db_maint_read_import($importBytes);
+$check('G-28', '取り込み: 署名が合い、サーバーの鍵で開ける（前提）', db_maint_verify_import($parsedImport, $signKeyPair['public']) && db_maint_open_import($parsedImport, $serverKeyPair['private']) === '直した DB');
+$check('G-28', '取り込み: 秘密の鍵でない文字では署名しない', $throwsWith(static function () use ($serverKeyPair): void {
+    @db_maint_build_import('x', 'EXPORT1', $serverKeyPair['public'], 'not a private key', 'key1', '', '2026-12-02 00:00:00');
+}, ''));
+$check('G-28', '取り込み: 取り込みの形でないファイルは断る', $throwsWith(static function () use ($exportBytes): void {
+    db_maint_read_import($exportBytes);
+}, '取り込みのファイルではありません'));
+$check('G-28', '取り込み: 署名の行が無い（途中で切れた）ファイルは断る', $throwsWith(static function (): void {
+    db_maint_read_import(DB_MAINT_IMPORT_MAGIC . 'abc' . "\n" . 'def');
+}, '途中で切れています'));
+$check('G-28', '取り込み: 見出しに要る値が無いファイルは断る', $throwsWith(static function (): void {
+    db_maint_read_import(DB_MAINT_IMPORT_MAGIC . base64_encode('{"base_export_code":"x"}') . "\n" . base64_encode('sig') . "\n" . 'cipher');
+}, '見出しが読めません'));
+$check('G-28', '取り込み: 別のサーバーあてのファイルは開かない', $throwsWith(static function () use ($parsedImport, $encryptKeyPair): void {
+    db_maint_open_import($parsedImport, $encryptKeyPair['private']);
+}, 'このサーバーあてのファイルではありません'));
+$check('G-28', '取り込み: 暗号文を書き換えたら開かない', $throwsWith(static function () use ($parsedImport, $serverKeyPair): void {
+    db_maint_open_import(['cipher' => substr($parsedImport['cipher'], 0, -1) . chr(ord(substr($parsedImport['cipher'], -1)) ^ 1)] + $parsedImport, $serverKeyPair['private']);
+}, '書き換えられています'));
+$check('G-28', '鍵のファイル: 形の違うファイルは読まない', $throwsWith(static function (): void {
+    db_maint_read_key_file('{"format":"other"}');
+}, '鍵のファイルではありません'));
+
 echo $ngCount === 0 ? "すべて OK\n" : "NG {$ngCount} 件\n";
 exit($ngCount === 0 ? 0 : 1);
