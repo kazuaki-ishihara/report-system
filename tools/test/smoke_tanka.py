@@ -255,7 +255,7 @@ def main():
     check("項目マスタの変更を記録に残す", one("SELECT COUNT(*) FROM access_logs WHERE target LIKE 'reflection_field:%:update'") >= 3)
 
     section("G-29", "業務の振り返り: 項目マスタ（足す・無効・並び順・誤り。数の種類は無い）")
-    new_field = {"label": "担当業務", "field_type": "text", "is_input": "1", "is_carry": "1", "placeholder": "", "help_text": "", "max_length": "60"}
+    new_field = {"label": "担当業務", "field_type": "text", "is_input": "1", "is_carry": "1", "placeholder": "", "help_text": "いま担当している業務を書きます。", "max_length": "60"}
     post("admin01", common_path, dict(new_field, action="add"))
     work_field_id = one("SELECT id FROM tanka_fields WHERE label = '担当業務'")
     check("共通項目を足せる（前回から写せる）", work_field_id is not None and one("SELECT is_carry FROM tanka_fields WHERE id = ?", work_field_id) == 1)
@@ -274,6 +274,7 @@ def main():
     check("足した共通項目は全員に、課別項目はその課の人にだけ出る（年月・日付の入力の欄）", 'name="f[%s]"' % work_code in a_new_html and 'name="f[%s]"' % work_code in b_new_html
           and 'name="f[%s]"' % department_code in a_new_html and 'name="f[%s]"' % department_code not in b_new_html
           and 'name="f[%s]" type="month"' % month_code in a_new_html and 'name="f[%s]" type="date"' % date_code in a_new_html)
+    check("欄の説明は、入力の欄の下に出す", "いま担当している業務を書きます。" in a_new_html)
     for bad_name, bad_values, expected_text in (("ありえない年月", {month_code: "2027-13"}, "年月を選んでください"), ("ありえない日付", {date_code: "2027-02-30"}, "日付を選んでください")):
         _, _, refused_html = post("ippan_a1", "/reflection/edit.php?new=1", dict(sheet_values(dict(FULL_VALUES, **bad_values)), action="save"))
         check("%sは保存しない" % bad_name, expected_text in refused_html)
