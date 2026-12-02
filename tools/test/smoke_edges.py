@@ -357,29 +357,34 @@ def main():
         return save_report(client, period_text, "submit", [("P-0001", {"duties": duties_text, "progress": option_code_by_field["progress"],
                                                                        "continuation": option_code_by_field["continuation"]})], report_values={"trouble_note": "特になし"})
 
+    # 数える人は課長代理、提出するほかの人は A一般2（下書きのまま。確認者は自分より下の役職の報告だけを見る。K-085）
+    counter_client = login(arguments.base, "dairi_a", user_info_by_login_id["dairi_a"])
+    member_login_id = "ippan_a2"
+
     def home_unchecked_count():
-        _status_code, _location, home_html = leader_client.get("/index.php")
+        _status_code, _location, home_html = counter_client.get("/index.php")
         count_match = re.search(r"A課 [^<]*（確認）</h2>\s*<p>未チェック <strong>(\d+)</strong>件", home_html)
         period_match = re.search(r"/status/index\.php\?period=(\d{4}-\d{2})&amp;dept=%d" % department_a_id, home_html)
         return (int(count_match.group(1)) if count_match else -1), (period_match.group(1) if period_match else "")
 
     count_before, home_target_period = home_unchecked_count()
     check("ホームに A課の未チェックの件数が出る（前提）", count_before >= 0 and home_target_period != "", (count_before, home_target_period))
-    submit_full(leader_client, home_target_period, "主任自身の作業")
+    submit_full(counter_client, home_target_period, "代理自身の作業")
     count_after_own, _period = home_unchecked_count()
-    check("自分の報告を提出しても、自分の未チェックには数えない", report_row("leader_a", home_target_period)[1] == "submitted" and count_after_own == count_before, (count_before, count_after_own))
-    member_b_client = login(arguments.base, "dairi_a", user_info_by_login_id["dairi_a"])
-    submit_full(member_b_client, home_target_period, "代理の作業")
+    check("自分の報告を提出しても、自分の未チェックには数えない", report_row("dairi_a", home_target_period)[1] == "submitted" and count_after_own == count_before, (count_before, count_after_own))
+    member_b_client = login(arguments.base, member_login_id, user_info_by_login_id[member_login_id])
+    check("A一般2 はまだ提出していない（前提）", (report_row(member_login_id, home_target_period) or [None, "none"])[1] in ("draft", "none"), report_row(member_login_id, home_target_period))
+    submit_full(member_b_client, home_target_period, "一般の作業")
     count_after_member, _period = home_unchecked_count()
     check("ほかの人が提出すると、未チェックが 1 件増える", count_after_member == count_after_own + 1, (count_after_own, count_after_member))
-    dairi_report = report_row("dairi_a", home_target_period)
-    _status_code, _location, dairi_view_html = leader_client.get("/reports/view.php?id=%d" % dairi_report[0])
-    leader_client.post("/reports/act.php", {"csrf_token": csrf(dairi_view_html), "request_key": rkey(dairi_view_html), "action": "check", "report_id": dairi_report[0]})
+    member_b_report = report_row(member_login_id, home_target_period)
+    _status_code, _location, member_b_view_html = counter_client.get("/reports/view.php?id=%d" % member_b_report[0])
+    counter_client.post("/reports/act.php", {"csrf_token": csrf(member_b_view_html), "request_key": rkey(member_b_view_html), "action": "check", "report_id": member_b_report[0]})
     count_after_check, _period = home_unchecked_count()
     check("チェックすると、未チェックが 1 件減る", count_after_check == count_after_member - 1, (count_after_member, count_after_check))
-    save_report(member_b_client, home_target_period, "save", [("P-0001", {"duties": "代理の作業（直した）", "progress": option_code_by_field["progress"],
+    save_report(member_b_client, home_target_period, "save", [("P-0001", {"duties": "一般の作業（直した）", "progress": option_code_by_field["progress"],
                                                                           "continuation": option_code_by_field["continuation"]})], report_values={"trouble_note": "特になし"})   # 提出済みの報告は「保存」で直す
-    check("提出後に直すと、更新の回数が上がる（前提）", database.execute("SELECT revision FROM report_records WHERE id = ?", (dairi_report[0],)).fetchone()[0] >= 1)
+    check("提出後に直すと、更新の回数が上がる（前提）", database.execute("SELECT revision FROM report_records WHERE id = ?", (member_b_report[0],)).fetchone()[0] >= 1)
     count_after_update, _period = home_unchecked_count()
     check("チェックしたあとに本人が直す（更新あり）と、ふたたび未チェックに数える", count_after_update == count_after_check + 1, (count_after_check, count_after_update))
 

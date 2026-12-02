@@ -28,6 +28,14 @@ $doesCheckInDept = $isReviewerOfDept && reviewer_does_check($uid, $deptId);   //
 $hiddenSpecialistIdSet = array_fill_keys(specialist_unviewable_user_id_list(true), true);
 $isFinalOfDept = is_final_reviewer_of($uid, $deptId);
 $unlistedSpecialistIdSet = $isReviewerOfDept && !$isFinalOfDept ? array_fill_keys(specialist_unviewable_user_id_list(false), true) : $hiddenSpecialistIdSet;
+// 確認者には、横並び・上長の人の行も出さず、提出も促さない（件数には入れる。K-085）
+if ($isReviewerOfDept) {
+    foreach (db_all('SELECT id FROM users WHERE department_id = ? AND is_active = 1 AND id <> ?', [$deptId, $uid]) as $memberRow) {
+        if (!reviewer_outranks_owner($uid, $isFinalOfDept, (int) $memberRow['id'])) {
+            $unlistedSpecialistIdSet[(int) $memberRow['id']] = true;
+        }
+    }
+}
 $isPersonRowsShown = has_admin_authority($user) || !is_admin_deputy($user) || $isReviewerOfDept;   // 補佐（開発担当）は管理者と同じ（K-059）
 
 // ---- 「変更なし」の報告をまとめてチェック（G-08 §6.2） ----
@@ -160,7 +168,9 @@ foreach ($rows as $r) {
         $bulkCandidateCount++;
     }
     $r['last_reminded_at'] = $lastRemindedAtByUserId[(int) $r['user_id']] ?? null;
-    $isUnlisted = isset($unlistedSpecialistIdSet[(int) $r['user_id']]);
+    // 前にこの課にいた人の行も、順位で見られなければ出さない（K-085）
+    $isUnlisted = isset($unlistedSpecialistIdSet[(int) $r['user_id']])
+        || ($isReviewerOfDept && !$mine && !reviewer_outranks_owner($uid, $isFinalOfDept, (int) $r['user_id']));
     if (!$submitted && !$mine && (int) $r['is_member'] === 1 && !$isUnlisted) {
         $remindCandidateCount++;
     }

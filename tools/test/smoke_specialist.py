@@ -195,7 +195,8 @@ def main():
 
         section("G-08", "専門職と未提出・催促: " + title)
         database.execute("UPDATE report_records SET status = 'draft' WHERE id = ?", (report_id,))
-        for login_id, reminded in (("leader_a", False), ("kacho_a", title != "担当部長")):
+        # 課長でない確認者は課長代理で試す（主任には、ほかに促せる人がいないため。K-085）
+        for login_id, reminded in (("dairi_a", False), ("kacho_a", title != "担当部長")):
             database.execute("DELETE FROM report_reminders")
             post(login_id, status_path, {"action": "remind"})
             count = one("SELECT COUNT(*) FROM report_reminders WHERE user_id = ?", owner_id)

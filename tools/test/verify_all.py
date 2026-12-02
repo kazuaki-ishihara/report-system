@@ -334,6 +334,7 @@ STEP_TABLE = [
     {"key": "concurrent", "name": "兼務（兼務の確認者・組織の CSV の兼務・課のない部長の課長）", "script": "smoke_concurrent.py", "screen": "G-23"},
     {"key": "deputy", "name": "システム管理者補佐（代行できること・見られないもの）", "script": "smoke_deputy.py", "screen": "G-14"},
     {"key": "specialist", "name": "専門職（技師・担当課長・担当部長。見られる人・役割）", "script": "smoke_specialist.py", "screen": "G-14"},
+    {"key": "rank_view", "name": "役職の順位で見る範囲（横並び・上長の報告を見ない・提出状況・兼務・部長）", "script": "smoke_rank_view.py", "screen": "G-05"},
     {"key": "security", "name": "予備のコードの確認・復旧コード・凍結・総入れ替え", "script": "smoke_security.py", "screen": "G-14", "secrets": True},
     {"key": "admin_check", "name": "管理のアカウントの点検（ふだんのアカウントへのログインの知らせ・点検の依頼・凍結）", "script": "smoke_admin_check.py", "screen": "G-14", "secrets": True},
     {"key": "maintenance", "name": "本番のデータの保守 第 1 段（お問い合わせ番号・エラーの記録・システムの状態）", "script": "smoke_maintenance.py", "screen": "G-28", "secrets": True},

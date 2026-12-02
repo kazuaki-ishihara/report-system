@@ -235,7 +235,7 @@ def main():
     section("G-09", "横並び表示（一覧の自由記述・まとめの件数・無効にした項目・下書き）")
     compare_html = leader_client.get("/status/compare.php?period=" + previous_period)[2]
     check("横並びの一覧の HTML には、自由記述の本文が含まれない（セルを開くと出る）", "在庫の秘密の本文" not in compare_html and "open-cell" in compare_html)
-    current_compare_html = leader_client.get("/status/compare.php?period=" + current_period)[2]
+    current_compare_html = manager_client.get("/status/compare.php?period=" + current_period)[2]   # 課長代理の報告を見るのは課長（K-085）
     check("下書きの報告は横並びに出ない", ("view.php?id=%d" % a2_previous_draft[0]) not in current_compare_html and ("view.php?id=%d" % report_row("dairi_a", current_period)[0]) in current_compare_html)
     summary_html = leader_client.get("/status/compare.php?period=%s&view=summary" % previous_period)[2]
     progress_label = database.execute("SELECT label FROM report_fields WHERE code = 'progress'").fetchone()[0]

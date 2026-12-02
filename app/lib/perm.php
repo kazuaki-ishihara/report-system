@@ -177,6 +177,65 @@ function role_title_fits_final(string $roleTitle): bool
     return in_array($roleTitle, FINAL_ROLE_TITLE_LIST, true);
 }
 
+/**
+ * 報告を見る範囲に使う役職の順位（K-085）。確認者は、自分より下の順位の人の報告だけを見る（横並び・上長の報告は見ない）。
+ * 知らない役職は一般と同じ
+ */
+const REPORT_RANK_BY_ROLE_TITLE = ['一般' => 0, '主任' => 1, '課長代理' => 2, '課長' => 3, '部長' => 4];
+
+function report_rank_of_title(string $roleTitle): int
+{
+    return REPORT_RANK_BY_ROLE_TITLE[$roleTitle] ?? 0;
+}
+
+/**
+ * 確認者として報告を見るときの順位（K-085）。役職の順位と、役割の下限（課長は課長、課長でない確認者は主任）の高いほう。
+ * 役職が役割に合わない人（課長の代わり・お試しなど。K-069）でも、役割の分は見られるようにする
+ */
+function reviewer_report_rank(string $roleTitle, bool $isFinal): int
+{
+    return max(report_rank_of_title($roleTitle), report_rank_of_title($isFinal ? '課長' : '主任'));
+}
+
+/** 利用者の役職（1 回の要求の中では覚えておく） */
+function user_role_title(int $userId): string
+{
+    static $roleTitleByUserId = [];
+    if (!isset($roleTitleByUserId[$userId])) {
+        $roleTitleByUserId[$userId] = (string) db_val('SELECT role_title FROM users WHERE id = ?', [$userId]);
+    }
+    return $roleTitleByUserId[$userId];
+}
+
+/**
+ * 報告の本人の順位（K-085）。役職の順位と、役割の下限（どこかの課の課長なら課長、確認者なら主任）の高いほう。
+ * 役職が一般の課長（K-069）の報告を、主任が見ないようにする。1 回の要求の中では覚えておく
+ */
+function owner_report_rank(int $ownerUserId): int
+{
+    static $rankByUserId = [];
+    if (!isset($rankByUserId[$ownerUserId])) {
+        $roleRank = 0;
+        foreach (reviewer_departments($ownerUserId) as $isFinal) {
+            $roleRank = max($roleRank, report_rank_of_title($isFinal ? '課長' : '主任'));
+        }
+        $rankByUserId[$ownerUserId] = max(report_rank_of_title(user_role_title($ownerUserId)), $roleRank);
+    }
+    return $rankByUserId[$ownerUserId];
+}
+
+/**
+ * 確認者（課長かどうか）として、その人の報告を役職の順位で見られるか（K-085）。
+ * 専門職の人は順位で判定しない（専門職の決まり specialist_viewable_as() で、課長だけが見る。K-074）
+ */
+function reviewer_outranks_owner(int $viewerUserId, bool $isFinal, int $ownerUserId): bool
+{
+    if (specialist_title_of($ownerUserId) !== '') {
+        return true;
+    }
+    return owner_report_rank($ownerUserId) < reviewer_report_rank(user_role_title($viewerUserId), $isFinal);
+}
+
 /** 課別項目を管理できるか（課の項目管理者、課長、管理者） */
 function can_manage_fields_of(array $user, int $departmentId): bool
 {
@@ -269,6 +328,7 @@ function user_current_placement(int $userId): array
  * 確認者として、この報告を見られるか。
  * 報告の課（作成時の課）か、本人の今の課（K-032）を、その課かそれを引き継いだ課の確認者として見られるとき。
  * 「ラインごと」の課で担当のラインがある確認者は、本人の今のラインがそのラインのときだけ（K-033）。課長はラインに関係なく見る。
+ * 本人の今の役職が、見る人より下の順位のときだけ（横並び・上長の報告は見ない。K-085。reviewer_outranks_owner()）。
  *
  * @param bool $isFinalRequired true なら課長として（「限定」を見られるか）
  * @param bool $isOwnerDepartmentIncluded false なら、報告の課（作成時の課）からだけ判定する（チェックの人数を数えるとき）
@@ -296,6 +356,10 @@ function reviewer_can_see_report(int $viewerUserId, array $report, bool $isFinal
             continue;
         }
         if ($grant['isTeamScoped'] && $ownerPlacement['teamId'] !== $grant['teamId']) {
+            continue;
+        }
+        // 横並び・上長の報告は見ない（K-085）。兼務の課でも、その課の自分より下の人の報告は見る
+        if (!reviewer_outranks_owner($viewerUserId, $grant['isFinal'], (int) $report['user_id'])) {
             continue;
         }
         return true;
