@@ -311,7 +311,15 @@ def main():
             if os.path.exists(os.path.join(package, name)):
                 shutil.copy2(os.path.join(package, name), update_root)
         check("3: 一式に config*.php が無い", not glob.glob(os.path.join(update_root, site, "**", "config*.php"), recursive=True))
-        check("3: 一式に migration_check.php がある", os.path.exists(os.path.join(update_root, "migration_check.php")))
+        with open(os.path.join(package, "反映手順.txt"), encoding="utf-8") as procedure_file:
+            is_no_ssh = "DB の形を新しくする（画面のボタン）" in procedure_file.read()
+        if is_no_ssh and not os.path.exists(os.path.join(update_root, "migration_check.php")):
+            # SSH の無いサーバー（--no-ssh）の手順は、サーバーでコマンドを流さない（DB の形は画面のボタン）ので、一式に migration_check.php を入れない。
+            # リハーサルは手元で流すので、移行の前後の突き合わせは、このリポジトリの migration_check.php で行う
+            shutil.copy2(os.path.join(HERE, "migration_check.php"), update_root)
+            print("   SSH の無い手順の一式なので、移行の突き合わせは手元の tools/deploy/migration_check.php で行う")
+        else:
+            check("3: 一式に migration_check.php がある", os.path.exists(os.path.join(update_root, "migration_check.php")))
         program_backup = os.path.join(update_root, "program_before")
         copy_tree(site_root, program_backup)
         shutil.copy2(db, os.path.join(update_root, "before.sqlite"))
