@@ -108,7 +108,7 @@ $roleNoteByViewerRole = [
         <summary>返信する</summary>
         <form method="post" action="<?= h(url($sheetPath)) ?>" class="form">
           <?= form_hidden() ?><input type="hidden" name="sheet_id" value="<?= (int) $sheet['id'] ?>"><input type="hidden" name="parent_id" value="<?= (int) $commentItem['id'] ?>">
-          <?= report_comment_form_fields_html($isOwner ? 'owner' : 'reviewer', '', [], 'reflection_reply' . (int) $commentItem['id']) ?>
+          <?= report_comment_form_fields_html($isOwner ? 'owner' : 'reflection_reviewer', '', [], 'reflection_reply' . (int) $commentItem['id']) ?>
           <button type="submit" name="action" value="reply">返信する</button>
         </form>
       </details>
@@ -119,7 +119,7 @@ $roleNoteByViewerRole = [
       <summary>＋ コメント（返事）</summary>
       <form method="post" action="<?= h(url($sheetPath)) ?>" class="form">
         <?= form_hidden() ?><input type="hidden" name="sheet_id" value="<?= (int) $sheet['id'] ?>">
-        <?= report_comment_form_fields_html('reviewer', '', [], 'reflection_new') ?>
+        <?= report_comment_form_fields_html('reflection_reviewer', '', [], 'reflection_new') ?>
         <button type="submit" name="action" value="comment">コメントする</button>
       </form>
     </details>
