@@ -45,6 +45,8 @@ ENCRYPTED = [
     ("goal_sheets", "data_enc", "1 = 1", "'goal_sheets:' . $r['id']"),
     ("goal_sheet_comments", "body_enc", "1 = 1", "'goal_sheet_comments:' . $r['sheet_id']"),
     ("goal_sheet_meetings", "note_enc", "1 = 1", "'goal_sheet_meetings:' . $r['sheet_id']"),
+    ("tanka_sheets", "data_enc", "1 = 1", "'tanka_sheets:' . $r['id']"),
+    ("tanka_sheet_comments", "body_enc", "1 = 1", "'tanka_sheet_comments:' . $r['sheet_id']"),
 ]
 
 
@@ -140,6 +142,8 @@ def main():
             "goal_sheets": {"user_id": 5, "fiscal_year": 2026, "kind": "general", "data_enc": "x"},
             "goal_sheet_comments": {"sheet_id": 1, "body_enc": "x"},
             "goal_sheet_meetings": {"sheet_id": 1, "note_enc": "x", "held_on": "2026-11-01"},
+            "tanka_sheets": {"user_id": 5, "status": "submitted", "data_enc": "x"},
+            "tanka_sheet_comments": {"sheet_id": 1, "user_id": 2, "body_enc": "x"},
         }
         connection = sqlite3.connect(db_path)
         connection.execute("PRAGMA foreign_keys = OFF")
@@ -160,6 +164,8 @@ def main():
                 plain = "sprintf('ab%08d', $r['rr'])"   # 予備のコードは半角 10 文字
             if table in ("expense_sheets", "goal_sheets") or column == "parts_enc":
                 plain = "json_encode(['full_name' => %s], JSON_UNESCAPED_UNICODE)" % plain
+            if table == "tanka_sheets":
+                plain = "json_encode(['appeal_skill' => %s], JSON_UNESCAPED_UNICODE)" % plain   # 値の JSON（項目のコード => 値）
             code += ("foreach (db_all(\"SELECT rowid AS rr, * FROM %s WHERE %s AND %s = 'x'\") as $r) { db_exec('UPDATE %s SET %s = ? WHERE rowid = ?', [enc(%s, %s), $r['rr']]); }"
                      % (table, condition, column, table, column, plain, aad))
         status, text = run_code(code)
@@ -184,6 +190,8 @@ def main():
             ("チャットの記録", "admin01", "/admin/faq_logs.php?conversation=verify", "faq_chat_logs.question_enc"),
             ("通勤定期代の精算書", "ippan_a1", "/expenses/edit.php?id=1", "expense_sheets.data_enc"),
             ("目標管理シート", "ippan_a1", "/goals/edit.php?id=1", "goal_sheets.data_enc"),
+            ("業務の振り返り", "ippan_a1", "/reflection/edit.php?id=1", "tanka_sheets.data_enc"),
+            ("業務の振り返りのコメント", "ippan_a1", "/reflection/edit.php?id=1", "tanka_sheet_comments.body_enc"),
             ("目標管理のコメント", "ippan_a1", "/goals/edit.php?id=1", "goal_sheet_comments.body_enc"),
             ("目標管理の面談", "ippan_a1", "/goals/edit.php?id=1", "goal_sheet_meetings.note_enc"),
         ]

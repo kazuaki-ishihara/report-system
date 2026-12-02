@@ -78,6 +78,10 @@ SQLite 3。テーブルは `app/lib/schema.php` の `schema_ensure()` で作る�
 | | `goal_sheet_comments` | 目標管理のコメント・返信（暗号化。直さない・消さない） |
 | | `goal_sheet_meetings` | 目標管理の面談の記録（暗号化。直さない・消さない） |
 | | `goal_sheet_history` | 目標管理の更新の履歴（だれが・いつ・何を。中身は入れない） |
+| 業務の振り返り（`dev_ono_check8_3_tanka` だけ） | `tanka_fields` | 業務の振り返りの項目マスタ（G-29。共通項目は `department_id` が NULL。はじめからある欄（様式の「2．」）は `template_cell` に位置） |
+| | `tanka_sheets` | 業務の振り返り（申請のたびに 1 つ。下書き・提出済み。中身は暗号化。単価は持たない） |
+| | `tanka_sheet_comments` | 業務の振り返りのコメント（返事）・返信（暗号化。直さない・消さない） |
+| | `tanka_sheet_history` | 業務の振り返りの更新の履歴（だれが・いつ・何を。中身は入れない） |
 | 困った書き込み | `conduct_alerts` | 困った書き込みの知らせ（部長 → 人財管理者。共通編 §16。K-083） |
 | | `conduct_votes` | 補佐たちの判定（許容・アウト。共通編 §16.5） |
 | | `conduct_block_counts` | 止めた回数（日・場所・種類ごと。人は入れない） |
@@ -450,6 +454,34 @@ CREATE TABLE IF NOT EXISTS goal_sheet_meetings (id INTEGER PRIMARY KEY AUTOINCRE
     held_on TEXT NOT NULL, note_enc TEXT NOT NULL, created_by INTEGER NOT NULL REFERENCES users(id), created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS goal_sheet_history (id INTEGER PRIMARY KEY AUTOINCREMENT, sheet_id INTEGER NOT NULL REFERENCES goal_sheets(id),
     user_id INTEGER NOT NULL REFERENCES users(id), action TEXT NOT NULL, created_at TEXT NOT NULL);
+
+-- G-29 業務の振り返り（単価改定申請書の材料。dev_ono_check8_3_tanka だけの試作）。付加データ: tanka_sheets:<ID>・tanka_sheet_comments:<振り返り ID>
+CREATE TABLE IF NOT EXISTS tanka_fields (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    department_id INTEGER REFERENCES departments(id),   -- NULL は共通項目（管理者）。課 ID は課別項目（課長・項目管理者）
+    code TEXT NOT NULL,                                 -- はじめからある欄は決まったコード（appeal_skill など）、足した項目は f + 16 進
+    label TEXT NOT NULL,
+    field_type TEXT NOT NULL CHECK (field_type IN ('text', 'textarea', 'number', 'month', 'date')),   -- 画面からは number を選べない（金額の欄を作らせない）
+    template_cell TEXT NOT NULL DEFAULT '',             -- 様式の欄の位置（A2 など）。空は足した項目（xlsx の様式の下の「追加の項目」）
+    is_input INTEGER NOT NULL DEFAULT 1,                -- 入力する（しないなら画面に出さず、保存のときに値を消す）
+    is_required INTEGER NOT NULL DEFAULT 0,             -- 必須（提出のときだけ見る）
+    is_carry INTEGER NOT NULL DEFAULT 0,                -- 前回から写せる
+    placeholder TEXT NOT NULL DEFAULT '', help_text TEXT NOT NULL DEFAULT '', max_length INTEGER NOT NULL DEFAULT 0,
+    sort_order INTEGER NOT NULL DEFAULT 0, is_active INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_tanka_fields_code ON tanka_fields (IFNULL(department_id, 0), code);
+CREATE TABLE IF NOT EXISTS tanka_sheets (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    department_id INTEGER REFERENCES departments(id),   -- 作ったときの課（その課の課別項目を使う）
+    status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'submitted')),
+    data_enc TEXT NOT NULL,                             -- 値の JSON（項目のコード => 値）を暗号化。単価は持たない
+    submitted_at TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS tanka_sheet_comments (id INTEGER PRIMARY KEY AUTOINCREMENT, sheet_id INTEGER NOT NULL REFERENCES tanka_sheets(id),
+    user_id INTEGER NOT NULL REFERENCES users(id), parent_id INTEGER REFERENCES tanka_sheet_comments(id), body_enc TEXT NOT NULL, created_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS tanka_sheet_history (id INTEGER PRIMARY KEY AUTOINCREMENT, sheet_id INTEGER NOT NULL REFERENCES tanka_sheets(id),
+    user_id INTEGER NOT NULL REFERENCES users(id), action TEXT NOT NULL, created_at TEXT NOT NULL);
 ```
 
 ### 3.7 臨時の調査
@@ -789,6 +821,8 @@ CREATE TABLE IF NOT EXISTS report_comment_history (
 | `goal_sheets` | `data_enc` | 常に |
 | `goal_sheet_comments` | `body_enc` | 常に |
 | `goal_sheet_meetings` | `note_enc` | 常に |
+| `tanka_sheets` | `data_enc` | 常に（`dev_ono_check8_3_tanka` だけ） |
+| `tanka_sheet_comments` | `body_enc` | 常に（同上） |
 
 付加データ（共通編 §8.2）は次のとおり。
 

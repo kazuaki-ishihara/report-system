@@ -42,6 +42,7 @@ XSS	app/pages/expense_download.php	$workbookBytes	xlsx のダウンロード。C
 XSS	app/pages/export.php	$body	CSV・xlsx のダウンロード。Content-Type が text/csv か spreadsheetml で attachment（$format は print・xlsx・csv だけ）、nosniff を出す
 XSS	app/pages/goal_download.php	$workbookBytes	xlsx のダウンロード。Content-Type が spreadsheetml の xlsx で attachment
 XSS	app/pages/goal_download_all.php	$zipBytes	zip のダウンロード。Content-Type が application/zip で attachment
+XSS	app/pages/tanka_download.php	$workbookBytes	xlsx のダウンロード。Content-Type が spreadsheetml の xlsx で attachment
 XSS	app/pages/support_request_list.php	$csvBody	CSV のダウンロード。Content-Type が text/csv で attachment、send_security_headers で nosniff を出す
 XSS	app/pages/survey_result.php	$body	CSV・xlsx のダウンロード。Content-Type が text/csv か spreadsheetml で attachment、nosniff を出す
 XSS	app/pages/user_theme_css.php	user_theme_css(user_theme_colors($user))	CSS（Content-Type が text/css）。色は user_theme_colors() が #16 進 6 桁だけを通し、土台は USER_THEME_BASE_COLORS のキーだけ

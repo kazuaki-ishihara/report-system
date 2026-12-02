@@ -352,6 +352,7 @@ STEP_TABLE = [
     {"key": "additions", "name": "あとから足した機能（コメントを直す・調査の見本・提出のお知らせ・チャットの通信の失敗）", "script": "smoke_additions.py", "screen": "G-08"},
     {"key": "expenses", "name": "通勤定期代の精算（本人だけ・通勤定期だけ・様式の xlsx）", "script": "smoke_expenses.py", "screen": "G-26", "secrets": True},
     {"key": "goals", "name": "目標管理（本人・課長・課長代理だけ・様式の xlsx）", "script": "smoke_goals.py", "screen": "G-27", "secrets": True},
+    {"key": "tanka", "name": "業務の振り返り（2．アピールポイントだけ・単価を出さない・返事・項目マスタ・前回の内容・コメント・課長だけの様式の xlsx）", "script": "smoke_tanka.py", "screen": "G-29", "secrets": True},
     {"key": "actions", "name": "検証に無かった操作（取り消し・再開・締め切り・複製・戻す・並べ替え・自動保存の応答）", "script": "smoke_actions.py", "screen": "共通", "secrets": True},
     {"key": "inputs", "name": "すべての入力部品と、取り下げ・削除・絞り込み・個人の回答の出力", "script": "smoke_inputs.py", "screen": "G-04", "secrets": True},
     {"key": "get_arrays", "name": "GET の項目に配列を送っても 500 にしない（スーパーグローバル変数の型の確かめ）", "script": "smoke_get_arrays.py", "screen": "共通"},

@@ -122,3 +122,9 @@ app/lib/util.php	if (function_exists('error_event_record')) {	時間切れ・メ
 app/lib/html.php	} catch (Throwable $lookupError) {	エラーの画面で DB に届かないとき（エラーの原因が DB のとき）の守り
 app/lib/auth.php	} catch (Throwable $e) {	1 日 1 回の後片付けが DB の障害などで失敗したときの守り。app.log に残す
 app/bin/import_tomato.php	if (!is_dir($backupDirectory)) {	初回のフォルダー作成の守り（環境が整うと通らない）
+app/pages/tanka_list.php	if (!tanka_is_supported()) {	migrate.php の前の古い DB 用の守り（表がある環境では常に false 側）
+app/pages/tanka_edit.php	if (!tanka_is_supported()) {	migrate.php の前の古い DB 用の守り（表がある環境では常に false 側）
+app/pages/tanka_download.php	if (!tanka_is_supported()) {	migrate.php の前の古い DB 用の守り（表がある環境では常に false 側）
+app/pages/tanka_fields.php	if (!tanka_is_supported()) {	migrate.php の前の古い DB 用の守り（表がある環境では常に false 側）
+app/lib/tanka.php	if (!tanka_is_supported()) {	migrate.php の前の古い DB 用の守り（表がある環境では常に false 側）
+app/lib/tanka.php	if (!isset($entryByName[$sheetPath]) || !$sheetDocument->loadXML($entryByName[$sheetPath])) {	リポジトリの様式のファイル（app/templates/tanka_request.xlsx）が壊れたときの守り（検証では様式を壊さない）
