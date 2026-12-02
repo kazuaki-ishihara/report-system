@@ -110,6 +110,13 @@ def main():
     sheet_id = int(sheet_id_match.group(1)) if sheet_id_match else 0
     status_code, _, page_html = owner.get("/goals/edit.php?id=%d" % sheet_id)
     check("本人が送った配点・上長評価・総合評価は入らない", 'class="goal-choice-value">－' in page_html and "ストレッチ" not in re.sub(r"<option[^>]*>.*?</option>", "", page_html.split("goal-scores")[0].split("目標1")[1] if "目標1" in page_html else ""), status_code)
+    # 性質上、個人の情報・案件の詳しい情報を含むものとして扱い、取り扱い注意の札は出さない（G-27 §1）
+    database.execute("INSERT OR IGNORE INTO warning_words (word, created_at) VALUES ('検証客先株式会社', datetime('now'))")
+    owner.post("/goals/edit.php?id=%d" % sheet_id, owner_form(page_html, **{"goals[1][theme]": "検証客先株式会社の基本設計"}))
+    status_code, _, page_html = owner.get("/goals/edit.php?id=%d" % sheet_id)
+    check("客先名らしい言葉を書いても、取り扱い注意の札を出さない", status_code == 200 and "検証客先株式会社の基本設計" in page_html
+          and "客先名の可能性" not in page_html and "tag-warning" not in page_html, status_code)
+    database.execute("DELETE FROM warning_words WHERE word = '検証客先株式会社'")
     status_code, location, _ = owner.get("/goals/edit.php?year=%d" % fiscal_year)
     check("同じ年度のシートは 1 つ（作る画面は、あるシートを開く）", status_code in (302, 303) and "id=%d" % sheet_id in location, (status_code, location))
 

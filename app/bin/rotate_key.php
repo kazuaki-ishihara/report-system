@@ -52,6 +52,13 @@ function rotate_key_targets(): array
         ['report_field_comments', 'comment_enc', '1 = 1', function (array $row): string {
             return 'cmt:' . (int) $row['report_id'] . ':' . (int) $row['id'];
         }],
+        // コメントの型の欄ごとの中身と、直す前の文（K-083）
+        ['report_field_comments', 'parts_enc', '1 = 1', function (array $row): string {
+            return 'cmtparts:' . (int) $row['report_id'] . ':' . (int) $row['id'];
+        }],
+        ['report_comment_history', 'old_enc', '1 = 1', function (array $row): string {
+            return 'cmthist:' . (int) $row['report_id'] . ':' . (int) $row['comment_id'] . ':' . (int) $row['id'];
+        }],
         ['adhoc_response_values', 'value_text', 'is_encrypted = 1', function (array $row): string {
             return survey_aad((int) $row['response_id'], (int) $row['request_field_id']);
         }],

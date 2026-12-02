@@ -34,6 +34,8 @@ ENCRYPTED = [
     ("report_value_history", "old_value", "is_encrypted = 1", "'rvh:' . $r['report_id'] . ':' . $r['field_id'] . ':' . $r['report_project_id'] . ':' . $r['revision'] . ':old'"),
     ("report_value_history", "new_value", "is_encrypted = 1", "'rvh:' . $r['report_id'] . ':' . $r['field_id'] . ':' . $r['report_project_id'] . ':' . $r['revision'] . ':new'"),
     ("report_field_comments", "comment_enc", "1 = 1", "'cmt:' . $r['report_id'] . ':' . $r['id']"),
+    ("report_field_comments", "parts_enc", "1 = 1", "'cmtparts:' . $r['report_id'] . ':' . $r['id']"),
+    ("report_comment_history", "old_enc", "1 = 1", "'cmthist:' . $r['report_id'] . ':' . $r['comment_id'] . ':' . $r['id']"),
     ("adhoc_response_values", "value_text", "is_encrypted = 1", "'arv:' . $r['response_id'] . ':' . $r['request_field_id']"),
     ("support_requests", "title_enc", "1 = 1", "'sreq_title:' . $r['id']"),
     ("support_requests", "body_enc", "1 = 1", "'sreq_body:' . $r['id']"),
@@ -122,7 +124,8 @@ def main():
         rows = {
             "lead_recovery_requests": {"user_id": 1, "requester_id": 1, "requester_name": "x", "requester_role": "x", "reason": "x", "status": "pending", "first_half_enc": "x"},
             "report_value_history": {"report_id": report_id, "field_id": field_id, "revision": 1, "old_value": "x", "new_value": "x", "is_encrypted": 1, "user_id": 1},
-            "report_field_comments": {"report_id": report_id, "user_id": 2, "comment_enc": "x"},
+            "report_field_comments": {"report_id": report_id, "user_id": 2, "comment_enc": "x", "parts_enc": "x"},
+            "report_comment_history": {"comment_id": 1, "report_id": report_id, "old_enc": "x", "edited_by": 2},
             "adhoc_requests": {"department_id": 1, "title": "x", "created_by": 2, "status": "open", "result_visibility": "detail"},
             "adhoc_request_fields": {"request_id": 1, "label": "x", "field_type": "single_text"},
             "adhoc_request_targets": {"request_id": 1, "user_id": 5},
@@ -130,7 +133,9 @@ def main():
             "adhoc_response_values": {"response_id": 1, "request_field_id": 1, "value_text": "x", "is_encrypted": 1},
             "support_requests": {"kind": "bug", "user_id": 2, "department_id": 1, "title_enc": "x", "body_enc": "x"},
             "support_request_messages": {"request_id": 1, "user_id": 1, "body_enc": "x"},
-            "faq_chat_logs": {"question_enc": "x", "user_id": 5, "conversation_id": "verify", "role": "member", "result": "matched"},
+            # 記録の画面は直近 30 日だけを出すので、聞いた日時は今にする（決まった日付にすると、日がたつと画面に出なくなる）
+            "faq_chat_logs": {"question_enc": "x", "user_id": 5, "conversation_id": "verify", "role": "member", "result": "matched",
+                              "asked_at": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")},
             "expense_sheets": {"user_id": 5, "data_enc": "x"},
             "goal_sheets": {"user_id": 5, "fiscal_year": 2026, "kind": "general", "data_enc": "x"},
             "goal_sheet_comments": {"sheet_id": 1, "body_enc": "x"},
@@ -146,12 +151,14 @@ def main():
                 except sqlite3.IntegrityError as error:
                     print("    準備: %s に入れられません（%s）" % (table, error))
         execute("UPDATE user_backup_codes SET code_enc = 'x' WHERE code_enc IS NULL")
+        if "parts_enc" in columns("report_field_comments"):
+            execute("UPDATE report_field_comments SET parts_enc = 'x' WHERE parts_enc = ''")   # 型の欄の中身（K-083）がない前のコメントにも入れる
         code = ""
         for number, (table, column, condition, aad) in enumerate(present_targets()):
             plain = "'平文%d-' . $r['rr']" % number
             if table == "user_backup_codes":
                 plain = "sprintf('ab%08d', $r['rr'])"   # 予備のコードは半角 10 文字
-            if table in ("expense_sheets", "goal_sheets"):
+            if table in ("expense_sheets", "goal_sheets") or column == "parts_enc":
                 plain = "json_encode(['full_name' => %s], JSON_UNESCAPED_UNICODE)" % plain
             code += ("foreach (db_all(\"SELECT rowid AS rr, * FROM %s WHERE %s AND %s = 'x'\") as $r) { db_exec('UPDATE %s SET %s = ? WHERE rowid = ?', [enc(%s, %s), $r['rr']]); }"
                      % (table, condition, column, table, column, plain, aad))
