@@ -121,7 +121,18 @@ $adminCheckAlerts = $isPersonalOfAdmin ? admin_check_alerts_for_others($uid, tru
 render('home', [
     'conductAlertCounts'          => conduct_alert_counts($user),   // 困った書き込みの知らせ（K-083 の第 2 段）
     'reflectionAwaitingCount'     => tanka_awaiting_reply_count($user),   // 返事をしていない業務の振り返り（G-29。課長・課長代理）
+    'forcedLogoutList'            => forced_logout_notices((int) $user['id']),   // 強制ログアウトの知らせ（本人に 7 日。K-093）
     'dbMaintEventList'            => can_manage_system($user) ? db_maint_recent_events() : [],   // DB の保守（K-084）。管理者・補佐全員に 7 日出す
+    // 補佐（開発担当）の鍵の承認待ち（承認を出せる人に）と、保守の承認の期限が近い知らせ（補佐（開発担当）に）（K-091）
+    'dbMaintPendingKeyCount'      => db_maint_is_supported() && db_maint_can_approve($user) ? count(db_maint_pending_keys()) : 0,
+    'dbMaintApprovalExpiresAt'    => (function () use ($user): ?string {
+        if (!db_maint_is_supported() || !is_admin_deputy_lead($user) || is_admin($user)) {
+            return null;
+        }
+        $leadApproval = db_maint_active_approval((int) $user['id']);
+        return $leadApproval !== null && (string) $leadApproval['expires_at'] <= date('Y-m-d H:i:s', time() + DB_MAINT_APPROVAL_WARN_DAYS * 86400)
+            ? (string) $leadApproval['expires_at'] : null;
+    })(),
     'adminNoticeList'             => admin_check_notices_for($uid),
     'adminCheckList'              => admin_check_pending_for($uid),
     'adminCheckAlerts'            => $adminCheckAlerts,

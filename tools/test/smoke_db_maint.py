@@ -6,6 +6,8 @@
 - 画面で確かめて反映する。写しのあとの記録・ログインの状態は引き継ぐ。元に戻すで戻る
 - 署名の書き換え・同じ写しから 2 回・写しのあとのサーバーの変更・DB の形の違いは止める
 - DB の形を新しくするボタン・サーバーに控えを作るボタン・鍵の取り消し・ホームの知らせ・システム管理者だけ
+- 補佐（開発担当）の保守（K-091）: 3 つの画面（システム管理者・補佐（開発担当）・ふつうの補佐）、鍵の承認待ち・承認、保守の承認（14 日）・取り消し・期限、
+  承認があるときだけの作業（写し・取り込み・元に戻す）、承認が無い・切れた・取り消したときは止める
 
     php tools/test/dev_seed.php --yes
     python3 tools/test/smoke_db_maint.py --base http://127.0.0.1:8000 --db app/data/dev.sqlite
@@ -124,7 +126,7 @@ def main():
     original_name = one("SELECT name FROM departments WHERE id = ?", department_id)
 
     section("G-28", "この版を初めて上げた直後（保守の表がまだ無い）: DB の形を新しくするだけを出す")
-    for table_name in ("db_maint_events", "db_maint_exports", "db_maint_keys"):
+    for table_name in ("db_maint_events", "db_maint_exports", "db_maint_keys", "db_maint_approvals"):
         database().execute("DROP TABLE " + table_name)
     database().execute("ALTER TABLE support_reply_templates DROP COLUMN kind")   # あとから足した列が無い古い DB（足した列を画面に出す）
     status_code, page_html = page("admin01")
@@ -137,6 +139,15 @@ def main():
     check("DB の形を新しくすると、保守の表ができ、ふだんの画面になる", "DB の形を新しくしました" in page_html
           and one("SELECT COUNT(*) FROM sqlite_master WHERE name IN ('db_maint_keys', 'db_maint_exports', 'db_maint_events')") == 3 and "鍵を登録する" in page_html)
     check("DB の形を新しくすると、足した列を画面に出す", "<li>support_reply_templates.kind を追加</li>" in page_html)
+    # 表の作り直し（migrate.php と同じ）も、画面のボタンで流す（前は流していなかった）。古い形の保守の記録の表を置いて確かめる
+    database().execute("DROP TABLE db_maint_events")
+    database().execute("CREATE TABLE db_maint_events (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL CHECK (kind IN ('key_add', 'key_revoke', 'export', 'migrate', 'backup', 'import', 'revert')),"
+                       " user_id INTEGER REFERENCES users(id), detail TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL)")
+    database().execute("INSERT INTO db_maint_events (kind, user_id, detail, created_at) VALUES ('backup', NULL, '古い形の行', datetime('now'))")
+    status_code, page_html = post("admin01", {"action": "migrate"}, reauth=True)
+    check("画面の「DB の形を新しくする」でも、表の作り直しを流す（保守の記録の種類を足す。行は残る）", "db_maint_events の種類に" in page_html
+          and "approval_grant" in (one("SELECT sql FROM sqlite_master WHERE name = 'db_maint_events'") or "")
+          and one("SELECT COUNT(*) FROM db_maint_events WHERE detail = '古い形の行'") == 1, re.findall(r"<li>[^<]*</li>", page_html)[:4])
     post("admin01", {"action": "maintenance_end"}, path="/admin/index.php")
 
     section("G-28", "DB の保守（K-084）: 使える人と、メンテナンス中だけの操作")
@@ -364,7 +375,116 @@ def main():
     status_code, page_html = post("admin01", {"action": "export"})
     check("鍵が無ければ写しを作れない", "鍵が登録されていないので" in page_html)
     check("保守の操作を記録に残す", one("SELECT COUNT(*) FROM access_logs WHERE target LIKE 'db_maint:%'") >= 6)
+
+    # ---- 補佐（開発担当）の保守（K-091。K-079 の第 2 段） ----
+    section("G-28", "補佐（開発担当）の保守: 3 つの画面と、使える人")
+    lead_id, deputy_id = users["hosa01"]["id"], users["ippan_b1"]["id"]
+    database().execute("UPDATE users SET is_admin_deputy_lead = 1 WHERE id = ?", (lead_id,))   # hosa01 を補佐（開発担当）に
+    database().execute("UPDATE users SET is_admin_deputy = 1 WHERE id = ?", (deputy_id,))       # ippan_b1 をふつうの補佐に（承認する人）
+    for login_id in ("hosa01", "ippan_b1"):
+        clients.pop(login_id, None)
+    lead_path, deputy_path = "/admin/db_maint_lead.php", "/admin/db_maint_deputy.php"
+    status_code, lead_html = page("hosa01", lead_path)
+    check("補佐（開発担当）は「DB の保守（補佐（開発担当））」を開け、メニューに出る", status_code == 200 and "DB の保守（補佐（開発担当））" in lead_html
+          and lead_path in page("hosa01", "/index.php")[1])
+    check("承認が無いうちは、そう出て、作業の節を出さない（鍵の登録は出る）", "保守の承認がありません" in lead_html and 'value="export"' not in lead_html and "鍵を登録する" in lead_html)
+    status_code, deputy_html = page("ippan_b1", deputy_path)
+    check("ふつうの補佐は「DB の保守（補佐）」を開け、メニューに出る（承認の節だけ）", status_code == 200 and "補佐（開発担当）の保守の承認" in deputy_html
+          and 'value="export"' not in deputy_html and "鍵を登録する" not in deputy_html and deputy_path in page("ippan_b1", "/index.php")[1])
+    for login_id, path in (("hosa01", "/admin/db_maint.php"), ("hosa01", deputy_path), ("ippan_b1", "/admin/db_maint.php"), ("ippan_b1", lead_path),
+                           ("admin01", lead_path), ("admin01", deputy_path)):
+        check("ほかの人の画面は開けない（403）: %s %s" % (login_id, path), page(login_id, path)[0] == 403)
+    # DB の参考情報（K-092）: 承認が無くても見られる。数と大きさだけで、行の中身は出さない
+    user_count = one("SELECT COUNT(*) FROM users")
+    reference_match = re.search(r"<td>利用者</td><td><code>users</code></td><td>([\d,]+)</td>", lead_html)
+    check("補佐（開発担当）の画面に DB の参考情報（DB の大きさ・SQLite の版・表ごとの行数）。承認が無くても見られる", "DB の参考情報" in lead_html and "SQLite の版" in lead_html
+          and reference_match is not None and int(reference_match.group(1).replace(",", "")) == user_count, reference_match.group(1) if reference_match else None)
+    department_names = [row[0] for row in database().execute("SELECT name FROM departments")]
+    reference_section = lead_html[lead_html.find("DB の参考情報"):lead_html.find("直近 7 日の保守の記録")]
+    check("DB の参考情報には、行の中身（課の名前など）を出さない", reference_section != "" and not any(name in reference_section for name in department_names))
+    check("システム管理者の画面にも DB の参考情報、ふつうの補佐の画面には出さない", "DB の参考情報" in page("admin01")[1] and "DB の参考情報" not in deputy_html)
+    status_code, _ = post("hosa01", {"action": "export"}, path=lead_path)
+    check("承認が無いと、補佐（開発担当）は写しを作れない（403）", status_code == 403, status_code)
+    status_code, _ = post("hosa01", {"action": "approval_grant"}, path=lead_path, reauth=True)
+    check("補佐（開発担当）は、自分に承認を出せない（403）", status_code == 403 and one("SELECT COUNT(*) FROM db_maint_approvals") == 0, status_code)
+    status_code, _ = post("ippan_b1", {"action": "export"}, path=deputy_path)
+    check("ふつうの補佐は作業できない（403）", status_code == 403, status_code)
+
+    section("G-28", "補佐（開発担当）の鍵: 承認待ち → 承認")
+    lead_key_path = os.path.join(work_directory, "lead.rkmkey")
+    return_code, keygen_output = tool("keygen", "--out", lead_key_path, "--label", "開発の端末", "--passphrase-file", passphrase_path)
+    lead_public_key = re.search(r"(rkm1:\S+)", keygen_output)
+    lead_fingerprint = re.search(r"見比べる文字: ([0-9A-F-]{19})", keygen_output)
+    status_code, lead_html = post("hosa01", {"action": "key_add", "label": "開発の端末", "public_key": lead_public_key.group(1) if lead_public_key else ""}, path=lead_path, reauth=True)
+    lead_key_row_id = one("SELECT id FROM db_maint_keys WHERE user_id = ? AND revoked_at IS NULL", lead_id)
+    check("補佐（開発担当）が鍵を登録すると、承認待ちになる（見比べる文字を出す）", lead_key_row_id is not None and one("SELECT approved_at FROM db_maint_keys WHERE id = ?", lead_key_row_id) is None
+          and "承認待ち" in lead_html and lead_fingerprint is not None and lead_fingerprint.group(1) in lead_html, status_code)
+    check("承認待ちの鍵は、写しを読める鍵に入らない", one("SELECT COUNT(*) FROM db_maint_keys WHERE approved_at IS NOT NULL AND revoked_at IS NULL") == 0)
+    deputy_home_html = page("ippan_b1", "/index.php")[1]
+    check("承認する人のホームに、承認待ちの鍵の知らせ（1 件）", "承認を待っています（1 件）" in deputy_home_html and deputy_path in deputy_home_html)
+    check("ほかの人のホームには出ない", "承認を待っています" not in page("kacho_a", "/index.php")[1])
+    status_code, deputy_html = page("ippan_b1", deputy_path)
+    check("ふつうの補佐の画面に、承認待ちの鍵と見比べる文字", lead_fingerprint is not None and lead_fingerprint.group(1) in deputy_html and 'value="key_approve"' in deputy_html)
+    status_code, deputy_html = post("ippan_b1", {"action": "key_approve", "key_id": str(lead_key_row_id)}, path=deputy_path, reauth=True, password="wrong-password")
+    check("承認はパスワードが違うと行わない", "パスワードが違います" in deputy_html and one("SELECT approved_at FROM db_maint_keys WHERE id = ?", lead_key_row_id) is None)
+    status_code, deputy_html = post("ippan_b1", {"action": "key_approve", "key_id": str(lead_key_row_id)}, path=deputy_path, reauth=True)
+    check("ふつうの補佐が鍵を承認できる（承認した人を残す）", one("SELECT approved_by FROM db_maint_keys WHERE id = ?", lead_key_row_id) == deputy_id and "鍵を承認しました" in deputy_html)
+    status_code, _ = post("ippan_b1", {"action": "key_approve", "key_id": str(lead_key_row_id)}, path=deputy_path, reauth=True)
+    check("承認済みの鍵は、もう承認できない（404）", status_code == 404, status_code)
+    check("鍵が承認済みでも、保守の承認が無ければ使えない（作業できない）", post("hosa01", {"action": "export"}, path=lead_path)[0] == 403)
+
+    section("G-28", "保守の承認（14 日）と、承認があるときだけの作業")
+    status_code, deputy_html = post("ippan_b1", {"action": "approval_grant"}, path=deputy_path, reauth=True)
+    approval_row = database().execute("SELECT approved_by, expires_at, julianday(expires_at) - julianday(approved_at) FROM db_maint_approvals ORDER BY id DESC LIMIT 1").fetchone()
+    check("ふつうの補佐が保守の承認を出せる（14 日）", approval_row is not None and approval_row[0] == deputy_id and abs(approval_row[2] - 14) < 0.01 and "保守の承認を出しました" in deputy_html,
+          approval_row)
+    status_code, lead_html = page("hosa01", lead_path)
+    check("補佐（開発担当）の画面に、承認と期限が出て、作業の節が出る", "保守の承認があります" in lead_html and 'value="export"' in lead_html)
+    status_code, lead_html = post("hosa01", {"action": "export"}, path=lead_path)
+    lead_export_path = files("rkx")[-1] if files("rkx") else ""
+    check("承認があると、補佐（開発担当）が写しを作れる", status_code == 200 and ".rkx を作りました" in lead_html and lead_export_path != "", status_code)
+    lead_work_path = os.path.join(work_directory, "lead_open.sqlite")
+    return_code, open_output = tool("open", lead_export_path, "--key", lead_key_path, "--out", lead_work_path, "--passphrase-file", passphrase_path)
+    check("その写しは、補佐（開発担当）の鍵で開ける", return_code == 0, open_output[-200:])
+    lead_import_path = os.path.join(work_directory, "lead_import.rki")
+    work_connection = sqlite3.connect(lead_work_path, isolation_level=None)
+    work_connection.execute("UPDATE departments SET name = name || '（開発担当が直した）' WHERE id = %d" % department_id)
+    work_connection.close()
+    return_code, seal_output = tool("seal", lead_work_path, "--from", lead_export_path, "--key", lead_key_path, "--note", "開発担当の直し", "--out", lead_import_path, "--passphrase-file", passphrase_path)
+    lead_import_name = upload(lead_import_path) if return_code == 0 else ""
+    status_code, lead_html = post("hosa01", {"action": "import_check", "file": lead_import_name}, path=lead_path)
+    check("補佐（開発担当）の鍵で署名した取り込みを確かめられる", "取り込みの確かめ" in lead_html and "（開発担当が直した）" in lead_html and "取り込めません" not in lead_html)
+    release_database()
+    status_code, lead_html = post("hosa01", {"action": "import_apply", "file": lead_import_name}, path=lead_path, reauth=True)
+    check("補佐（開発担当）が反映できる", one("SELECT name FROM departments WHERE id = ?", department_id) == original_name + "（開発担当が直した）" and "取り込みました" in lead_html)
+    release_database()
+    status_code, lead_html = post("hosa01", {"action": "revert"}, path=lead_path, reauth=True)
+    check("補佐（開発担当）が元に戻せる", one("SELECT name FROM departments WHERE id = ?", department_id) == original_name and "戻しました" in lead_html)
+    database().execute("UPDATE db_maint_approvals SET expires_at = datetime('now', 'localtime', '+1 day') WHERE revoked_at IS NULL")
+    check("承認の期限が近いと、補佐（開発担当）のホームに知らせる", "DB の保守の承認が、もうすぐ切れます" in page("hosa01", "/index.php")[1])
+
+    section("G-28", "承認の取り消し・期限切れでは作業できない")
+    status_code, admin_html = post("admin01", {"action": "approval_revoke"}, reauth=True)
+    check("システム管理者が保守の承認を取り消せる", one("SELECT COUNT(*) FROM db_maint_approvals WHERE revoked_at IS NULL") == 0 and "保守の承認を取り消しました" in admin_html)
+    check("取り消すと、補佐（開発担当）は作業できない（403）", post("hosa01", {"action": "export"}, path=lead_path)[0] == 403)
+    status_code, admin_html = post("admin01", {"action": "export"})
+    check("取り消すと、補佐（開発担当）の鍵は写しを読める鍵に入らない（ほかに鍵が無ければ写しを作れない）", "鍵が登録されていないので" in admin_html)
+    status_code, admin_html = post("admin01", {"action": "approval_grant"}, reauth=True)
+    check("システム管理者も保守の承認を出せる", one("SELECT approved_by FROM db_maint_approvals ORDER BY id DESC LIMIT 1") == users["admin01"]["id"])
+    database().execute("UPDATE db_maint_approvals SET expires_at = '2000-01-01 00:00:00'")
+    check("期限が切れると、補佐（開発担当）は作業できない（403）", post("hosa01", {"action": "export"}, path=lead_path)[0] == 403)
+    check("期限が切れると、補佐（開発担当）の画面に「承認がありません」", "保守の承認がありません" in page("hosa01", lead_path)[1])
+    check("承認の履歴（取り消し・期限切れ）が出る", "取り消し" in page("admin01")[1] and "期限切れ" in page("admin01")[1])
+    status_code, _ = post("hosa01", {"action": "key_revoke", "key_id": str(key_row_id)}, path=lead_path, reauth=True)
+    check("補佐（開発担当）は、ほかの人の鍵を取り消せない（404）", status_code == 404, status_code)
+    status_code, lead_html = post("hosa01", {"action": "key_revoke", "key_id": str(lead_key_row_id)}, path=lead_path, reauth=True)
+    check("補佐（開発担当）は、自分の鍵を止められる（承認が無くても）", one("SELECT revoked_at FROM db_maint_keys WHERE id = ?", lead_key_row_id) is not None and "鍵を取り消しました" in lead_html)
+    check("鍵の承認・保守の承認・取り消しを、保守の記録に残す", one("SELECT COUNT(*) FROM db_maint_events WHERE kind IN ('key_approve', 'approval_grant', 'approval_revoke')") >= 4)
     post("admin01", {"action": "maintenance_end"}, path="/admin/index.php")
+    for path in (lead_path, deputy_path):   # メンテナンス中は管理者・補佐のほかはログインできないので、終えてから確かめる
+        check("管理者・補佐でない人は開けない（403）: " + path, page("kacho_b", path)[0] == 403)
+    database().execute("UPDATE users SET is_admin_deputy_lead = 0 WHERE id = ?", (lead_id,))
+    database().execute("UPDATE users SET is_admin_deputy = 0 WHERE id = ?", (deputy_id,))
 
     for leftover_path in glob.glob(os.path.join(MAINTENANCE_DIRECTORY, "*")):
         if os.path.isfile(leftover_path):

@@ -64,6 +64,9 @@ $flashes = take_flashes();
       <div class="screen-help-body"><?= h_phrases($screenHelpText) ?> <a href="<?= h(url('/faq.php' . (($supportRequestScreenCode ?? null) !== null ? '?' . http_build_query(['screen' => $supportRequestScreenCode, 'from' => (string) ($_SERVER['REQUEST_URI'] ?? '')]) : ''))) ?>">よくある質問</a></div>
     </details>
   <?php endif; ?>
+  <?php if (($user ?? null) !== null && maintenance_state() === null && maintenance_pending_state() !== null): ?>
+    <div class="flash flash-error maintenance-pending-notice" role="alert"><?= h_phrases(maintenance_pending_notice_text()) ?></div>
+  <?php endif; ?>
   <?php if (($user ?? null) !== null && maintenance_state() !== null): ?>
     <div class="flash flash-error maintenance-notice" role="alert"><?= h_phrases(can_manage_system($user) ? msg('メンテナンス中です（管理者・補佐の画面）。ほかの人は保存などの操作ができません。終わったら管理のトップで「メンテナンスを終える」を押してください。') : maintenance_notice_text()) ?></div>
   <?php endif; ?>

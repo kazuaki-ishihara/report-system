@@ -122,7 +122,9 @@ const SUPPORT_REQUEST_SCREEN_ENTRY_PATHS = [
 function support_request_screen_choices(array $user): array
 {
     $menuPathSet = array_fill_keys(array_column(menu_items($user), 0), true);
-    if (isset($menuPathSet['/admin/db_maint.php'])) {
+    // G-28 には DB の保守の 3 つの画面も入る（K-091）
+    if (isset($menuPathSet['/admin/db_maint.php']) || isset($menuPathSet['/admin/db_maint_lead.php']) || isset($menuPathSet['/admin/db_maint_deputy.php'])
+        || isset($menuPathSet['/admin/sessions.php'])) {
         $menuPathSet['/admin/system.php'] = true;
     }
     $choiceByCode = [];
@@ -148,7 +150,7 @@ const SUPPORT_REQUEST_SCREEN_CODE_BY_TEMPLATE = [
     'account' => 'G-16', 'admin_messages' => 'G-17', 'comment_list' => 'G-18', 'comment_templates' => 'G-19', 'search' => 'G-20',
     'admin_home' => 'G-21', 'department_manage' => 'G-23', 'admin_notices' => 'G-24', 'faq' => 'G-25', 'admin_faq_logs' => 'G-25',
     'expense_list' => 'G-26', 'expense_edit' => 'G-26', 'goal_list' => 'G-27', 'goal_edit' => 'G-27', 'goal_criteria' => 'G-27',
-    'admin_system' => 'G-28', 'admin_errors' => 'G-28', 'admin_db_maint' => 'G-28', 'tanka_list' => 'G-29', 'tanka_edit' => 'G-29', 'tanka_fields' => 'G-29',
+    'admin_system' => 'G-28', 'admin_errors' => 'G-28', 'admin_db_maint' => 'G-28', 'admin_sessions' => 'G-28', 'tanka_list' => 'G-29', 'tanka_edit' => 'G-29', 'tanka_fields' => 'G-29',
 ];
 
 /** 開いていた画面の URL に残す問い合わせの項目（番号・月・課など。検索のキーワードなど自由な文字は残さない） */

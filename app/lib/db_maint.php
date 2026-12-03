@@ -12,16 +12,28 @@ require_once __DIR__ . '/db_maint_format.php';
 //   変わる中身を確かめてから入れ替える。入れ替える前の DB は控えに残し「元に戻す」で戻せる。
 //   DB の形を新しくする（migrate）は、メンテナンス中のボタンで行う（DB を外に出さない）。
 //   鍵の登録・取り消し・DB の形を新しくする・取り込み・元に戻すは、パスワードと 2 段階認証のコード（予備のコードは不可）を入れ直す。
-//   使えるのはシステム管理者（is_admin）だけ。行ったことは、管理者・補佐全員のホームに 7 日出し、記録に残す。
+//   行ったことは、管理者・補佐全員のホームに 7 日出し、記録に残す。
+//
+// 使う人と画面（K-091。K-079 の第 2 段）:
+//   ・システム管理者: 「DB の保守」（/admin/db_maint.php）。作業のすべてと、補佐（開発担当）の鍵の承認・保守の承認
+//   ・補佐（開発担当）: 「DB の保守（補佐（開発担当））」（/admin/db_maint_lead.php）。自分の鍵の登録（承認待ちになる）・止める。
+//     有効な保守の承認（14 日）があるときだけ、写し・取り込み・元に戻す・DB の形・控えの作業をする
+//   ・ふつうの補佐: 「DB の保守（補佐）」（/admin/db_maint_deputy.php）。補佐（開発担当）の鍵の承認・保守の承認を出す・取り消す
+//   補佐（開発担当）の鍵は、鍵が承認済みで、保守の承認が有効な間だけ使える（写しを読める・取り込みの署名に使える）
 // ====================================================================
 
 /** 写しを作ったあとも変わってよい表（管理者がログイン・閲覧するだけで変わる）。取り込みのときは、今の DB から引き継ぐ */
 const DB_MAINT_VOLATILE_TABLES = ['access_logs', 'error_events', 'admin_account_notices', 'request_keys', 'login_throttle', 'remembered_devices', 'app_state',
-                                   'db_maint_keys', 'db_maint_exports', 'db_maint_events'];
+                                   'db_maint_keys', 'db_maint_exports', 'db_maint_events', 'db_maint_approvals', 'active_sessions', 'forced_logouts'];
 /** 足すだけの表（取り込んだ DB に無い、新しい行だけを今の DB から足す） */
 const DB_MAINT_APPEND_TABLES = ['access_logs', 'error_events', 'admin_account_notices'];
 /** 丸ごと今の DB から写す表 */
-const DB_MAINT_REPLACE_TABLES = ['request_keys', 'login_throttle', 'remembered_devices', 'db_maint_keys', 'db_maint_exports', 'db_maint_events'];
+const DB_MAINT_REPLACE_TABLES = ['request_keys', 'login_throttle', 'remembered_devices', 'db_maint_keys', 'db_maint_exports', 'db_maint_events', 'db_maint_approvals',
+                                 'active_sessions', 'forced_logouts'];
+/** 保守の承認の期間（日。K-079・K-091） */
+const DB_MAINT_APPROVAL_DAYS = 14;
+/** 保守の承認の期限が近いと、補佐（開発担当）のホームに知らせる日数 */
+const DB_MAINT_APPROVAL_WARN_DAYS = 3;
 /** ログインで変わる利用者の列（今の DB から写す。2 段階認証のコードの使い回しを防ぐ・ログインの状態を保つ） */
 const DB_MAINT_USER_VOLATILE_COLUMNS = ['failed_count', 'locked_until', 'totp_last_step', 'session_version', 'password_hash'];
 /** 今の DB から写す app_state の名前 */
@@ -79,12 +91,141 @@ function db_maint_server_keypair(): array
     return ['private' => $privatePem, 'public' => (string) openssl_pkey_get_details($privateKey)['key']];
 }
 
-/** 有効な鍵（取り消していない・持ち主がシステム管理者のまま） */
+/**
+ * 使える鍵（写しを読める・取り込みの署名に使える）。取り消していない・持ち主が有効で凍結していない鍵のうち、
+ * 持ち主がシステム管理者の鍵と、持ち主が補佐（開発担当）で鍵が承認済み・保守の承認が有効な鍵（K-091）
+ */
 function db_maint_active_keys(): array
 {
+    $usableKeyList = [];
+    foreach (db_all(
+        'SELECT k.*, u.login_id, u.display_name, u.is_admin, u.is_admin_deputy, u.is_admin_deputy_lead FROM db_maint_keys k JOIN users u ON u.id = k.user_id
+          WHERE k.revoked_at IS NULL AND u.is_active = 1 AND u.frozen_at IS NULL ORDER BY k.id'
+    ) as $keyRow) {
+        if ((int) $keyRow['is_admin'] === 1
+            || ((int) $keyRow['is_admin_deputy_lead'] === 1 && $keyRow['approved_at'] !== null && db_maint_active_approval((int) $keyRow['user_id']) !== null)) {
+            $usableKeyList[] = $keyRow;
+        }
+    }
+    return $usableKeyList;
+}
+
+/**
+ * DB の参考情報（補佐（開発担当）・システム管理者の画面。K-092）。数と大きさだけで、行の中身は出さない。
+ *
+ * @return array{fileBytes: int, walBytes: int, sqliteVersion: string, pageSize: int, pageCount: int, freePageCount: int, journalMode: string,
+ *               tableList: array<int, array{name: string, label: string, rowCount: int, columnCount: int}>, totalRowCount: int}
+ */
+function db_maint_reference_info(): array
+{
+    $databasePath = (string) cfg('db_path');
+    $pdo = db();
+    $tableList = [];
+    $totalRowCount = 0;
+    foreach (db_maint_table_names($pdo) as $tableName) {
+        $rowCount = (int) $pdo->query('SELECT COUNT(*) FROM "' . str_replace('"', '""', $tableName) . '"')->fetchColumn();
+        $totalRowCount += $rowCount;
+        $tableList[] = ['name' => $tableName, 'label' => db_maint_table_label($tableName), 'rowCount' => $rowCount, 'columnCount' => count(db_maint_column_names($pdo, $tableName))];
+    }
+    return [
+        'fileBytes'     => is_file($databasePath) ? (int) filesize($databasePath) : 0,
+        'walBytes'      => is_file($databasePath . '-wal') ? (int) filesize($databasePath . '-wal') : 0,
+        'sqliteVersion' => (string) $pdo->query('SELECT sqlite_version()')->fetchColumn(),
+        'pageSize'      => (int) $pdo->query('PRAGMA page_size')->fetchColumn(),
+        'pageCount'     => (int) $pdo->query('PRAGMA page_count')->fetchColumn(),
+        'freePageCount' => (int) $pdo->query('PRAGMA freelist_count')->fetchColumn(),
+        'journalMode'   => (string) $pdo->query('PRAGMA journal_mode')->fetchColumn(),
+        'tableList'     => $tableList,
+        'totalRowCount' => $totalRowCount,
+    ];
+}
+
+/** 補佐（開発担当）の有効な保守の承認（取り消していない・期限の前のいちばん新しいもの）。無ければ null */
+function db_maint_active_approval(int $leadUserId): ?array
+{
+    if (db_val("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'db_maint_approvals'") === null) {
+        return null;
+    }
+    return db_one(
+        'SELECT a.*, u.display_name AS approver_name FROM db_maint_approvals a LEFT JOIN users u ON u.id = a.approved_by
+          WHERE a.lead_user_id = ? AND a.revoked_at IS NULL AND a.expires_at > ? ORDER BY a.id DESC LIMIT 1',
+        [$leadUserId, now()]
+    );
+}
+
+/** 今の補佐（開発担当）（有効な人。いなければ null） */
+function db_maint_lead_user(): ?array
+{
+    return db_one('SELECT * FROM users WHERE is_admin_deputy_lead = 1 AND is_active = 1 ORDER BY id LIMIT 1');
+}
+
+/** 保守の承認を出せる人か（システム管理者か、ふつうの補佐。補佐（開発担当）本人は出せない。凍結中は出せない） */
+function db_maint_can_approve(array $user): bool
+{
+    return (is_admin($user) || (is_admin_deputy($user) && !is_admin_deputy_lead($user))) && ($user['frozen_at'] ?? null) === null;
+}
+
+/** 承認待ちの鍵（補佐（開発担当）が登録して、まだ承認していないもの） */
+function db_maint_pending_keys(): array
+{
+    if (!db_maint_is_supported()) {
+        return [];
+    }
     return db_all(
         'SELECT k.*, u.login_id, u.display_name FROM db_maint_keys k JOIN users u ON u.id = k.user_id
-          WHERE k.revoked_at IS NULL AND u.is_active = 1 AND u.is_admin = 1 AND u.frozen_at IS NULL ORDER BY k.id'
+          WHERE k.revoked_at IS NULL AND k.approved_at IS NULL AND u.is_admin = 0 AND u.is_active = 1 ORDER BY k.id'
+    );
+}
+
+/** 鍵を承認する（承認待ちの、補佐（開発担当）の鍵だけ） */
+function db_maint_approve_key(array $approver, int $keyRowId): bool
+{
+    $keyRow = db_one('SELECT k.* FROM db_maint_keys k JOIN users u ON u.id = k.user_id WHERE k.id = ? AND k.revoked_at IS NULL AND k.approved_at IS NULL AND u.is_admin = 0',
+        [$keyRowId]);
+    if ($keyRow === null || (int) $keyRow['user_id'] === (int) $approver['id']) {
+        return false;
+    }
+    db_exec('UPDATE db_maint_keys SET approved_at = ?, approved_by = ? WHERE id = ?', [now(), (int) $approver['id'], $keyRowId]);
+    db_maint_event('key_approve', (int) $approver['id'], '補佐（開発担当）の鍵 ' . db_maint_fingerprint((string) $keyRow['key_id']) . '（' . $keyRow['label'] . '）を承認');
+    return true;
+}
+
+/** 補佐（開発担当）に保守の承認を出す（14 日）。出した承認の期限を返す（補佐（開発担当）がいなければ null） */
+function db_maint_grant_approval(array $approver): ?string
+{
+    $leadUser = db_maint_lead_user();
+    if ($leadUser === null || (int) $leadUser['id'] === (int) $approver['id']) {
+        return null;
+    }
+    $expiresAt = date('Y-m-d H:i:s', time() + DB_MAINT_APPROVAL_DAYS * 86400);
+    db_exec('INSERT INTO db_maint_approvals (lead_user_id, approved_by, approved_at, expires_at) VALUES (?, ?, ?, ?)',
+        [(int) $leadUser['id'], (int) $approver['id'], now(), $expiresAt]);
+    db_maint_event('approval_grant', (int) $approver['id'], '補佐（開発担当）' . $leadUser['display_name'] . ' さんに保守の承認を出した（' . display_datetime($expiresAt) . ' まで）');
+    return $expiresAt;
+}
+
+/** 保守の承認を取り消す（有効なものをすべて） */
+function db_maint_revoke_approval(array $approver): int
+{
+    $leadUser = db_maint_lead_user();
+    if ($leadUser === null) {
+        return 0;
+    }
+    $revokedCount = db_exec('UPDATE db_maint_approvals SET revoked_at = ?, revoked_by = ? WHERE lead_user_id = ? AND revoked_at IS NULL AND expires_at > ?',
+        [now(), (int) $approver['id'], (int) $leadUser['id'], now()]);
+    if ($revokedCount > 0) {
+        db_maint_event('approval_revoke', (int) $approver['id'], '補佐（開発担当）' . $leadUser['display_name'] . ' さんの保守の承認を取り消した');
+    }
+    return $revokedCount;
+}
+
+/** 保守の承認の履歴（新しい順） */
+function db_maint_approval_history(int $limit = 10): array
+{
+    return db_all(
+        'SELECT a.*, l.display_name AS lead_name, g.display_name AS approver_name, r.display_name AS revoker_name FROM db_maint_approvals a
+           JOIN users l ON l.id = a.lead_user_id JOIN users g ON g.id = a.approved_by LEFT JOIN users r ON r.id = a.revoked_by
+          ORDER BY a.id DESC LIMIT ' . max(1, $limit)
     );
 }
 
@@ -134,17 +275,19 @@ function db_maint_register_key(array $user, string $publicKeyText, string $label
     if (db_val('SELECT 1 FROM db_maint_keys WHERE key_id = ?', [$parsed['key_id']]) !== null) {
         return ['error' => msg('この鍵は、もう登録されています（取り消した鍵は登録し直せません。道具で作り直してください）')];
     }
-    db_exec('INSERT INTO db_maint_keys (user_id, label, key_id, enc_pub, sign_pub, created_at) VALUES (?, ?, ?, ?, ?, ?)',
-        [(int) $user['id'], $labelText, $parsed['key_id'], $parsed['enc_pub'], $parsed['sign_pub'], now()]);
-    db_maint_event('key_add', (int) $user['id'], '鍵 ' . db_maint_fingerprint($parsed['key_id']) . '（' . $labelText . '）を登録');
+    // システム管理者の鍵は登録してすぐ使える。補佐（開発担当）の鍵は承認待ち（K-091）
+    $isAdminKey = is_admin($user);
+    db_exec('INSERT INTO db_maint_keys (user_id, label, key_id, enc_pub, sign_pub, created_at, approved_at, approved_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+        [(int) $user['id'], $labelText, $parsed['key_id'], $parsed['enc_pub'], $parsed['sign_pub'], now(), $isAdminKey ? now() : null, $isAdminKey ? (int) $user['id'] : null]);
+    db_maint_event('key_add', (int) $user['id'], '鍵 ' . db_maint_fingerprint($parsed['key_id']) . '（' . $labelText . '）を登録' . ($isAdminKey ? '' : '（承認待ち）'));
     return ['fingerprint' => db_maint_fingerprint($parsed['key_id'])];
 }
 
-/** 鍵を取り消す */
+/** 鍵を取り消す（システム管理者はすべての鍵、補佐（開発担当）は自分の鍵だけ） */
 function db_maint_revoke_key(array $user, int $keyRowId): bool
 {
     $keyRow = db_one('SELECT * FROM db_maint_keys WHERE id = ? AND revoked_at IS NULL', [$keyRowId]);
-    if ($keyRow === null) {
+    if ($keyRow === null || (!is_admin($user) && (int) $keyRow['user_id'] !== (int) $user['id'])) {
         return false;
     }
     db_exec('UPDATE db_maint_keys SET revoked_at = ? WHERE id = ?', [now(), $keyRowId]);
@@ -276,9 +419,11 @@ function db_maint_create_export(array $user): ?string
 function db_maint_migrate(array $user): array
 {
     $backupPath = backup_create();
-    $logLineList = tx(function (PDO $pdo): array {
+    // 表の作り直し（migrate.php と同じ。外部キーを止めるので、トランザクションの外で先に流す）。前は画面のボタンでは流していなかった
+    $logLineList = schema_rebuild_tables(db());
+    $logLineList = array_merge($logLineList, tx(function (PDO $pdo): array {
         return schema_ensure($pdo);
-    });
+    }));
     db_maint_event('migrate', (int) $user['id'], 'DB の形を新しくした（' . count($logLineList) . ' 行。控え ' . basename($backupPath) . '）');
     return $logLineList;
 }

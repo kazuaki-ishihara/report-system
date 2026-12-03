@@ -46,6 +46,7 @@ require_once APP_DIR . '/lib/org_csv.php';
 require_once APP_DIR . '/lib/export.php';
 require_once APP_DIR . '/lib/retention.php';
 require_once APP_DIR . '/lib/support_request.php';
+require_once APP_DIR . '/lib/active_session.php';
 require_once APP_DIR . '/lib/user_theme.php';
 require_once APP_DIR . '/lib/maintenance.php';
 require_once APP_DIR . '/lib/backup.php';

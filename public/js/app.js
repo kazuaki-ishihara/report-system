@@ -957,6 +957,28 @@
       }
       sendAutosave();
     }, 60000);
+    // メンテナンス・強制ログアウトの予告（K-095）: 20 秒ごとに様子を見て（操作とはみなさない）、予告が出ていれば入力をすぐ下書きに保存する
+    var graceNoticeShown = false;
+    if (sessionCheckUrl) {
+      window.setInterval(function () {
+        if (stopped || document.hidden && !dirty) { return; }
+        fetch(sessionCheckUrl + (sessionCheckUrl.indexOf('?') < 0 ? '?' : '&') + 'peek=1', { credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' } })
+          .then(function (response) { return response.ok ? response.json() : null; })
+          .then(function (sessionInfo) {
+            if (!sessionInfo || !sessionInfo.ok) { return; }
+            var leftSecondsList = [sessionInfo.maintenance_in, sessionInfo.logout_in].filter(function (leftSeconds) { return typeof leftSeconds === 'number'; });
+            if (!leftSecondsList.length) { return; }
+            if (!graceNoticeShown) {
+              graceNoticeShown = true;
+              showAutosaveStatus(typeof sessionInfo.logout_in === 'number'
+                ? M('まもなくログインが切られます。書いている内容を下書きに保存します')
+                : M('まもなくメンテナンスのため保存できなくなります。書いている内容を下書きに保存します'));
+            }
+            sendAutosave();
+          })
+          .catch(function () { /* 様子見の失敗は無視する（自動保存は 60 秒ごとに続く） */ });
+      }, 20000);
+    }
     var sendAutosave = function () {
       if (!dirty || stopped || form.dataset.submitting === '1') { return; }
       dirty = false;

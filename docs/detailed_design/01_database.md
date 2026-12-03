@@ -66,6 +66,9 @@ SQLite 3。テーブルは `app/lib/schema.php` の `schema_ensure()` で作る�
 | | `db_maint_keys` | DB の保守の鍵（システム管理者の端末ごとの公開鍵。G-28 §10。K-084） |
 | | `db_maint_exports` | DB の暗号化した写しの記録（表ごとの印・取り込んだ日時） |
 | | `db_maint_events` | DB の保守で行ったこと（管理者・補佐のホームに 7 日出す） |
+| | `db_maint_approvals` | 補佐（開発担当）の保守の承認（14 日。G-28 §10.8。K-091） |
+| | `active_sessions` | アクセス中の利用者（ログインごとの最後の操作。G-28 §11。K-093） |
+| | `forced_logouts` | 強制ログアウトの記録（本人のホームに 7 日。G-28 §11。K-093） |
 | 要望・依頼 | `support_requests` | 課長・確認者からシステム管理者への要望・依頼（G-22。件名・本文は暗号化） |
 | | `support_request_messages` | 要望・依頼のやり取り（返信・状態の変更。本文は暗号化） |
 | | `support_reply_templates` | 要望・依頼の返信の定型文（便利機能 B） |
@@ -674,7 +677,44 @@ CREATE TABLE IF NOT EXISTS db_maint_keys (
     enc_pub TEXT NOT NULL,                           -- 暗号化用の公開鍵（RSA-3072。PEM）
     sign_pub TEXT NOT NULL,                          -- 署名用の公開鍵（RSA-3072。PEM）
     created_at TEXT NOT NULL,
-    revoked_at TEXT
+    revoked_at TEXT,
+    approved_at TEXT,                                -- 鍵の承認の日時（補佐（開発担当）の鍵は承認するまで使えない。システム管理者の鍵は登録の日時。K-091）
+    approved_by INTEGER REFERENCES users(id)
+);
+
+-- アクセス中の利用者（G-28 §11。K-093）。ログインごとに 1 行。セッションの ID は残さずハッシュを鍵にする。1 日より古いものは片付ける
+CREATE TABLE IF NOT EXISTS active_sessions (
+    session_key TEXT PRIMARY KEY,                  -- セッションの ID の SHA-256
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    login_at TEXT NOT NULL,
+    last_seen_at TEXT NOT NULL,                    -- 最後の操作（1 分に 1 回だけ書く）
+    client_text TEXT NOT NULL DEFAULT ''           -- 端末の種類（版は残さない）
+);
+CREATE INDEX IF NOT EXISTS ix_active_sessions_seen ON active_sessions (last_seen_at);
+
+-- 強制ログアウトの記録（G-28 §11。K-093。本人のホームに 7 日知らせる）
+CREATE TABLE IF NOT EXISTS forced_logouts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id),   -- ログインを切られた人
+    actor_id INTEGER NOT NULL REFERENCES users(id),  -- 切った人
+    actor_name TEXT NOT NULL,
+    actor_role TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    logout_at TEXT NOT NULL,                         -- 切る時刻（押してから 1 分後。K-095）
+    applied_at TEXT                                  -- 切った時刻（その人の次の操作で当てる）
+);
+CREATE INDEX IF NOT EXISTS ix_forced_logouts_user ON forced_logouts (user_id, applied_at);
+
+-- 補佐（開発担当）の保守の承認（G-28 §10.8。K-079 の第 2 段・K-091）。システム管理者か、ふつうの補佐が出す。14 日。いつでも取り消せる
+CREATE TABLE IF NOT EXISTS db_maint_approvals (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    lead_user_id INTEGER NOT NULL REFERENCES users(id),   -- 承認を受けた補佐（開発担当）
+    approved_by INTEGER NOT NULL REFERENCES users(id),    -- 承認した人
+    approved_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL,                             -- 出した日時から 14 日
+    revoked_at TEXT,
+    revoked_by INTEGER REFERENCES users(id)
 );
 
 CREATE TABLE IF NOT EXISTS db_maint_exports (
@@ -689,7 +729,7 @@ CREATE TABLE IF NOT EXISTS db_maint_exports (
 
 CREATE TABLE IF NOT EXISTS db_maint_events (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    kind TEXT NOT NULL CHECK (kind IN ('key_add', 'key_revoke', 'export', 'migrate', 'backup', 'import', 'revert')),
+    kind TEXT NOT NULL CHECK (kind IN ('key_add', 'key_revoke', 'export', 'migrate', 'backup', 'import', 'revert', 'key_approve', 'approval_grant', 'approval_revoke')),   -- 種類を足すときは表を作り直す（schema_widen_db_maint_event_kinds()）
     user_id INTEGER REFERENCES users(id),
     detail TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL

@@ -19,7 +19,7 @@ import urllib.parse
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib_http import Client, check, csrf, login, section, summary  # noqa: E402
 
-VOLATILE_TABLES = {"access_logs", "request_keys", "login_throttle", "app_state", "sqlite_sequence", "faq_chat_logs"}
+VOLATILE_TABLES = {"access_logs", "request_keys", "login_throttle", "app_state", "sqlite_sequence", "faq_chat_logs", "active_sessions"}   # active_sessions: 画面を開くたびの最後の操作（K-093）
 MOBILE = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1"
 
 

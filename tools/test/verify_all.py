@@ -338,6 +338,7 @@ STEP_TABLE = [
     {"key": "security", "name": "予備のコードの確認・復旧コード・凍結・総入れ替え", "script": "smoke_security.py", "screen": "G-14", "secrets": True},
     {"key": "admin_check", "name": "管理のアカウントの点検（ふだんのアカウントへのログインの知らせ・点検の依頼・凍結）", "script": "smoke_admin_check.py", "screen": "G-14", "secrets": True},
     {"key": "maintenance", "name": "本番のデータの保守 第 1 段（お問い合わせ番号・エラーの記録・システムの状態）", "script": "smoke_maintenance.py", "screen": "G-28", "secrets": True},
+    {"key": "sessions", "name": "アクセス中の利用者（一覧・15 分・強制ログアウトと本人への知らせ・見られる人）", "script": "smoke_sessions.py", "screen": "G-28"},
     {"key": "db_maint", "name": "ライトプランでの DB の保守（鍵・写し・取り込み・元に戻す・DB の形・控え）", "script": "smoke_db_maint.py", "screen": "G-28", "secrets": True},
     {"key": "conduct", "name": "人から人への文の困った書き込み（コメントの型・止める・警告・直す前の文・本文・目標管理・要望・調査）", "script": "smoke_conduct.py", "screen": "G-05", "secrets": True},
     {"key": "codes_issue", "name": "予備のコードの発行（補佐（開発担当）のほかは使えない）", "script": "smoke_codes_issue.py", "screen": "G-14"},

@@ -28,6 +28,26 @@ $editUrl = url('/reports/edit.php?period=' . rawurlencode($period));
 <?php if ($conductAlertCounts['nobody'] > 0): ?>
   <div class="flash flash-error" role="alert"><?= h_phrases(msg('困った書き込みの知らせを受け取る人財管理者がいません（{count} 件）。組織・ユーザーで、人財管理者の印を付けてください', ['count' => $conductAlertCounts['nobody']])) ?></div>
 <?php endif; ?>
+<?php /** @var array $forcedLogoutList 強制ログアウトの知らせ（本人。直近 7 日。K-093） */ ?>
+<?php foreach ($forcedLogoutList as $forcedLogout): ?>
+  <div class="flash flash-error forced-logout-notice" role="alert">
+    <p><?= h_phrases(msg('{time} に、{name} さん（{role}）が、あなたのログインを切りました（強制ログアウト）。理由: {reason}。心当たりがなければ、システム管理者に知らせてください。', [
+        'time' => display_datetime((string) $forcedLogout['created_at']), 'name' => (string) $forcedLogout['actor_name'], 'role' => (string) $forcedLogout['actor_role'], 'reason' => (string) $forcedLogout['reason']])) ?></p>
+  </div>
+<?php endforeach; ?>
+<?php /** @var int $dbMaintPendingKeyCount 補佐（開発担当）の鍵の承認待ちの数（承認を出せる人。K-091） */ ?>
+<?php /** @var string|null $dbMaintApprovalExpiresAt 保守の承認の期限が近いとき、その期限（補佐（開発担当）。K-091） */ ?>
+<?php if ($dbMaintPendingKeyCount > 0): ?>
+  <div class="flash flash-info db-maint-pending" role="status">
+    <p><?= h_phrases(msg('補佐（開発担当）の保守の鍵が、承認を待っています（{count} 件）。', ['count' => $dbMaintPendingKeyCount])) ?>
+      <a href="<?= h(url(is_admin($user) ? '/admin/db_maint.php' : '/admin/db_maint_deputy.php')) ?>#lead-approval">承認の画面を開く</a></p>
+  </div>
+<?php endif; ?>
+<?php if ($dbMaintApprovalExpiresAt !== null): ?>
+  <div class="flash flash-info db-maint-expiring" role="status">
+    <p><?= h_phrases(msg('DB の保守の承認が、もうすぐ切れます（{until} まで）。続けて作業するときは、システム管理者か補佐に承認を出し直してもらってください。', ['until' => display_datetime($dbMaintApprovalExpiresAt)])) ?></p>
+  </div>
+<?php endif; ?>
 <?php /** @var array $dbMaintEventList DB の保守で行ったこと（直近 7 日。管理者・補佐。K-084） */ ?>
 <?php if ($dbMaintEventList): ?>
   <div class="flash flash-info db-maint-events" role="status">

@@ -46,12 +46,25 @@ if (is_post()) {
         $maintenanceErrorTextList[] = msg('メンテナンスは 7 日以内にしてください');
     }
     validate_text($maintenanceMessageText, msg('一言'), MAINTENANCE_MESSAGE_MAX_LENGTH, false, $maintenanceErrorTextList);
+    $graceSeconds = maintenance_grace_seconds();   // 押してからメンテナンス中になるまでの猶予（入力中の報告を下書きに保存させる。K-095）
+    if (!$maintenanceErrorTextList && $untilDateTime->getTimestamp() <= time() + $graceSeconds) {
+        $maintenanceErrorTextList[] = msg('終わる日時は、メンテナンス中になる時刻（{minutes} 分後）より後にしてください', ['minutes' => (int) ceil($graceSeconds / 60)]);
+    }
+    $hasMaintenanceKeys = db_maint_is_supported() && db_maint_active_keys();
+    if (!$maintenanceErrorTextList && $graceSeconds > 0) {
+        // 猶予のあとにメンテナンス中になる。DB の写しは、猶予の間の下書きの保存が済んでから作る（写しのあとの変更で取り込みが断られないように）
+        maintenance_start($untilDateTime->format('Y-m-d H:i:s'), $maintenanceMessageText, (int) $user['id'], $graceSeconds, $hasMaintenanceKeys);
+        audit_log('admin', 'maintenance:start:' . $untilDateTime->format('Y-m-d H:i'));
+        flash('success', msg('{starts} にメンテナンス中になります（{until} まで）。それまでの間に、報告を書いている人の入力を下書きに保存させます', [
+            'starts' => display_datetime(date('Y-m-d H:i:s', time() + $graceSeconds)), 'until' => display_datetime($untilDateTime->format('Y-m-d H:i:s'))]));
+        rk_done('/admin/index.php');
+    }
     if (!$maintenanceErrorTextList) {
         maintenance_start($untilDateTime->format('Y-m-d H:i:s'), $maintenanceMessageText, (int) $user['id']);
         audit_log('admin', 'maintenance:start:' . $untilDateTime->format('Y-m-d H:i'));
         flash('success', msg('メンテナンス中にしました（{until} まで）', ['until' => display_datetime($untilDateTime->format('Y-m-d H:i:s'))]));
         // 保守の鍵があれば、DB の暗号化した写しを自動で作る（ライトプランでの保守。K-084）
-        if (db_maint_is_supported() && db_maint_active_keys()) {
+        if ($hasMaintenanceKeys) {
             try {
                 $exportCode = db_maint_create_export($user);
                 flash('info', msg('DB の暗号化した写し {code}.rkx を作りました（DB の保守の画面）', ['code' => (string) $exportCode]));
@@ -194,5 +207,9 @@ render('admin_home', [
     'backupStatus'             => $canManageSystem ? backup_status() : null,
     'buildLabelText'           => $canManageSystem ? system_build_label(true) : '',   // 運用中の版（管理者と補佐全員に、ブランチの名前も出す。K-086）
     'maintenanceState'         => maintenance_state(),
+    'maintenancePendingState'  => maintenance_pending_state(),   // 猶予の間（K-095）
+    'maintenanceGraceMinutes'  => (int) ceil(maintenance_grace_seconds() / 60),
+    // メンテナンス中にすると追い出される人の数（画面を開いたときの数。ログインが切れていない人。管理者・補佐を除く。K-094）
+    'maintenanceTargetCount'   => $canManageSystem ? active_session_maintenance_target_count() : null,
     'maintenanceErrorTextList' => $maintenanceErrorTextList,
 ]);

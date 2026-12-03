@@ -138,9 +138,10 @@ function system_status_rows(): array
     };
     $add('上げてある版', system_build_label(true));
     $add('PHP の版', PHP_VERSION . (version_compare(PHP_VERSION, '8.3.0', '<') ? '（8.3 より古い。このシステムは 8.3 が前提）' : ''), version_compare(PHP_VERSION, '8.3.0', '<'));
-    foreach (['pdo_sqlite' => 'DB（SQLite）', 'openssl' => '暗号化', 'mbstring' => '日本語の文字', 'sodium' => '署名（保守用の鍵。第 2 段）', 'zip' => 'Excel の出力'] as $extensionName => $usage) {
+    // 使っている拡張だけを出す（sodium は使わない。保守用の鍵の暗号と署名は openssl で行う。K-084）
+    foreach (['pdo_sqlite' => 'DB（SQLite）', 'openssl' => '暗号化・保守用の鍵の暗号と署名', 'mbstring' => '日本語の文字', 'zip' => 'Excel の出力'] as $extensionName => $usage) {
         $isLoaded = extension_loaded($extensionName);
-        $add('PHP の拡張: ' . $extensionName, ($isLoaded ? 'あり' : 'なし') . '（' . $usage . '）', !$isLoaded && $extensionName !== 'sodium');
+        $add('PHP の拡張: ' . $extensionName, ($isLoaded ? 'あり' : 'なし') . '（' . $usage . '）', !$isLoaded);
     }
     if (is_file(dirname(APP_DIR) . '/_boot.php')) {
         $add('app の置き場所', 'サイトのフォルダーの中（app/。Web からは .htaccess で拒否）');

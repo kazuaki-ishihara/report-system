@@ -589,13 +589,18 @@ function menu_items(array $user): array
         $items[] = ['/admin/projects.php', '案件の管理', '管理'];
         $items[] = ['/admin/org.php', '組織・ユーザー', '管理'];
         $items[] = ['/admin/logs.php', '記録・削除データ', '管理'];
+        $items[] = ['/admin/sessions.php', 'アクセス中の利用者', '管理'];   // G-28 §11（システム管理者と補佐の全員。K-093）
         if (has_admin_authority($user)) {
             $items[] = ['/admin/security.php', 'アカウントの凍結', '管理'];   // G-14 §6.11（管理者・補佐（開発担当）。K-075）
             $items[] = ['/admin/system.php', 'システムの状態', '管理'];      // G-28（管理者・補佐（開発担当）。K-079 の第 1 段）
             $items[] = ['/admin/errors.php', 'エラーの記録', '管理'];        // G-28
             if (is_admin($user)) {
-                $items[] = ['/admin/db_maint.php', 'DB の保守', '管理'];   // G-28 §10（システム管理者だけ。K-084）
+                $items[] = ['/admin/db_maint.php', 'DB の保守', '管理'];   // G-28 §10（システム管理者だけ。K-084）。補佐（開発担当）の承認も出す（K-091）
+            } else {
+                $items[] = ['/admin/db_maint_lead.php', 'DB の保守（補佐（開発担当））', '管理'];   // 補佐（開発担当）。承認があるときだけ作業（K-091）
             }
+        } elseif (is_admin_deputy($user)) {
+            $items[] = ['/admin/db_maint_deputy.php', 'DB の保守（補佐）', '管理'];   // ふつうの補佐。補佐（開発担当）の鍵と保守の承認を出す（K-091）
         }
     }
     // 管理の画面が 1 つでもあれば、管理のトップ（G-21）を管理の先頭に置く

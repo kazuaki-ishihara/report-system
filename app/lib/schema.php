@@ -674,6 +674,38 @@ function schema_ensure(PDO $pdo): array
             created_at TEXT NOT NULL,
             revoked_at TEXT
         )",
+        // アクセス中の利用者（G-28 §11。K-093）。ログインごとに 1 行。セッションの ID は残さず、ハッシュを鍵にする。1 日より古いものは片付ける
+        "CREATE TABLE IF NOT EXISTS active_sessions (
+            session_key TEXT PRIMARY KEY,                  -- セッションの ID の SHA-256
+            user_id INTEGER NOT NULL REFERENCES users(id),
+            login_at TEXT NOT NULL,                        -- ログインした日時
+            last_seen_at TEXT NOT NULL,                    -- 最後の操作（1 分に 1 回だけ書く）
+            client_text TEXT NOT NULL DEFAULT ''           -- 端末の種類（PC／スマートフォンと、ブラウザー・OS の名前。版は残さない）
+        )",
+        "CREATE INDEX IF NOT EXISTS ix_active_sessions_seen ON active_sessions (last_seen_at)",
+        // 強制ログアウトの記録（K-093。本人のホームに 7 日知らせる）
+        "CREATE TABLE IF NOT EXISTS forced_logouts (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL REFERENCES users(id),   -- ログインを切られた人
+            actor_id INTEGER NOT NULL REFERENCES users(id),  -- 切った人
+            actor_name TEXT NOT NULL,
+            actor_role TEXT NOT NULL,
+            reason TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            logout_at TEXT NOT NULL,                         -- 切る時刻（押してから 1 分後。K-095）
+            applied_at TEXT                                  -- 切った時刻（その人の次の操作で当てる）
+        )",
+        "CREATE INDEX IF NOT EXISTS ix_forced_logouts_user ON forced_logouts (user_id, applied_at)",
+        // 補佐（開発担当）の保守の承認（K-079 の第 2 段・K-091）。システム管理者か、ふつうの補佐が出す。14 日。いつでも取り消せる
+        "CREATE TABLE IF NOT EXISTS db_maint_approvals (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            lead_user_id INTEGER NOT NULL REFERENCES users(id),   -- 承認を受けた補佐（開発担当）
+            approved_by INTEGER NOT NULL REFERENCES users(id),    -- 承認した人（システム管理者・ふつうの補佐）
+            approved_at TEXT NOT NULL,
+            expires_at TEXT NOT NULL,                             -- 承認の期限（出した日時から 14 日）
+            revoked_at TEXT,                                      -- 取り消した日時
+            revoked_by INTEGER REFERENCES users(id)
+        )",
         "CREATE TABLE IF NOT EXISTS db_maint_exports (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             export_code TEXT NOT NULL UNIQUE,                -- 写しの番号（ファイル名）
@@ -685,7 +717,7 @@ function schema_ensure(PDO $pdo): array
         )",
         "CREATE TABLE IF NOT EXISTS db_maint_events (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
-            kind TEXT NOT NULL CHECK (kind IN ('key_add', 'key_revoke', 'export', 'migrate', 'backup', 'import', 'revert')),
+            kind TEXT NOT NULL CHECK (kind IN ('key_add', 'key_revoke', 'export', 'migrate', 'backup', 'import', 'revert', 'key_approve', 'approval_grant', 'approval_revoke')),
             user_id INTEGER REFERENCES users(id),
             detail TEXT NOT NULL DEFAULT '',
             created_at TEXT NOT NULL
@@ -806,6 +838,10 @@ function schema_ensure(PDO $pdo): array
             'origin_user_id' => 'INTEGER REFERENCES users(id)',   // もとの依頼者（補佐（開発担当）が一般職などから受けて起票したとき。K-088。任意）
         ],
         'support_reply_templates' => ['kind' => "TEXT NOT NULL DEFAULT ''"],   // 要望の種類（便利機能 B。K-047。空はすべての種類）
+        'db_maint_keys'       => [
+            'approved_at' => 'TEXT',   // 鍵の承認の日時（補佐（開発担当）の鍵は、承認するまで使えない。システム管理者の鍵は承認なしで使える。K-091）
+            'approved_by' => 'INTEGER REFERENCES users(id)',
+        ],
         'faq_entries'         => ['category' => "TEXT NOT NULL DEFAULT ''"],   // 分野（G-25 §2.3。空は「そのほか」）
         'report_field_comments' => [
             'edited_at'    => 'TEXT',   // 書いた人が直した日時（G-05 §6。直していなければ NULL）
@@ -963,6 +999,59 @@ function schema_widen_security_notice_kinds(PDO $pdo): ?string
         $pdo->exec('PRAGMA foreign_keys = ON');
     }
     return 'security_notices の種類に codes_issue・admin_report を足した（予備のコードの発行・管理のアカウントの点検の知らせ。' . $rowCountAfter . ' 件を写した）';
+}
+
+/**
+ * 保守の記録（db_maint_events）の種類に、鍵の承認・保守の承認・承認の取り消しを足す（K-091）。
+ * SQLite は CHECK を変えられないので、表を作り直す（security_notices と同じ手順）。作り直す必要がなければ何もしない
+ */
+function schema_widen_db_maint_event_kinds(PDO $pdo): ?string
+{
+    $tableSql = (string) $pdo->query("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'db_maint_events'")->fetchColumn();
+    if ($tableSql === '' || strpos($tableSql, "'approval_grant'") !== false) {
+        return null;
+    }
+    $columnNameList = array_map(function (array $columnInfo): string { return (string) $columnInfo['name']; }, $pdo->query('PRAGMA table_info(db_maint_events)')->fetchAll());
+    $pdo->exec('PRAGMA foreign_keys = OFF');
+    try {
+        $pdo->exec('BEGIN IMMEDIATE');
+        try {
+            $pdo->exec("CREATE TABLE db_maint_events_rebuild (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                kind TEXT NOT NULL CHECK (kind IN ('key_add', 'key_revoke', 'export', 'migrate', 'backup', 'import', 'revert', 'key_approve', 'approval_grant', 'approval_revoke')),
+                user_id INTEGER REFERENCES users(id),
+                detail TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL
+            )");
+            $columnListSql = implode(', ', $columnNameList);
+            $pdo->exec("INSERT INTO db_maint_events_rebuild ({$columnListSql}) SELECT {$columnListSql} FROM db_maint_events");
+            $rowCountBefore = (int) $pdo->query('SELECT COUNT(*) FROM db_maint_events')->fetchColumn();
+            $pdo->exec('DROP TABLE db_maint_events');
+            $pdo->exec('ALTER TABLE db_maint_events_rebuild RENAME TO db_maint_events');
+            $rowCountAfter = (int) $pdo->query('SELECT COUNT(*) FROM db_maint_events')->fetchColumn();
+            if ($rowCountAfter !== $rowCountBefore || $pdo->query('PRAGMA foreign_key_check')->fetchAll()) {
+                throw new RuntimeException('保守の記録の表の作り直しで、件数か外部キーが合いません（元に戻しました）');
+            }
+            $pdo->exec('COMMIT');
+        } catch (Throwable $rebuildError) {
+            $pdo->exec('ROLLBACK');
+            throw $rebuildError;
+        }
+    } finally {
+        $pdo->exec('PRAGMA foreign_keys = ON');
+    }
+    return 'db_maint_events の種類に key_approve・approval_grant・approval_revoke を足した（' . $rowCountAfter . ' 件を写した）';
+}
+
+/**
+ * 表の作り直し（外部キーを止めるので、トランザクションの外で、schema_ensure() より先に流す）。
+ * migrate.php と、画面の「DB の形を新しくする」（DB の保守。ライトプラン）の両方で使う。作り直したものの記録の行を返す
+ *
+ * @return string[]
+ */
+function schema_rebuild_tables(PDO $pdo): array
+{
+    return array_values(array_filter([schema_make_survey_department_nullable($pdo), schema_widen_security_notice_kinds($pdo), schema_widen_db_maint_event_kinds($pdo)]));
 }
 
 /**

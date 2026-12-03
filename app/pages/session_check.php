@@ -9,8 +9,13 @@ declare(strict_types=1);
 // 別のタブでログインし直したときに、開いたままの画面の CSRF トークンを新しくするため、今のトークンを返す。
 // ====================================================================
 
-$user = page_start(['allow' => ['setup', 'must_change']]);
+// ?peek=1: 報告の画面が、メンテナンス・強制ログアウトの予告を確かめる（操作とみなさない。自動ログアウトの時間を延ばさない。K-095）
+$user = page_start(['allow' => ['setup', 'must_change'], 'peek' => ($_GET['peek'] ?? '') === '1']);
 if (is_post()) {
     error_page(400);
 }
-json_response(['ok' => true, 'user_id' => (int) $user['id'], 'csrf_token' => csrf_token()]);
+// メンテナンスの予告（猶予の間）と、この人の強制ログアウトの予告（K-095）: 残りの秒数。報告の画面は、これを見て入力をすぐ下書きに保存する
+$pendingState = maintenance_pending_state();
+json_response(['ok' => true, 'user_id' => (int) $user['id'], 'csrf_token' => csrf_token(),
+    'maintenance_in' => $pendingState === null || can_manage_system($user) ? null : max(0, strtotime($pendingState['starts_at']) - time()),
+    'logout_in' => forced_logout_pending_seconds((int) $user['id'])]);

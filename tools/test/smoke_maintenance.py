@@ -121,8 +121,9 @@ def main():
 
     section("G-28", "システムの状態の画面")
     status_code, system_html = page("admin01", "/admin/system.php")
-    for label in ("上げてある版", "PHP の版", "PHP の拡張: pdo_sqlite", "PHP の拡張: sodium", "app の置き場所", "DB の大きさ", "最後のバックアップ", "セッションの置き場所", "1 日 1 回の後片付けの最後", "直近 7 日のエラー", "最後のログイン: admin01"):
+    for label in ("上げてある版", "PHP の版", "PHP の拡張: pdo_sqlite", "PHP の拡張: openssl", "app の置き場所", "DB の大きさ", "最後のバックアップ", "セッションの置き場所", "1 日 1 回の後片付けの最後", "直近 7 日のエラー", "最後のログイン: admin01"):
         check("行がある: " + label, label in system_html)
+    check("使っていない拡張（sodium）の行は出さない", "PHP の拡張: sodium" not in system_html)
     check("直近 7 日のエラーに、さっきの 1 件が数えられ、印が付く", re.search(r"直近 7 日のエラー</span><span>\d+ 件 <span class=\"tag tag-open\">確かめる</span>", system_html) is not None)
     check("画面にサーバーのフォルダーの名前を出さない", ":\\" not in system_html and "C:/" not in system_html)
 

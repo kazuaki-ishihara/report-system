@@ -93,6 +93,9 @@ function session_login(array $user, string $stage): void
 
 function session_logout(): void
 {
+    if (function_exists('active_session_forget')) {
+        active_session_forget();   // アクセス中の利用者の記録を消す（K-093）
+    }
     $_SESSION = [];
     if (session_status() === PHP_SESSION_ACTIVE) {
         $p = session_get_cookie_params();
@@ -105,7 +108,7 @@ function session_logout(): void
 }
 
 /** セッションの利用者。無効・期限切れ・版違いなら null（セッションも破棄） */
-function session_user(): ?array
+function session_user(bool $isPeek = false): ?array
 {
     if (empty($_SESSION['uid'])) {
         return null;
@@ -119,13 +122,18 @@ function session_user(): ?array
         flash('info', msg('一定時間操作がなかったため、ログアウトしました。'));
         return null;
     }
+    forced_logout_apply_due((int) $_SESSION['uid']);   // 切る時刻が来た強制ログアウト（K-095）
     $user = db_one('SELECT * FROM users WHERE id = ?', [(int) $_SESSION['uid']]);
     if ($user === null || (int) $user['is_active'] !== 1 || security_is_frozen($user) || (int) $user['session_version'] !== (int) ($_SESSION['sv'] ?? -1)) {
         session_logout();
         session_boot();
         return null;
     }
+    if ($isPeek) {
+        return $user;   // 様子見（報告の画面の、メンテナンス・強制ログアウトの予告の確かめ）: 操作とみなさない（自動ログアウトの時間を延ばさない。K-095）
+    }
     $_SESSION['last_seen'] = $now;
+    active_session_touch($user);   // アクセス中の利用者の最後の操作（1 分に 1 回だけ書く。K-093）
     return $user;
 }
 
@@ -148,7 +156,7 @@ function page_start(array $opt = []): ?array
         return null;
     }
 
-    $user = session_user();
+    $user = session_user(!empty($opt['peek']));
     if ($user === null && is_json_request()) {
         // 画面の中からの問い合わせ（チャットなど）: ログインの画面に転送すると、受け取る側が読めず「通信エラー」になるため、JSON で知らせる
         app_log('WARN JSON の問い合わせで、ログインが切れていた: ' . request_path_for_log());
@@ -168,6 +176,7 @@ function page_start(array $opt = []): ?array
         redirect('/login.php' . $q);
     }
     // メンテナンス中は、管理者・補佐のほかの人をログアウトさせる（ログインの画面にメンテナンス中の知らせが出る。2026-11-26 指示）
+    maintenance_run_deferred_tasks($user);   // 猶予のあとの DB の写し（管理者・補佐の画面を開いたときに 1 回。K-095）
     if (maintenance_blocks($user)) {
         audit_log('auth', 'logout:maintenance', (int) $user['id']);
         session_logout();

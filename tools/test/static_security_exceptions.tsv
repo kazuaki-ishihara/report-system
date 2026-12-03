@@ -14,6 +14,7 @@ SQL	app/lib/faq_chat_log.php	"INSERT INTO faq_chat_logs ({$copiedColumnList}) SE
 SQL	app/lib/goal.php	'//m:sheetData/m:row/m:c[@r="'.$cellReference.'"]'	SQL ではなく DOMXPath の query。セルの番地は、列の文字（リテラル・GOAL_TEXT_FIELDS）と GOAL_TEMPLATE_KINDS の行の数から作る（goal_xlsx の呼び出し）
 SQL	app/lib/schema.php	"INSERT INTO adhoc_requests_rebuild ({$columnListSql}) SELECT {$columnListSql} FROM adhoc_requests"	列の名前は、作り直す前の表の PRAGMA table_info の列（表はスキーマのコードが作る）
 SQL	app/lib/schema.php	"INSERT INTO security_notices_rebuild ({$columnListSql}) SELECT {$columnListSql} FROM security_notices"	列の名前は、作り直す前の表の PRAGMA table_info の列（表はスキーマのコードが作る）
+SQL	app/lib/schema.php	"INSERT INTO db_maint_events_rebuild ({$columnListSql}) SELECT {$columnListSql} FROM db_maint_events"	列の名前は、作り直す前の表の PRAGMA table_info の列（表はスキーマのコードが作る。保守の記録の種類を足す作り直し。K-091）
 SQL	app/lib/support_request.php	'SELECT COUNT(*) FROM support_requests WHERE user_id = ? AND status IN ('.support_request_active_status_sql().')'	support_request_active_status_sql() は定数 SUPPORT_REQUEST_ACTIVE_STATUSES（固定の英字の状態名）を引用符で並べるだけ
 SQL	app/lib/support_request.php	"SELECT COUNT(*) FROM support_requests q WHERE q.status IN (".support_request_active_status_sql().") AND q.status <> 'open' AND ( SELECT m.is_staff FROM support_request_messages m WHERE m.request_id = q.id ORDER BY m.id DESC LIMIT 1) = 0"	support_request_active_status_sql() は定数 SUPPORT_REQUEST_ACTIVE_STATUSES（固定の英字の状態名）を引用符で並べるだけ
 SQL	app/pages/admin_faq_logs.php	"SELECT l.*, u.display_name, u.login_id, h.display_name AS handled_by_name FROM faq_chat_logs l LEFT JOIN users u ON u.id = l.user_id LEFT JOIN users h ON h.id = l.handled_by WHERE l.distress_level IN ('".implode("', '",$noticeLevels)."') AND (l.handled_at IS NULL OR l.asked_at >= ?) ORDER BY l.handled_at IS NOT NULL, l.distress_level <> 'urgent', l.id DESC LIMIT 200"	$noticeLevels は faq_chat_log_notice_levels() の戻り値。定数 FAQ_CHAT_LOG_DISTRESS_LABELS のキーか、固定のリテラルの並び
@@ -61,6 +62,7 @@ XSS	app/views/report_view.php	$renderThreads(0,0)	クロージャーの中の HT
 SQL	app/lib/db_maint.php	"SELECT name FROM {$schemaName}.sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name"	表の一覧。$schemaName は呼ぶ所の固定の 'main' か 'live' だけ（db_maint.php の中）
 SQL	app/lib/db_maint.php	'PRAGMA '.$schemaName.'.table_info('.$pdo->quote($tableName).')'	列の一覧。$schemaName は固定の 'main' か 'live'、表の名前は quote() で囲む
 SQL	app/lib/db_maint.php	'SELECT rowid AS rk_rowid, '.$quotedColumns.' FROM "'.str_replace('"','""',$tableName).'" ORDER BY rowid'	表・列の名前は、その DB の sqlite_master・PRAGMA table_info から読んだもの（スキーマのコードだけが作る）を " で囲み、" を二重にしたもの。値は入らない
+SQL	app/lib/db_maint.php	'SELECT COUNT(*) FROM "'.str_replace('"','""',$tableName).'"'	表の名前は、その DB の sqlite_master から読んだもの（db_maint_table_names()）を " で囲んだもの。DB の参考情報の行数（K-092）
 SQL	app/lib/db_maint.php	'VACUUM INTO '.db()->quote($targetPath)	写しのファイルの場所は、サーバーが作る固定の場所（app/maintenance/ か backups/ とランダムな名前）を quote() で囲む
 SQL	app/lib/db_maint.php	'SELECT * FROM '.$quotedTable.' WHERE rowid = ?'	表の名前は sqlite_master から読んだもの（同上）を " で囲んだもの。rowid は ? で渡す
 SQL	app/lib/db_maint.php	'ATTACH DATABASE '.$newPdo->quote((string)cfg('db_path')).' AS live'	今の DB の場所（設定の db_path）を quote() で囲む
