@@ -1,12 +1,12 @@
-# 作業再開ポイント（dev_ono_check）
+# 作業再開ポイント（dev_ono_check8_3_tanka）
 
 | 項目 | 内容 |
 |---|---|
-| 最終更新 | 2026-12-02 |
-| ブランチ | `dev_ono_check`（`main` の `9ffe3e5` から派生。PHP 7.4 で動く書き方）と `dev_ono_check8_3`（`dev_ono_check` の `f583992` から派生。PHP 8.3 が前提） |
+| 最終更新 | 2026-12-03 |
+| ブランチ | **本筋は `dev_ono_check8_3_tanka`**（`dev_ono_check8_3` の `891b9e6` から派生。業務の振り返り（G-29）を含む）。`dev_ono_check8_3`（PHP 8.3 が前提）と `dev_ono_check`（PHP 7.4 の書き方）は参照用 |
 | 内容 | 月次報告システムの見直し版（設計書・実装・検証） |
 
-> Claude Code で再開する場合は「dev_ono_check の docs/work_resume.md を読んで作業を再開して」と伝える。
+> Claude Code で再開する場合は「dev_ono_check8_3_tanka の docs/work_resume.md を読んで作業を再開して」と伝える。
 
 ---
 
@@ -25,6 +25,7 @@
 C:\ReportSystem\
 ├── dev\     リポジトリ本体（dev_ono_check）
 ├── dev8_3\  dev_ono_check8_3 の作業ツリー（git worktree。PHP 8.3 対応。DB・鍵・config.local.php は dev から写した）
+├── dev8_3_tanka\  dev_ono_check8_3_tanka の作業ツリー（git worktree。本筋。DB・鍵・config.local.php は dev8_3 から写した）
 ├── php-8.3.36-x86\  32 ビット版の PHP（ローカル検証環境の一式 --x86 が同梱する）
 ├── main\    origin/main の参照用（git worktree、読み取り専用）
 ├── check\   旧版のローカル検証環境（作り直し版では使わない）
@@ -152,6 +153,14 @@ python tools\lib\ui_watch.py --keep-open      # 終わったあともブラウ�
 | 移行 | 本番では移行後に `legacy_reports`・`legacy_comments`（平文）を確認して削除する |
 
 ## 8. 次の作業
+
+> **2026-12-03 の終わり（この端末: `C:\ReportSystem`）**。本筋は `dev_ono_check8_3_tanka`（作業ツリー `C:\ReportSystem\dev8_3_tanka`。`C:\ReportSystem\dev8_3` は `dev_ono_check8_3` のまま）。push 済み。
+> - **onion の版**: `15922fa`（2026-12-03 にシステム管理者が反映。DB の形を新しくした・ファイルは大きさで一式と一致を確かめた）。よくある質問は 15922fa の標準 200 件と同じ答え（12:48 の CSV で 3 件をそろえた）。
+> - **onion への差分の一式**: `tools/deploy/output/diff_20261203_142140_15922fa_284ad13`（20 ファイル。DB の形を新しくする（`support_requests.origin_user_id`）。お知らせ.txt。よくある質問の答えを直す CSV `よくある質問_答えの直し_20261203-1248.csv`（onion の 12:48 の CSV の 5 行を今の標準にした）。手順は、CSV を取り込んでから「標準のよくある質問を取り込む」（28 件を足す）。リハーサル済み。前の一式（70377d4 → 15922fa）は消した。
+> - **この版で入れたもの**: 管理の画面に運用中の版（K-086）、補佐も要望・依頼を出せる（K-087）ともとの依頼者（K-088）、onion のチケット 3 件（#4 関係する画面は開ける画面だけ・#3 閉じたあとのコメント・#2「入力部品」→「入力欄の種類」。K-089）、標準のよくある質問 228 件、よくある質問の判定の表記ゆれの直し、派生入力検証の拡充（自動検証の工程 `faq_derived`。約 4 分）、差分の一式の道具（フォルダーごとの公開差分・よくある質問の取り込みの手順・版の印の追加/変更）。
+> - **検証**: 関わる工程はすべて NG 0（要望・依頼・項目マスタ・すべての入力欄・断る処理・便利機能・あとから足した機能・本番のデータの保守・DB の保守・補佐・よくある質問の自動入力 1655 件・組み合わせ 20010 件・派生 35507 件）。チケット 3 件は手元のサーバーで画面を操作して確かめた。全工程（`--ui`）・未検証の分岐の数え直しは流していない。
+> - **次にすること**: (1) onion に一式を渡し、反映のあと、チケット 3 件を「リリース済み」にする。(2) マニュアルの画像の撮り直し（管理のトップ（運用中の版の行）・項目の追加の画面（入力欄の種類））。(3) 全工程の通しと `verification_items.md` の作り直し。(4) K-083 の残り（よくある質問のチャットの心の不調・退職の知らせの順、全課共通の調査の答える画面の案内）。
+> - **Git の外のメモ**: `C:\ReportSystem\仮設定.md`（K-086〜K-089 を足した。K-085 は別の端末 D: にだけある）・`未着手.md`・`onion_data2/`（onion のよくある質問の CSV）・`onion_data3/`（onion のチケットの CSV）。
 
 > **2026-12-02 の終わり（この端末: `D:\ReportSystem`）**。このブランチ `dev_ono_check8_3_tanka` は、本筋 `dev_ono_check8_3`（`891b9e6`）から派生した試作。業務の振り返り（G-29。単価改定申請書の「2．アピールポイント」の材料）を足した。push 済み。
 > - **作業ツリーの置き場所**: 本筋は `D:\ReportSystem`（`dev_ono_check8_3`）、このブランチは `D:\ReportSystem\src\dev_ono_check8_3_tanka`、`dev_ono_check` は `src\dev_ono_check`、`main` は `src\main`（`origin/main` を読むだけ。手元に main ブランチは作らない）。`src/` は `.git/info/exclude` で除外。作業ツリーには `app/config/config.local.php` と `app/keys/` を手で写した。

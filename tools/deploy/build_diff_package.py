@@ -37,6 +37,16 @@ FORBIDDEN_SUFFIXES = (".md", ".py", ".pyc", ".sqlite", ".sqlite3", ".key", ".jso
 FORBIDDEN_NAMES = ("config.local.php", "config.local.example.php")
 # DB の形が変わったかを見るファイル（変わっていれば migrate.php を実行する）
 SCHEMA_PATH_LIST = ("app/lib/schema.php", "app/bin/migrate.php")
+
+# 標準のよくある質問（変わっていれば、反映のあとに取り込む手順を入れる）
+FAQ_STANDARD_PATH = "app/lib/faq_standard.php"
+FAQ_STEP_TEXT = """  □ よくある質問（この版で標準のよくある質問が変わった）:
+     a. 開発担当から答えを直す CSV（同じフォルダーの「よくある質問_答えの直し_*.csv」）が届いていれば、先に取り込む。
+        メニューの「よくある質問の記録」の「CSV で出す・まとめて直す」で CSV を選び、「確かめる」で変わる内容を見てから反映する。
+        画面や CSV で一度直した質問は、次の b で答えが新しくならないため。CSV を出したあとに画面で直した質問は、取り込みで断られる（変わらない）
+     b. よくある質問の画面の「すべての質問」の下の「標準のよくある質問を取り込む（まだ載っていない n 件）」を押す。
+        足した件数・答えを新しくした件数・質問の文を書き換えた件数が出る。出た数を開発担当に送る
+"""
 # お知らせの署名（app/lib/notice.php の NOTICE_AI_SIGNATURE と同じ。post_notice.php が本文の最後に付ける）
 NOTICE_AI_SIGNATURE = "以上、システム管理補佐（AI）より"
 
@@ -120,7 +130,7 @@ STEPS_TEXT = """月次報告システム 差分の反映手順（{stamp}）
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   □ https://<サーバー>/{site}/health.php が「ok」
   □ 配ったアカウントでログインでき、これまでの報告・回答が見える
-  □ 困ったら: 2 の前に戻すには、1 の控え（app/backups/）と前の版の一式を開発担当に相談する
+{faq_step}  □ 困ったら: 2 の前に戻すには、1 の控え（app/backups/）と前の版の一式を開発担当に相談する
   □ 問題がなければ、管理のトップでメンテナンスを終える（記録に maintenance:end が残る）
 {notice_step}"""
 
@@ -303,6 +313,7 @@ def main():
         "migrate_way": "画面のボタン" if arguments.no_ssh else "SSH",
         "migrate_step": NO_SSH_MIGRATE_TEXT.format(site=arguments.site) if arguments.no_ssh and schema_changed else ("  cd ~/www/%s\n  php app/bin/migrate.php\n  □ エラーが出ず、最後に「テーブルを確認しました」と出ることを確かめる\n"
                          "  □ 出た行（「〜を追加」「〜を作り直した」）を開発担当に送る\n" % arguments.site) if schema_changed else "  今回は要りません。\n",
+        "faq_step": FAQ_STEP_TEXT if FAQ_STANDARD_PATH in added_path_list + modified_path_list else "",
         "notice_step": ((NO_SSH_NOTICE_STEP_TEXT if arguments.no_ssh else NOTICE_STEP_TEXT).format(site=arguments.site, signature=NOTICE_AI_SIGNATURE)
                         if notice_text is not None else ""),
     }

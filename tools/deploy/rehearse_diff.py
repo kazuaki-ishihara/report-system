@@ -253,7 +253,8 @@ def main():
     if not base_commit:
         print("今の版が分かりません（--base で指定してください）")
         return 2
-    site_list = [name for name in os.listdir(package) if os.path.isdir(os.path.join(package, name))]
+    # 「差分公開範囲_フォルダーごと」（フォルダーごとの一覧。サーバーには上げない）はサイトのフォルダーではない
+    site_list = [name for name in os.listdir(package) if os.path.isdir(os.path.join(package, name)) and not name.startswith("差分公開範囲")]
     if len(site_list) != 1:
         print("一式の中にサイトのフォルダーが 1 つではありません: %s" % site_list)
         return 2
