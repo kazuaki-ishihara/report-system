@@ -1,10 +1,10 @@
-月次報告システム 差分公開範囲（20261203_142140）
+月次報告システム 差分公開範囲（20261203_152245）
 
 対象のサイト: ~/www/report-system_onion/
 今サーバーにある版: 15922fa（2026-12-02 16:25 業務の振り返りの返事を専用の型にし、マニュアル（15 章・15.3・9.14）と作業再開ポイントを書いた）
-上げる版:           284ad13（2026-12-03 14:20 要望・依頼の関係する画面を開ける画面だけにし、閉じたあとのコメントを足した。補佐も要望・依頼を出せるようにし、もとの依頼者を選べるようにした。管理の画面に運用中の版を出した）
+上げる版:           93981a7（2026-12-03 15:22 課の管理の仕方で見る範囲を直し（課全体の課長代理どうし・主任とラインごとの担当のライン）、要望・依頼の閉じたあとに「完了」と対応検討中に戻すを足した）
 
-■ 上げるもの（追加 0 ・変更 20 ファイル）
+■ 上げるもの（追加 0 ・変更 23 ファイル）
   同じフォルダーの「report-system_onion」フォルダーの中身を、サーバーの ~/www/report-system_onion/ に上書きで上げる。
   フォルダーごとの一覧は「差分公開範囲_フォルダーごと」の中にある（5 フォルダー。app・app/lib・app/pages・app/views・js）。
   [変更] app/build_info.php
@@ -12,12 +12,15 @@
   [変更] app/lib/html.php
   [変更] app/lib/messages_catalog.php
   [変更] app/lib/notice.php
+  [変更] app/lib/perm.php
+  [変更] app/lib/role.php
   [変更] app/lib/schema.php
   [変更] app/lib/support_request.php
   [変更] app/lib/system_status.php
   [変更] app/pages/admin_field_edit.php
   [変更] app/pages/admin_home.php
   [変更] app/pages/faq.php
+  [変更] app/pages/status_index.php
   [変更] app/pages/support_request_list.php
   [変更] app/pages/support_request_view.php
   [変更] app/views/admin_db_maint.php

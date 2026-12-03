@@ -129,10 +129,13 @@ $selfUrl = url('/requests/view.php?id=' . $requestId);
     <form method="post" action="<?= h($selfUrl) ?>" class="form">
       <?= form_hidden() ?>
       <input type="hidden" name="action" value="reply">
-      <label for="reply_body">閉じたあとのコメント（直っていない・気づいたこと・お礼など）</label>
-      <p class="note"><?= h_phrases('この要望・依頼は閉じています。コメントすると、システム管理者に知らされます。直っていないときは、その様子を書いてください（システム管理者が状態を戻します）。別の話は、新しく出してください。') ?></p>
-      <textarea id="reply_body" name="body" rows="4" maxlength="<?= SUPPORT_REQUEST_BODY_MAX_LENGTH ?>" required><?= h($typedReplyText) ?></textarea>
-      <button type="submit" class="primary">コメントする</button>
+      <label for="reply_body">閉じたあとのコメント（直っていない・気づいたことなど）</label>
+      <p class="note"><?= h_phrases('この要望・依頼は閉じています。確かめて問題がなければ「完了」を押してください。「確認しました。」と自動で返信します（閉じたままです）。直っていない・気づいたことがあるときは、書いて「コメントして対応検討中に戻す」を押してください（システム管理者に知らされます）。別の話は、新しく出してください。') ?></p>
+      <textarea id="reply_body" name="body" rows="4" maxlength="<?= SUPPORT_REQUEST_BODY_MAX_LENGTH ?>"><?= h($typedReplyText) ?></textarea>
+      <div class="actions">
+        <button type="submit" name="reply_kind" value="ack">完了</button>
+        <button type="submit" name="reply_kind" value="comment" class="primary">コメントして対応検討中に戻す</button>
+      </div>
     </form>
   <?php elseif ($isRequester): ?>
     <p class="note"><?= h_phrases('この要望・依頼は閉じています。続きがあるときは、新しく出してください。') ?></p>

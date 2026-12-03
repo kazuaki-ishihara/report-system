@@ -113,7 +113,7 @@ function system_build_info(): ?array
 
 /**
  * 運用中の版の表示（管理のトップ・DB の保守・システムの状態で同じ文にする）。
- * ブランチの名前は、管理者と補佐（開発担当）の画面だけに出す（ほかの補佐には版の番号と日時だけ）。
+ * $withBranch: ブランチの名前も出すか（管理のトップ・DB の保守・システムの状態では、管理者と補佐全員に出す。K-086）。
  */
 function system_build_label(bool $withBranch): string
 {

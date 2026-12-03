@@ -212,6 +212,15 @@ const SUPPORT_REQUEST_ACTIVE_MAX_COUNT = 30;
  */
 const SUPPORT_REQUEST_COMMENTABLE_CLOSED_STATUSES = ['released', 'done', 'declined'];
 
+/** 閉じたあとの「確認しました。」の返信の文（この文だけの返信では「対応検討中」に戻さない。K-089） */
+const SUPPORT_REQUEST_ACK_TEXT = '確認しました。';
+
+/** 閉じたあとの返信が「確認しました」だけか（句読点・空白・「です」の違いは見ない） */
+function support_request_is_ack_text(string $replyText): bool
+{
+    return in_array((string) preg_replace('/[\s\x{3000}。．.、,！!]+/u', '', $replyText), ['確認しました', '確認しましたです', '確認済みです', '確認済み'], true);
+}
+
 /** 出した人が返信・コメントできるか（続いている間と、閉じたあとの決まった状態） */
 function support_request_requester_can_reply(array $requestRow): bool
 {
@@ -412,13 +421,11 @@ function support_request_answered_count(int $userId): int
 function support_request_staff_counts(): array
 {
     $openCount = (int) db_val("SELECT COUNT(*) FROM support_requests WHERE status = 'open'");
-    // 閉じたあと（リリース済み・完了・見送り）に出した人がコメントしたものも、返信待ちに数える（不具合 #3。2026-12-03）
+    // 閉じたあとのコメントは「対応検討中」に戻るので、続いているものとして数える。「確認しました。」だけの返信は閉じたままで数えない（K-089）
     $waitingReplyCount = (int) db_val(
         "SELECT COUNT(*) FROM support_requests q
-          WHERE (q.status IN (" . support_request_active_status_sql() . ") AND q.status <> 'open'
-                 OR q.status IN (?, ?, ?) AND q.merged_into_id IS NULL) AND (
-            SELECT m.is_staff FROM support_request_messages m WHERE m.request_id = q.id ORDER BY m.id DESC LIMIT 1) = 0",
-        SUPPORT_REQUEST_COMMENTABLE_CLOSED_STATUSES
+          WHERE q.status IN (" . support_request_active_status_sql() . ") AND q.status <> 'open' AND (
+            SELECT m.is_staff FROM support_request_messages m WHERE m.request_id = q.id ORDER BY m.id DESC LIMIT 1) = 0"
     );
     return ['open' => $openCount, 'waiting_reply' => $waitingReplyCount];
 }
