@@ -112,8 +112,8 @@ def main():
     card = role_card("ippan_a1")
     check("一般: 札は「一般」だけ、担当なし、自分の報告だけ", card == (["一般"], "", [own_report]), card)
     card = role_card("leader_a")
-    check("主任（チェックしない確認者）: 「主任」の札・確認者・チェックしない",
-          card == (["主任"], "A課（確認者）", [own_report, "A課: 課の全員の報告を見てコメントする（チェックはしない設定）"]), card)
+    check("主任（チェックしない確認者）: 「主任」の札・確認者・担当のライン・チェックしない（主任は課全体の課でも担当のラインの人だけ。K-090）",
+          card == (["主任"], "A課（確認者・A ライン）", [own_report, "A課: 担当のライン（A ライン）の報告を見てコメントする（チェックはしない設定）"]), card)
     card = role_card("dairi_a")
     check("課長代理（チェックする確認者）: チェックする",
           card == (["課長代理"], "A課（確認者）", [own_report, "A課: 課の全員の報告を見てコメントする・チェックする"] + goal_deputy), card)
@@ -135,7 +135,11 @@ def main():
     check("ラインごとの課: 担当のラインの名前と範囲が出る",
           card == (["課長代理"], "A課（確認者・山田ライン）", [own_report, "A課: 担当のライン（山田ライン）の報告を見てコメントする・チェックする"] + goal_deputy), card)
     card = role_card("leader_a")
-    check("ラインごとの課でも、担当のラインがない確認者は課の全員", card is not None and card[1] == "A課（確認者）" and any("課の全員" in text for text in card[2]), card)
+    check("ラインごとの課でも、テストデータの主任は担当のライン（A ライン）だけ", card is not None and card[1] == "A課（確認者・A ライン）" and any("担当のライン（A ライン）" in text for text in card[2]), card)
+    database.execute("UPDATE department_reviewers SET team_id = NULL WHERE user_id = ?", (user_id_of("leader_a"),))
+    card = role_card("leader_a")
+    check("ラインごとの課で担当のラインがない確認者は、報告を見られない（担当のライン未定。K-090）",
+          card is not None and card[1] == "A課（確認者・担当のライン未定）" and any("担当のラインが決まっていないため、報告を見られない" in text for text in card[2]), card)
     database.execute("UPDATE department_reviewers SET team_id = NULL WHERE user_id = ?", (user_id_of("dairi_a"),))
     database.execute("UPDATE departments SET review_scope = 'department' WHERE id = ?", (department_a_id,))
     database.execute("DELETE FROM department_teams WHERE id = ?", (team_id,))

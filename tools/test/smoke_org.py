@@ -205,7 +205,8 @@ def main():
 
     # ---- K-039 課長代理・主任の「チェックする／しない」（課長が決める） ----
     section("G-23", "K-039 課長代理・主任の「チェックする／しない」（課長が決める）")
-    save_members_a({"dairi_a": None, "leader_a": None}, {"ippan_a1": None}, {"dairi_a"})
+    # 主任は担当のラインの人だけを見る（担当のラインが無いとだれも見ない。K-090）ので、主任と一般職を同じラインにする
+    save_members_a({"dairi_a": None, "leader_a": sato_team_id}, {"ippan_a1": sato_team_id}, {"dairi_a"})
     check("課長が主任を「チェックしない」にできる",
           database.execute("SELECT does_check FROM department_reviewers WHERE user_id = ? AND department_id = ?", (user_id_of("leader_a"), department_a_id)).fetchone()[0] == 0)
     status_code, _location, mine_html = client_of("ippan_a1").get("/reports/mine.php")
@@ -225,7 +226,7 @@ def main():
           "&amp;seq=1" not in leader_status_html and "bulk-check-form" not in leader_status_html)   # 「未チェックを順に見る」のボタン（使い方の文にも同じ言葉がある）
     status_code, _location, member_table_html = client_of("kacho_a").get(department_manage_path_a)
     check("課の管理の表に「チェックする」と課長の「常にする」", 'name="does_check[%d]"' % user_id_of("leader_a") in member_table_html and "常にする" in member_table_html)
-    save_members_a({"dairi_a": None, "leader_a": None}, {"ippan_a1": None}, {"dairi_a", "leader_a"})
+    save_members_a({"dairi_a": None, "leader_a": sato_team_id}, {"ippan_a1": sato_team_id}, {"dairi_a", "leader_a"})
 
     # ---- ラインを無効にすると、所属と担当が外れる ----
     section("G-23", "ラインを無効にすると、所属と担当が外れる")

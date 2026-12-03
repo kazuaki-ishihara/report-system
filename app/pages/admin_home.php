@@ -192,7 +192,7 @@ render('admin_home', [
     'cardList'                 => $cardList,
     'canManageSystem'          => $canManageSystem,
     'backupStatus'             => $canManageSystem ? backup_status() : null,
-    'buildLabelText'           => $canManageSystem ? system_build_label($isAdmin) : '',   // 運用中の版（ブランチの名前は管理者・補佐（開発担当）だけ）
+    'buildLabelText'           => $canManageSystem ? system_build_label(true) : '',   // 運用中の版（管理者と補佐全員に、ブランチの名前も出す。K-086）
     'maintenanceState'         => maintenance_state(),
     'maintenanceErrorTextList' => $maintenanceErrorTextList,
 ]);

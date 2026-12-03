@@ -125,7 +125,7 @@ $listQueryText = $isStaff && !$isAllScope ? 'scope=mine&' : '';
           <?php if ((string) $requestRow['plan_text'] !== ''): ?><span class="tag tag-changed"><?= h((string) $requestRow['plan_text']) ?></span><?php endif; ?>
           <?php if ($requestRow['merged_into_id'] !== null): ?><span class="tag">#<?= (int) $requestRow['merged_into_id'] ?> にまとめた</span><?php endif; ?>
           <?php if (!$isAllScope && (int) $requestRow['unseen_staff_message_count'] > 0): ?><span class="tag tag-changed">回答あり</span><?php endif; ?>
-          <?php if ($isAllScope && $requestRow['status'] !== 'open' && (in_array($requestRow['status'], SUPPORT_REQUEST_ACTIVE_STATUSES, true) || support_request_requester_can_reply($requestRow)) && $requestRow['last_message_is_staff'] !== null && (int) $requestRow['last_message_is_staff'] === 0): ?><span class="tag tag-changed">返信あり</span><?php endif; ?>
+          <?php if ($isAllScope && $requestRow['status'] !== 'open' && in_array($requestRow['status'], SUPPORT_REQUEST_ACTIVE_STATUSES, true) && $requestRow['last_message_is_staff'] !== null && (int) $requestRow['last_message_is_staff'] === 0): ?><span class="tag tag-changed">返信あり</span><?php endif; ?>
         </span>
       </li>
     <?php endforeach; ?>

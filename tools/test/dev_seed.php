@@ -81,6 +81,11 @@ foreach ($users as [$login, $name, $dept, $admin, $role]) {
 }
 
 db_exec("UPDATE users SET is_admin_deputy = 1 WHERE login_id = 'hosa01'");
+// A 課のライン（課全体の課でも、主任は担当のラインの人だけを見る。担当のラインが無いとだれも見ない。K-090）
+db_exec('INSERT INTO department_teams (department_id, name, sort_order, is_active, created_at, updated_at) VALUES (?, ?, 1, 1, ?, ?)', [$deptA, 'A ライン', $now, $now]);
+$deptATeamId = (int) db()->lastInsertId();
+db_exec("UPDATE department_reviewers SET team_id = ? WHERE department_id = ? AND user_id = (SELECT id FROM users WHERE login_id = 'leader_a')", [$deptATeamId, $deptA]);
+db_exec("UPDATE users SET team_id = ? WHERE login_id IN ('ippan_a1', 'ippan_a2')", [$deptATeamId]);
 
 $projects = [['P-0001', '物流系・在庫管理更改', $deptA], ['P-0002', '製造系・生産管理保守', $deptA], ['P-0003', '金融系・勘定系', $deptB], ['P-0004', '社内・共通基盤', null]];
 foreach ($projects as [$code, $alias, $dept]) {

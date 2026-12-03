@@ -26,7 +26,8 @@ function role_summary_label_list(array $user): array
 /**
  * 課ごとの担当（課長・確認者）。
  *
- * @return array<int, array{departmentId: int, departmentName: string, isActive: bool, isFinal: bool, teamName: string, doesCheck: bool}>
+ * @return array<int, array{departmentId: int, departmentName: string, isActive: bool, isFinal: bool, teamName: string, isTeamless: bool, doesCheck: bool}>
+ *   isTeamless: ラインで絞る確認者なのに担当のラインが決まっていない（だれの報告も見ない。K-090）
  */
 function role_summary_duty_list(int $userId): array
 {
@@ -41,8 +42,9 @@ function role_summary_duty_list(int $userId): array
             'departmentName' => (string) $departmentRow['name'],
             'isActive'       => (int) $departmentRow['is_active'] === 1,
             'isFinal'        => $grant['isFinal'],
-            // 「ラインごと」の課で担当のラインがある確認者だけ、ラインの名前を出す（見える範囲と同じ）
-            'teamName'       => $grant['isTeamScoped'] ? (string) db_val('SELECT name FROM department_teams WHERE id = ?', [$grant['teamId']]) : '',
+            // ラインで絞る確認者（「ラインごと」の課の課長でない確認者・課全体の課の主任）だけ、ラインの名前を出す（見える範囲と同じ）
+            'teamName'       => $grant['isTeamScoped'] && $grant['teamId'] !== null ? (string) db_val('SELECT name FROM department_teams WHERE id = ?', [$grant['teamId']]) : '',
+            'isTeamless'     => $grant['isTeamScoped'] && $grant['teamId'] === null,
             'doesCheck'      => reviewer_does_check($userId, $grant['departmentId']),
         ];
     }
@@ -53,7 +55,7 @@ function role_summary_duty_list(int $userId): array
 function role_summary_duty_text(array $duty): string
 {
     return $duty['departmentName'] . '（' . ($duty['isFinal'] ? '課長' : '確認者')
-        . ($duty['teamName'] !== '' ? '・' . $duty['teamName'] : '') . ($duty['isActive'] ? '' : '・無効の課') . '）';
+        . ($duty['teamName'] !== '' ? '・' . $duty['teamName'] : '') . (!empty($duty['isTeamless']) ? '・担当のライン未定' : '') . ($duty['isActive'] ? '' : '・無効の課') . '）';
 }
 
 /**
@@ -75,6 +77,9 @@ function role_summary_permission_list(array $user, array $dutyList): array
             if ($duty['isActive']) {
                 $permissionList[] = $departmentPrefix . '報告の確認を完了にする・出力する・課の臨時の調査を作る・課の管理をする';
             }
+        } elseif (!empty($duty['isTeamless'])) {
+            // 担当のラインが決まっていない（K-090）。課長に決めてもらうまで、だれの報告も見ない
+            $permissionList[] = $departmentPrefix . '担当のラインが決まっていないため、報告を見られない（課長が「課の管理」で決める）';
         } else {
             $permissionList[] = $departmentPrefix . $rangeText . 'の報告を見てコメントする' . ($duty['doesCheck'] ? '・チェックする' : '（チェックはしない設定）');
         }

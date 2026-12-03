@@ -148,12 +148,25 @@ def main():
     _status_code, _location, kacho_home_html = kacho_client.get("/index.php")
     check("開いたあとはホームの「回答あり」が消える", "回答があります" not in kacho_home_html)
     # 閉じたあとのコメント（不具合 #3。リリース済み・完了・見送りで閉じたあとも、出した人がコメントでき、管理者側の「返信待ち」に数える）
-    check("閉じたあとはコメントの欄（閉じたあとのコメント）を出す", "閉じたあとのコメント" in kacho_view_html and 'value="reply"' in kacho_view_html)
+    check("閉じたあとはコメントの欄（閉じたあとのコメント）と「完了」のボタンを出す", "閉じたあとのコメント" in kacho_view_html and 'value="reply"' in kacho_view_html
+          and re.search(r'value="ack"[^>]*>\s*完了\s*</button>', kacho_view_html) is not None)
     waiting_before = support_waiting_count(admin_client)
-    status_code, _location, _page_html = post_form(kacho_client, "/requests/view.php?id=%d" % request_id, {"action": "reply", "body": "直りました。ありがとうございます"})
-    check("リリース済みで閉じたあとも、出した人がコメントできる（状態は閉じたまま）", status_code in (302, 303) and database.execute(
-        "SELECT COUNT(*) FROM support_request_messages WHERE request_id = ? AND is_staff = 0", (request_id,)).fetchone()[0] == 2
-        and database.execute("SELECT status FROM support_requests WHERE id = ?", (request_id,)).fetchone()[0] == "released", status_code)
+    # 「完了」: 「確認しました。」を自動の返信で残し、閉じたまま（返信待ちに数えない。K-089）
+    status_code, _location, _page_html = post_form(kacho_client, "/requests/view.php?id=%d" % request_id, {"action": "reply", "reply_kind": "ack", "body": "この文は使わない"})
+    last_message_row = database.execute("SELECT id, is_staff, status_change FROM support_request_messages WHERE request_id = ? ORDER BY id DESC LIMIT 1", (request_id,)).fetchone()
+    check("「完了」を押すと、閉じたまま（リリース済み）で、出した人の返信が 1 件増える（状態の変更なし）", status_code in (302, 303)
+          and database.execute("SELECT status FROM support_requests WHERE id = ?", (request_id,)).fetchone()[0] == "released"
+          and last_message_row[1] == 0 and last_message_row[2] is None, (status_code, last_message_row))
+    _status_code, _location, ack_view_html = kacho_client.get("/requests/view.php?id=%d" % request_id)
+    check("「完了」の返信は「確認しました。」（入れた文は使わない）", "確認しました。" in ack_view_html and "この文は使わない" not in ack_view_html)
+    check("「完了」は返信待ちに数えない", support_waiting_count(admin_client) == waiting_before, (waiting_before, support_waiting_count(admin_client)))
+    status_code, _location, _page_html = post_form(kacho_client, "/requests/view.php?id=%d" % request_id, {"action": "reply", "reply_kind": "comment", "body": "確認しました"})
+    check("「確認しました」だけのコメントでも、閉じたまま", database.execute("SELECT status FROM support_requests WHERE id = ?", (request_id,)).fetchone()[0] == "released", status_code)
+    status_code, _location, _page_html = post_form(kacho_client, "/requests/view.php?id=%d" % request_id, {"action": "reply", "reply_kind": "comment", "body": "並びは直りましたが、ラインごとの表示では元のままです"})
+    check("リリース済みで閉じたあとも、出した人がコメントでき、自動で「対応検討中」に戻る（閉じた日時も消える。K-089）", status_code in (302, 303) and database.execute(
+        "SELECT COUNT(*) FROM support_request_messages WHERE request_id = ? AND is_staff = 0", (request_id,)).fetchone()[0] == 4
+        and tuple(database.execute("SELECT status, closed_at FROM support_requests WHERE id = ?", (request_id,)).fetchone()) == ("reviewing", None), status_code)
+    check("戻したことを記録に残す", database.execute("SELECT COUNT(*) FROM access_logs WHERE target = ?", ("support_request:%d:reopen" % request_id,)).fetchone()[0] == 1)
     check("閉じたあとのコメントは、管理者側の返信待ちに数える", support_waiting_count(admin_client) == waiting_before + 1, (waiting_before, support_waiting_count(admin_client)))
     _status_code, _location, admin_all_html = admin_client.get("/requests/index.php?status=all")
     check("管理者側の一覧で、閉じたあとのコメントに「返信あり」", re.search(r'#%d[^#]*?返信あり' % request_id, admin_all_html, re.S) is not None)

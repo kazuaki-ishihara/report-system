@@ -274,9 +274,11 @@ function department_with_predecessor_ids(int $departmentId): array
 /**
  * 確認者としての見る権限の一覧（確認者の設定 1 行ごと）。1 回の要求の中では覚えておく。
  *
- * @return array<int, array{departmentId: int, isFinal: bool, teamId: ?int, isTeamScoped: bool, coveredDepartmentIdSet: array<int, true>}>
+ * @return array<int, array{departmentId: int, isFinal: bool, teamId: ?int, isTeamScoped: bool, reviewScope: string, coveredDepartmentIdSet: array<int, true>}>
  *   coveredDepartmentIdSet: その課と、組織の改訂で引き継いだ前の課（G-14 §6.6）
- *   isTeamScoped: 「ラインごと」の課で、課長でなく担当のラインがあるとき（そのラインの人の報告だけを見る。K-025）
+ *   isTeamScoped: 担当のラインの人の報告だけを見るか。「ラインごと」の課で課長でないとき（K-025）と、課全体の課で主任の順位の確認者のとき（K-090）。
+ *                 どちらも、担当のラインが無ければだれの報告も見ない（K-090。reviewer_grant_matches_team()）
+ *   reviewScope: 課の管理の仕方（department = 課全体・team = ラインごと）
  */
 function report_view_grants(int $userId): array
 {
@@ -294,11 +296,14 @@ function report_view_grants(int $userId): array
     ) as $reviewerRow) {
         $isFinal = (int) $reviewerRow['is_final'] === 1;
         $teamId = $reviewerRow['team_id'] === null ? null : (int) $reviewerRow['team_id'];
+        $isChiefRank = !$isFinal && reviewer_report_rank(user_role_title($userId), false) <= report_rank_of_title('主任');
         $grantList[] = [
             'departmentId'           => (int) $reviewerRow['department_id'],
             'isFinal'                => $isFinal,
             'teamId'                 => $teamId,
-            'isTeamScoped'           => $reviewerRow['review_scope'] === 'team' && !$isFinal && $teamId !== null,
+            // 「ラインごと」の課では、課長でない確認者はラインで絞る（隣のラインは見ない。不具合 #1 の ②）。課全体の課では、主任の順位の確認者だけ（K-090）
+            'isTeamScoped'           => !$isFinal && ($reviewerRow['review_scope'] === 'team' || $isChiefRank),
+            'reviewScope'            => (string) $reviewerRow['review_scope'],
             'coveredDepartmentIdSet' => array_fill_keys(department_with_predecessor_ids((int) $reviewerRow['department_id']), true),
         ];
     }
@@ -328,7 +333,8 @@ function user_current_placement(int $userId): array
  * 確認者として、この報告を見られるか。
  * 報告の課（作成時の課）か、本人の今の課（K-032）を、その課かそれを引き継いだ課の確認者として見られるとき。
  * 「ラインごと」の課で担当のラインがある確認者は、本人の今のラインがそのラインのときだけ（K-033）。課長はラインに関係なく見る。
- * 本人の今の役職が、見る人より下の順位のときだけ（横並び・上長の報告は見ない。K-085。reviewer_outranks_owner()）。
+ * 本人の今の役職が、見る人より下の順位のときだけ（横並び・上長の報告は見ない。K-085）。ただし課全体の課では、課長代理どうしは見る（K-090。reviewer_grant_allows_rank()）。
+ * 主任の順位の確認者は、担当のラインがあれば、課全体の課でもそのラインの人だけ（K-090）。
  *
  * @param bool $isFinalRequired true なら課長として（「限定」を見られるか）
  * @param bool $isOwnerDepartmentIncluded false なら、報告の課（作成時の課）からだけ判定する（チェックの人数を数えるとき）
@@ -355,14 +361,61 @@ function reviewer_can_see_report(int $viewerUserId, array $report, bool $isFinal
         if (!array_intersect_key($grant['coveredDepartmentIdSet'], $relevantDepartmentIdSet)) {
             continue;
         }
-        if ($grant['isTeamScoped'] && $ownerPlacement['teamId'] !== $grant['teamId']) {
+        if (!reviewer_grant_matches_team($grant, $ownerPlacement['teamId'])) {
             continue;
         }
         // 横並び・上長の報告は見ない（K-085）。兼務の課でも、その課の自分より下の人の報告は見る
-        if (!reviewer_outranks_owner($viewerUserId, $grant['isFinal'], (int) $report['user_id'])) {
+        if (!reviewer_grant_allows_rank($viewerUserId, $grant, (int) $report['user_id'])) {
             continue;
         }
         return true;
+    }
+    return false;
+}
+
+/**
+ * 確認者の設定 1 行で、その人（今のライン）の報告をラインから見られるか。ラインで絞る確認者（isTeamScoped）は、
+ * 担当のラインと同じラインの人だけ。担当のラインが無ければ、だれも見ない（K-090。ラインに入っていない人も見ない）
+ */
+function reviewer_grant_matches_team(array $grant, ?int $ownerTeamId): bool
+{
+    if (!$grant['isTeamScoped']) {
+        return true;
+    }
+    return $grant['teamId'] !== null && $ownerTeamId === $grant['teamId'];
+}
+
+/**
+ * 確認者の設定 1 行（report_view_grants() の 1 つ）で、その人の報告を役職の順位から見られるか。
+ * ふつうは自分より下の順位の人だけ（K-085）。課全体の課では、課長代理どうし（同じ課長代理の順位）も見て、チェックし合う（K-090）
+ */
+function reviewer_grant_allows_rank(int $viewerUserId, array $grant, int $ownerUserId): bool
+{
+    if (reviewer_outranks_owner($viewerUserId, $grant['isFinal'], $ownerUserId)) {
+        return true;
+    }
+    $deputyRank = report_rank_of_title('課長代理');
+    return $grant['reviewScope'] === 'department' && !$grant['isFinal'] && specialist_title_of($ownerUserId) === ''
+        && reviewer_report_rank(user_role_title($viewerUserId), false) === $deputyRank && owner_report_rank($ownerUserId) === $deputyRank;
+}
+
+/**
+ * 提出状況などで、その課の人の行を確認者に出すか（報告を開ける範囲と同じ決まり。人の今の課・ラインで判定する）。
+ * 担当のラインだけを見る確認者には、ほかのラインの人を出さない（K-025・K-090。不具合 #1 の ②）。順位の決まりは reviewer_grant_allows_rank()
+ */
+function reviewer_can_list_member(int $viewerUserId, int $departmentId, int $memberUserId): bool
+{
+    $memberPlacement = user_current_placement($memberUserId);
+    foreach (report_view_grants($viewerUserId) as $grant) {
+        if (!isset($grant['coveredDepartmentIdSet'][$departmentId])) {
+            continue;
+        }
+        if (!reviewer_grant_matches_team($grant, $memberPlacement['teamId'])) {
+            continue;
+        }
+        if (reviewer_grant_allows_rank($viewerUserId, $grant, $memberUserId)) {
+            return true;
+        }
     }
     return false;
 }

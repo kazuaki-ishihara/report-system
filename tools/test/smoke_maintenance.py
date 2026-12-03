@@ -143,7 +143,7 @@ def main():
             check("管理のトップに版・ブランチ・作った日時が出る: " + login_id, "運用中の版</span><span>" + expected_with_branch in home_html)
         database.execute("UPDATE users SET is_admin_deputy_lead = 0 WHERE id = ?", (users["hosa01"]["id"],))
         home_html = without_phrase_markup(page("hosa01", "/admin/index.php")[1])
-        check("ふつうの補佐には版と日時だけを出す（ブランチの名前は出さない）", "運用中の版</span><span>" + expected_without_branch in home_html and "verify_branch" not in home_html)
+        check("ふつうの補佐にも、版・ブランチ・日時を出す（K-086）", "運用中の版</span><span>" + expected_with_branch in home_html)
         database.execute("UPDATE users SET is_admin_deputy_lead = 1 WHERE id = ?", (users["hosa01"]["id"],))
         for login_id in ("kacho_a", "ippan_a1"):
             status_code, home_html = page(login_id, "/admin/index.php")

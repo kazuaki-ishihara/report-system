@@ -44,14 +44,28 @@ if (is_post()) {
             flash('error', msg('この要望・依頼には返信できません。新しく出してください'));
             redirect($selfPath);
         }
+        // 閉じたあとの「完了」のボタン: 確かめた印として「確認しました。」を自動の返信で残す（入れた文は使わない。閉じたまま。K-089）
+        $isAckButton = !$isActive && post_str('reply_kind') === 'ack';
+        if ($isAckButton) {
+            $typedReplyText = SUPPORT_REQUEST_ACK_TEXT;
+        }
         validate_text($typedReplyText, msg('返信'), SUPPORT_REQUEST_BODY_MAX_LENGTH, true, $errorTextList, true);
         conduct_guard($typedReplyText, CONDUCT_UP, 'support_request', $errorTextList);   // 困った書き込み（K-083）
         if (!$errorTextList) {
-            tx(function () use ($requestId, $userId, $typedReplyText): void {
-                support_request_add_message($requestId, $userId, false, $typedReplyText, null);
+            // 閉じたあとのコメントは、自動で「対応検討中」に戻す（K-089。不具合 #3）。「確認しました。」だけの返信は閉じたまま
+            $isReopening = !$isActive && !support_request_is_ack_text($typedReplyText);
+            tx(function () use ($requestId, $userId, $typedReplyText, $isReopening): void {
+                support_request_add_message($requestId, $userId, false, $typedReplyText, $isReopening ? 'reviewing' : null);
+                if ($isReopening) {
+                    db_exec("UPDATE support_requests SET status = 'reviewing', closed_at = NULL, updated_at = ? WHERE id = ?", [now(), $requestId]);
+                }
                 support_request_mark_seen_by_requester($requestId);
             });
-            flash('success', $isActive ? msg('返信しました') : msg('コメントしました。システム管理者に知らされます'));
+            if ($isReopening) {
+                audit_log('admin', 'support_request:' . $requestId . ':reopen');
+            }
+            flash('success', $isActive ? msg('返信しました')
+                : ($isReopening ? msg('コメントしました。「対応検討中」に戻り、システム管理者に知らされます') : msg('完了にしました。「確認しました。」と返信しました')));
             rk_done($selfPath);
         }
 

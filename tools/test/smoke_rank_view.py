@@ -133,6 +133,80 @@ def main():
     expect("課長代理から、役職が一般の課長・確認者", "dairi_a", {"ippan_a1", "leader_a"})
     database.execute("UPDATE users SET role_title = '課長' WHERE id = ?", (uid("kacho_a"),))
     database.execute("UPDATE users SET role_title = '主任' WHERE id = ?", (uid("leader_a"),))
+    for login_id in ("kacho_a", "leader_a"):
+        clients.pop(login_id, None)
+
+    # ---- 課の管理の仕方とライン（K-090。不具合 #1） ----
+    seed_team_id = database.execute("SELECT team_id FROM department_reviewers WHERE department_id = ? AND user_id = ?", (department_id, uid("leader_a"))).fetchone()[0]
+    check("前提: テストデータで、主任 leader_a は A 課のラインの担当", seed_team_id is not None)
+    # ippan_a2 を 2 人目の課長代理（確認者）にして、課長代理どうし・ライン・主任を確かめる
+    NAME_BY_LOGIN["ippan_a2"] = "A一般2"
+    database.execute("UPDATE users SET role_title = '課長代理' WHERE id = ?", (uid("ippan_a2"),))
+    database.execute("INSERT INTO department_reviewers (department_id, user_id, is_final, sort_order, team_id, does_check) VALUES (?, ?, 0, 9, NULL, 1)",
+                     (department_id, uid("ippan_a2")))
+    report_id = database.execute(
+        "INSERT INTO report_records (user_id, department_id, period, status, revision, unchanged, submitted_at, created_at, updated_at)"
+        " VALUES (?, ?, ?, 'submitted', 0, 1, datetime('now'), datetime('now'), datetime('now'))", (uid("ippan_a2"), department_id, period)).lastrowid
+    database.execute("INSERT INTO report_projects (report_id, project_id, sort_order) VALUES (?, ?, 1)", (report_id, project_id))
+    report_id_by_login["ippan_a2"] = report_id
+    database.execute("UPDATE departments SET review_scope = 'department' WHERE id = ?", (department_id,))
+    # 課全体の課: 課長代理どうしは、お互いの報告を見てチェックし合う（上の課長の報告は見ない）
+    expect("課全体の課の課長代理（課長代理どうし）", "dairi_a", {"ippan_a1", "leader_a", "ippan_a2"})
+    expect("課全体の課の 2 人目の課長代理", "ippan_a2", {"ippan_a1", "leader_a", "dairi_a"})
+    expect("課全体の課の主任（テストデータの A ラインの担当。一般職も A ライン）", "leader_a", {"ippan_a1"})
+    database.execute("UPDATE department_reviewers SET does_check = 1 WHERE department_id = ?", (department_id,))
+    _, _, admin_html = client_of("admin01").get(status_path)
+    admin_rows = re.findall(r"<li>(.*?)</li>", admin_html, re.S)
+    section("G-08", "課全体の課の課長代理どうしのチェックの人数（K-090）")
+    check("課長代理の報告のチェックの人数に、もう 1 人の課長代理が入る（課長と課長代理で 2）", check_count_of("dairi_a") == 2, check_count_of("dairi_a"))
+
+    # ラインごとの課: 課長代理は担当のラインの人だけ。課長代理どうしでも、別のラインなら見ない（今までどおり）
+    now_text = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    team_one = database.execute("INSERT INTO department_teams (department_id, name, sort_order, is_active, created_at, updated_at) VALUES (?, '確かめ 1', 1, 1, ?, ?)",
+                                (department_id, now_text, now_text)).lastrowid
+    team_two = database.execute("INSERT INTO department_teams (department_id, name, sort_order, is_active, created_at, updated_at) VALUES (?, '確かめ 2', 2, 1, ?, ?)",
+                                (department_id, now_text, now_text)).lastrowid
+    database.execute("UPDATE department_reviewers SET team_id = ? WHERE department_id = ? AND user_id = ?", (team_one, department_id, uid("dairi_a")))
+    database.execute("UPDATE department_reviewers SET team_id = ? WHERE department_id = ? AND user_id = ?", (team_two, department_id, uid("ippan_a2")))
+    database.execute("UPDATE users SET team_id = ? WHERE id = ?", (team_one, uid("ippan_a1")))
+    database.execute("UPDATE users SET team_id = ? WHERE id = ?", (team_two, uid("leader_a")))
+    database.execute("UPDATE departments SET review_scope = 'team' WHERE id = ?", (department_id,))
+    for login_id in ("dairi_a", "ippan_a2", "leader_a"):
+        clients.pop(login_id, None)
+    expect("ラインごとの課の課長代理（ライン 1）", "dairi_a", {"ippan_a1"})
+    expect("ラインごとの課の課長代理（ライン 2）", "ippan_a2", {"leader_a"})
+    expect("ラインごとの課の課長", "kacho_a", {"ippan_a1", "leader_a", "dairi_a", "ippan_a2"})
+    # ラインごとの課で、担当のラインが決まっていない課長代理は、ラインに入っていない人だけ（隣のラインは見ない。不具合 #1 の ②）
+    database.execute("UPDATE department_reviewers SET team_id = NULL WHERE department_id = ? AND user_id = ?", (department_id, uid("ippan_a2")))
+    clients.pop("ippan_a2", None)
+    expect("ラインごとの課の、担当のラインが無い課長代理（ライン 1・2 の人も、同じ課長代理も見ない）", "ippan_a2", set())
+    database.execute("UPDATE department_reviewers SET team_id = ? WHERE department_id = ? AND user_id = ?", (team_two, department_id, uid("ippan_a2")))
+    clients.pop("ippan_a2", None)
+
+    # 課全体の課の主任: 担当のラインがあれば、そのラインの一般職だけ（K-090）
+    database.execute("UPDATE departments SET review_scope = 'department' WHERE id = ?", (department_id,))
+    database.execute("UPDATE department_reviewers SET team_id = ? WHERE department_id = ? AND user_id = ?", (team_two, department_id, uid("leader_a")))
+    database.execute("UPDATE users SET team_id = NULL WHERE id = ?", (uid("leader_a"),))
+    for login_id in ("dairi_a", "ippan_a2", "leader_a"):
+        clients.pop(login_id, None)
+    expect("課全体の課の主任（ライン 2 の担当。一般職はライン 1）", "leader_a", set())
+    database.execute("UPDATE users SET team_id = ? WHERE id = ?", (team_two, uid("ippan_a1")))
+    clients.pop("leader_a", None)
+    expect("課全体の課の主任（ライン 2 の担当。一般職もライン 2）", "leader_a", {"ippan_a1"})
+    expect("課全体の課の課長代理は、担当のラインがあっても課の全員", "dairi_a", {"ippan_a1", "leader_a", "ippan_a2"})
+
+    # 課全体の課で担当のラインが無い主任は、だれの報告も見ない（K-090）
+    database.execute("UPDATE department_reviewers SET team_id = NULL WHERE department_id = ? AND user_id = ?", (department_id, uid("leader_a")))
+    clients.pop("leader_a", None)
+    expect("課全体の課の、担当のラインが無い主任（だれも見ない）", "leader_a", set())
+
+    # 元に戻す（テストデータの A ライン: 主任 leader_a が担当、一般職 ippan_a1・ippan_a2 が所属）
+    database.execute("UPDATE users SET team_id = NULL WHERE id = ?", (uid("leader_a"),))
+    database.execute("UPDATE users SET team_id = ? WHERE id IN (?, ?)", (seed_team_id, uid("ippan_a1"), uid("ippan_a2")))
+    database.execute("UPDATE department_reviewers SET team_id = NULL WHERE department_id = ?", (department_id,))
+    database.execute("UPDATE department_reviewers SET team_id = ? WHERE department_id = ? AND user_id = ?", (seed_team_id, department_id, uid("leader_a")))
+    database.execute("DELETE FROM department_reviewers WHERE department_id = ? AND user_id = ?", (department_id, uid("ippan_a2")))
+    database.execute("UPDATE users SET role_title = '一般' WHERE id = ?", (uid("ippan_a2"),))
 
     return summary()
 
