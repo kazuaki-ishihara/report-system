@@ -3,10 +3,12 @@
 /** @var string $titleText 件名（復号したもの） */
 /** @var string $bodyText 内容（復号したもの） */
 /** @var array{display_name: string, login_id: string, department_name: ?string}|null $requesterRow 出した人 */
+/** @var string|null $originLabelText もとの依頼者（「名前（課）」。K-088） */
 /** @var array<int, array<string, int|float|string|null>> $messageList やり取り（body_text は復号した本文） */
 /** @var bool $isStaff 管理者・補佐か */
 /** @var bool $isRequester 出した本人か */
 /** @var bool $isActive 続いているか（未受付〜リリース待ち） */
+/** @var bool $canRequesterReply 出した人が返信・コメントできるか（続いている間と、リリース済み・完了・見送りで閉じたあと） */
 /** @var string[] $errorTextList */
 /** @var string $typedReplyText */
 /** @var string $typedStatusCode */
@@ -25,6 +27,7 @@ $selfUrl = url('/requests/view.php?id=' . $requestId);
   </p>
   <ul class="list compact">
     <li><span>出した人</span><span><?= h((string) ($requesterRow['display_name'] ?? '')) ?><?= ($requesterRow['department_name'] ?? null) !== null ? '（' . h((string) $requesterRow['department_name']) . '）' : '' ?></span></li>
+    <?php if ($originLabelText !== null): ?><li><span>もとの依頼者</span><span><?= h($originLabelText) ?></span></li><?php endif; ?>
     <li><span>関係する画面</span><span><?= h(SUPPORT_REQUEST_SCREEN_LABELS[$requestRow['screen_code']] ?? (string) $requestRow['screen_code']) ?></span></li>
     <?php if ($requestRow['source_path'] !== ''): ?><li><span>開いていた画面</span><span><a href="<?= h((string) $requestRow['source_path']) ?>"><?= h((string) $requestRow['source_path']) ?></a></span></li><?php endif; ?>
     <?php if ($requestRow['client_text'] !== ''): ?><li><span>端末</span><span><?= h((string) $requestRow['client_text']) ?></span></li><?php endif; ?>
@@ -121,6 +124,15 @@ $selfUrl = url('/requests/view.php?id=' . $requestId);
       <label for="reply_body">返信（補足・追加の情報）</label>
       <textarea id="reply_body" name="body" rows="4" maxlength="<?= SUPPORT_REQUEST_BODY_MAX_LENGTH ?>" required><?= h($typedReplyText) ?></textarea>
       <button type="submit" class="primary">返信する</button>
+    </form>
+  <?php elseif ($isRequester && $canRequesterReply): ?>
+    <form method="post" action="<?= h($selfUrl) ?>" class="form">
+      <?= form_hidden() ?>
+      <input type="hidden" name="action" value="reply">
+      <label for="reply_body">閉じたあとのコメント（直っていない・気づいたこと・お礼など）</label>
+      <p class="note"><?= h_phrases('この要望・依頼は閉じています。コメントすると、システム管理者に知らされます。直っていないときは、その様子を書いてください（システム管理者が状態を戻します）。別の話は、新しく出してください。') ?></p>
+      <textarea id="reply_body" name="body" rows="4" maxlength="<?= SUPPORT_REQUEST_BODY_MAX_LENGTH ?>" required><?= h($typedReplyText) ?></textarea>
+      <button type="submit" class="primary">コメントする</button>
     </form>
   <?php elseif ($isRequester): ?>
     <p class="note"><?= h_phrases('この要望・依頼は閉じています。続きがあるときは、新しく出してください。') ?></p>

@@ -574,6 +574,7 @@ CREATE TABLE IF NOT EXISTS support_requests (
     source_path   TEXT NOT NULL DEFAULT '',                     -- 開いていた画面（G-22 §4。決まった問い合わせの項目だけ）
     client_text   TEXT NOT NULL DEFAULT '',                     -- 出したときの端末（PC／スマートフォン、ブラウザー・OS の名前）
     inquiry_code  TEXT NOT NULL DEFAULT '',                     -- エラーの画面のお問い合わせ番号（任意。E-MMDD-XXXX。G-28。あとから ALTER TABLE で足す）
+    origin_user_id INTEGER REFERENCES users(id),               -- もとの依頼者（任意。補佐（開発担当）が一般職などから受けて起票したとき。G-22・K-088。あとから ALTER TABLE で足す）
     requester_seen_message_id INTEGER NOT NULL DEFAULT 0,       -- 出した人が最後に見たやり取りの番号（「回答あり」の判定）
     last_activity_at TEXT NOT NULL,
     closed_at     TEXT,                                         -- 完了・見送り・取り下げの日時

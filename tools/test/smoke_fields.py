@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """項目マスタ（G-12）の確認（ローカル検証環境専用。dev_seed.php の直後に実行する）。
 
-追加・編集・権限・変更の決まり（入力部品・区分・選択肢）・「限定」の付け外しと暗号化のし直し・
+追加・編集・権限・変更の決まり（入力欄の種類・区分・選択肢）・「限定」の付け外しと暗号化のし直し・
 並べ替え・有効/無効・作成済みの報告への影響・表示名のエスケープを確かめる。
 
     python3 tools/test/smoke_fields.py --base http://127.0.0.1:8000 --db app/data/dev.sqlite
@@ -125,7 +125,7 @@ def main():
 
     # ---- 変更の決まり（データがある項目） ----
     s, _, body = post_field(adm, f["phase"], {"field_type": "number"})
-    check("データがある項目は互換のない種類に変えられない", s == 200 and "入力部品をこの種類には変えられません" in body, s)
+    check("データがある項目は互換のない種類に変えられない", s == 200 and "入力欄をこの種類には変えられません" in body, s)
     s, _, body = post_field(adm, f["phase"], {"field_scope": "report"})
     check("データがある項目は区分を変えられない", s == 200 and "区分は変えられません" in body, s)
     d = field_form(f["phase"])
@@ -147,7 +147,7 @@ def main():
     post_field(adm, f["phase"], {"opt_active" + idx: "1"})
     s, _, _ = post_field(adm, f["project"], {"field_type": "select"})
     t = db.execute("SELECT field_type FROM report_fields WHERE id = ?", (f["project"],)).fetchone()[0]
-    check("案件の項目の入力部品は変えられない", t == "project", t)
+    check("案件の項目の入力欄の種類は変えられない", t == "project", t)
 
     # ---- 「限定」の付け外しと暗号化のし直し ----
     s, _, body = post_field(kacho, f["system_type"], {"confidentiality": "restricted"})

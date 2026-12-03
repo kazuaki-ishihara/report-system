@@ -35,13 +35,13 @@ if (is_post()) {
     $typedReplyText = trim(str_replace(["\r\n", "\r"], "\n", post_str('body', false)));
 
     if ($action === 'reply') {
-        // 出した人の返信（続いている間だけ）
+        // 出した人の返信（続いている間と、リリース済み・完了・見送りで閉じたあと。不具合 #3）
         if (!$isRequester) {
             error_page(403);
         }
-        if (!$isActive) {
+        if (!support_request_requester_can_reply($requestRow)) {
             rk_cancel();
-            flash('error', msg('閉じた要望・依頼には返信できません。新しく出してください'));
+            flash('error', msg('この要望・依頼には返信できません。新しく出してください'));
             redirect($selfPath);
         }
         validate_text($typedReplyText, msg('返信'), SUPPORT_REQUEST_BODY_MAX_LENGTH, true, $errorTextList, true);
@@ -51,7 +51,7 @@ if (is_post()) {
                 support_request_add_message($requestId, $userId, false, $typedReplyText, null);
                 support_request_mark_seen_by_requester($requestId);
             });
-            flash('success', msg('返信しました'));
+            flash('success', $isActive ? msg('返信しました') : msg('コメントしました。システム管理者に知らされます'));
             rk_done($selfPath);
         }
 
@@ -190,6 +190,7 @@ render('support_request_view', [
     'title'          => '要望・依頼',
     'user'           => $user,
     'requestRow'     => $requestRow,
+    'originLabelText' => support_request_origin_label($requestRow),   // もとの依頼者（K-088。無ければ null）
     'titleText'      => support_request_title_text($requestRow),
     'bodyText'       => $bodyText,
     'requesterRow'   => $requesterRow,
@@ -197,6 +198,7 @@ render('support_request_view', [
     'isStaff'        => $isStaff,
     'isRequester'    => $isRequester,
     'isActive'       => $isActive,
+    'canRequesterReply' => support_request_requester_can_reply($requestRow),   // 閉じたあとのコメント（不具合 #3）
     'errorTextList'  => $errorTextList,
     'typedReplyText' => $typedReplyText,
     'typedStatusCode' => $typedStatusCode,

@@ -10,6 +10,8 @@
     <site>/            ← 追加・変更したファイルだけ。この中身を、サーバーの ~/www/<site>/ に上書きで上げる
     <site>.zip         ← 上の <site>/ を zip にしたもの
     差分公開範囲.txt   ← 上げるもの・消すもの・触らないもの（サーバーには上げない）
+    差分公開範囲_フォルダーごと/<フォルダー>.txt ← 上の一覧を、上げる先のフォルダーごとに分けたもの（FTP でフォルダーごとに上げて確かめるため。
+                         直下.txt・admin.txt・app_lib.txt のように、フォルダーの / を _ にした名前。サーバーには上げない）
     反映手順.txt       ← 上げる人に渡す手順（サーバーには上げない）
     お知らせ.txt       ← --notice を付けたときだけ。反映のあとに post_notice.php で全員のホームに出す（www の外に上げる）
 
@@ -18,6 +20,7 @@ DB の形（app/lib/schema.php）が変わっていれば、手順に migrate.ph
 コミットした内容だけを使う。Python 3.8 以上の標準ライブラリと git だけで動く。
 """
 import argparse
+import posixpath
 import datetime
 import io
 import os
@@ -45,6 +48,7 @@ SCOPE_TEXT = """月次報告システム 差分公開範囲（{stamp}）
 
 ■ 上げるもの（追加 {added_count} ・変更 {modified_count} ファイル）
   同じフォルダーの「{site}」フォルダーの中身を、サーバーの ~/www/{site}/ に上書きで上げる。
+  フォルダーごとの一覧は「差分公開範囲_フォルダーごと」の中にある（{folder_count} フォルダー。{folder_names}）。
 {upload_listing}
 
 ■ サーバーから消すもの（{deleted_count} ファイル）
@@ -54,10 +58,25 @@ SCOPE_TEXT = """月次報告システム 差分公開範囲（{stamp}）
   app/data/（DB。アカウントと、これまでの報告・回答が入っている）
   app/keys/（暗号の鍵。消すと「限定」の項目や回答が読めなくなる）
   app/logs/・app/backups/・app/config/config.local.php（あれば）
+  サーバーに合わせて直したファイル（app/config/config.php・_boot.php など。上の一覧に無ければ上書きしない。
+  一覧にあるときは、上げる前に開発担当とサーバー側の直しを確かめる）
   上の一覧にないファイル（前の版のまま使う）
 
 ■ DB の形の変更
 {schema_note}
+"""
+
+FOLDER_SCOPE_TEXT = """月次報告システム 差分公開範囲（{stamp}）フォルダー: {folder_label}
+
+上げる先: ~/www/{site}/{folder_path}
+今サーバーにある版: {base_commit} → 上げる版: {head_commit}
+このフォルダーで上げる（追加 {added_count}・変更 {modified_count}）・消す（{deleted_count}）ファイル。全体は「差分公開範囲.txt」。
+
+■ 上げるもの（同じ名前の「{site}」フォルダーの {folder_path} から）
+{upload_listing}
+
+■ サーバーから消すもの
+{delete_listing}
 """
 
 STEPS_TEXT = """月次報告システム 差分の反映手順（{stamp}）
@@ -161,6 +180,22 @@ def git(*args, binary=False):
     return output if binary else output.decode("utf-8").strip()
 
 
+def folder_label(folder_path):
+    """フォルダーごとの一覧の見出し（直下は「直下」）"""
+    return folder_path if folder_path else "直下"
+
+
+def folder_file_name(folder_path):
+    """フォルダーごとの一覧のファイル名（app/lib → app_lib.txt。直下 → 直下.txt）"""
+    return (folder_path.replace("/", "_") if folder_path else "直下") + ".txt"
+
+
+def git_or_empty(*args):
+    """git を流し、失敗したら（その版にファイルが無いなど）空の文字列を返す"""
+    completed = subprocess.run(["git", "-C", ROOT] + list(args), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    return completed.stdout.decode("utf-8", "replace") if completed.returncode == 0 else ""
+
+
 def package_path(repository_path):
     """リポジトリの場所を、一式の中の場所にする（public/ は直下へ、app/ はそのまま）。入れないものは None"""
     if repository_path.startswith("public/"):
@@ -233,7 +268,9 @@ def main():
     content_by_destination["app/build_info.php"] = build_info_php(arguments.ref)
     if "app/build_info.php" not in upload_path_list:
         upload_path_list = sorted(upload_path_list + ["app/build_info.php"])
-        modified_path_list.append("app/build_info.php")   # 毎回上書きする（前の版にもあれば変更、なければ追加と同じ扱い）
+        # 毎回上書きする。今サーバーにある版が版の印を読む版（system_status.php が build_info.php を読む）なら、その一式が置いているので変更、そうでなければ追加
+        base_reads_build_info = "build_info.php" in git_or_empty("show", "%s:app/lib/system_status.php" % arguments.base)
+        (modified_path_list if base_reads_build_info else added_path_list).append("app/build_info.php")
     stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
     output_directory = os.path.join(HERE, "output", "diff_%s_%s_%s" % (stamp, base_commit, head_commit))
     for destination, content in content_by_destination.items():
@@ -246,6 +283,7 @@ def main():
             zip_file.writestr(arguments.site + "/" + destination, content_by_destination[destination])
 
     schema_changed = any(path in SCHEMA_PATH_LIST for path in added_path_list + modified_path_list)
+    folder_path_list = sorted({posixpath.dirname(path) for path in upload_path_list + deleted_path_list})
     mark_by_path = {path: "追加" for path in added_path_list}
     mark_by_path.update({path: "変更" for path in modified_path_list})
     format_values = {
@@ -254,6 +292,8 @@ def main():
         "head_commit": head_commit, "head_subject": git("log", "-1", "--format=%ad %s", "--date=format:%Y-%m-%d %H:%M", arguments.ref),
         "added_count": len(added_path_list), "modified_count": len(modified_path_list), "deleted_count": len(deleted_path_list),
         "upload_count": len(upload_path_list),
+        "folder_count": len(folder_path_list),
+        "folder_names": "・".join(folder_label(folder_path) for folder_path in folder_path_list),
         "upload_listing": "\n".join("  [%s] %s" % (mark_by_path[path], path) for path in upload_path_list),
         "delete_listing": "\n".join("  %s" % path for path in sorted(deleted_path_list)) or "  なし",
         "schema_note": ("  変わっています。上げたあとに必ず migrate.php を 1 回実行する（反映手順.txt の 3）。\n"
@@ -272,6 +312,22 @@ def main():
     for file_name, template_text in (("差分公開範囲.txt", SCOPE_TEXT), ("反映手順.txt", STEPS_TEXT)):
         with open(os.path.join(output_directory, file_name), "w", encoding="utf-8", newline="\r\n") as text_file:
             text_file.write(template_text.format(**format_values))
+    # フォルダーごとの一覧（上げる先のフォルダーごとに 1 つ。FTP でフォルダーごとに上げて確かめるため）
+    folder_scope_directory = os.path.join(output_directory, "差分公開範囲_フォルダーごと")
+    os.makedirs(folder_scope_directory, exist_ok=True)
+    for folder_path in folder_path_list:
+        folder_upload_list = [path for path in upload_path_list if posixpath.dirname(path) == folder_path]
+        folder_delete_list = [path for path in sorted(deleted_path_list) if posixpath.dirname(path) == folder_path]
+        folder_values = dict(format_values,
+                             folder_label=folder_label(folder_path),
+                             folder_path=(folder_path + "/") if folder_path else "",
+                             added_count=sum(1 for path in folder_upload_list if mark_by_path[path] == "追加"),
+                             modified_count=sum(1 for path in folder_upload_list if mark_by_path[path] == "変更"),
+                             deleted_count=len(folder_delete_list),
+                             upload_listing="\n".join("  [%s] %s" % (mark_by_path[path], posixpath.basename(path)) for path in folder_upload_list) or "  なし",
+                             delete_listing="\n".join("  %s" % posixpath.basename(path) for path in folder_delete_list) or "  なし")
+        with open(os.path.join(folder_scope_directory, folder_file_name(folder_path)), "w", encoding="utf-8", newline="\r\n") as folder_file:
+            folder_file.write(FOLDER_SCOPE_TEXT.format(**folder_values))
 
     print("作りました: %s" % output_directory)
     print("  上げる %d ファイル（追加 %d・変更 %d）・消す %d ファイル・migrate.php %s（%s → %s）"

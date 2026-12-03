@@ -354,14 +354,14 @@ STEP_TABLE = [
     {"key": "goals", "name": "目標管理（本人・課長・課長代理だけ・様式の xlsx）", "script": "smoke_goals.py", "screen": "G-27", "secrets": True},
     {"key": "tanka", "name": "業務の振り返り（2．アピールポイントだけ・単価を出さない・返事・項目マスタ・前回の内容・コメント・課長だけの様式の xlsx）", "script": "smoke_tanka.py", "screen": "G-29", "secrets": True},
     {"key": "actions", "name": "検証に無かった操作（取り消し・再開・締め切り・複製・戻す・並べ替え・自動保存の応答）", "script": "smoke_actions.py", "screen": "共通", "secrets": True},
-    {"key": "inputs", "name": "すべての入力部品と、取り下げ・削除・絞り込み・個人の回答の出力", "script": "smoke_inputs.py", "screen": "G-04", "secrets": True},
+    {"key": "inputs", "name": "すべての入力欄の種類と、取り下げ・削除・絞り込み・個人の回答の出力", "script": "smoke_inputs.py", "screen": "G-04", "secrets": True},
     {"key": "get_arrays", "name": "GET の項目に配列を送っても 500 にしない（スーパーグローバル変数の型の確かめ）", "script": "smoke_get_arrays.py", "screen": "共通"},
     {"key": "refusals", "name": "断る処理（誤った入力・無い番号・権限・状態。DB が変わらないこと）", "script": "smoke_refusals.py", "screen": "共通", "secrets": True},
     {"key": "rest", "name": "残りの画面・状態（一覧の中身・件数・組織の CSV・ロック・チャット・古い DB・コマンドの誤り）", "script": "smoke_rest.py", "screen": "共通", "secrets": True},
     {"key": "limits", "name": "時間切れ・同時の保存・上限・壊れたデータ・DB の障害", "script": "smoke_limits.py", "screen": "共通", "secrets": True},
     {"key": "cli", "name": "コマンド（移行・バックアップ・予約の反映・取り込み）", "script": "smoke_cli.py", "screen": "DB"},
 ]
-STEP_KEYS = [step["key"] for step in STEP_TABLE] + ["ui", "ui_session", "ui_chat", "ui_misc", "retention", "units", "office"]
+STEP_KEYS = [step["key"] for step in STEP_TABLE] + ["ui", "ui_session", "ui_chat", "ui_misc", "retention", "units", "office", "faq_derived"]
 
 
 def selected_steps(skip_keys, only_values, with_ui):
@@ -498,6 +498,10 @@ def main():
         r.run("よくある質問の組み合わせ入力検証", [php, os.path.join("tools", "test", "faq_combo_check.php")], default_screen="G-25")
         # 標準のよくある質問に、見直す前の言い方（部下・（管理者）・班など）が戻っていないか。対応表の行き先が標準にあるか（2026-11-26）
         r.run("標準のよくある質問の文言", [php, os.path.join("tools", "test", "check_faq_wording.php")], default_screen="G-25")
+        if "faq_derived" not in skip and (not only or only & {"faq_derived", "G-25"}):
+            # 標準の質問の文・自動入力検証の入力・ほかの端末の記録（他端末検証/。あれば）を種に、意味を変えない書き換え（表記ゆれ）で判定が変わらないか。
+            # 種が多く数分かかるので、全工程か、工程 faq_derived・画面 G-25 を選んだときだけ流す
+            r.run("よくある質問の派生入力検証", [php, os.path.join("tools", "test", "faq_derived_check.php")], default_screen="G-25")
         # ライブラリの関数の誤り・異常系（鍵がない・壊れた暗号文・組織の CSV の誤りなど）。使い捨ての DB と鍵
         r.run("ライブラリの関数の誤り・異常系", [php, os.path.join("tools", "test", "check_libs.php")], default_screen="共通")
         if "units" not in skip and (not only or only & {"units", "G-10", "G-03", "共通"}):

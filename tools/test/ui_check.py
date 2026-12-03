@@ -235,7 +235,7 @@ def main():
         b.fill("#label", "画面で足した項目")
         b.fill("#code", "ui_added")
         b.click('input[name="field_scope"][value="project"]')
-        # 入力部品に合う設定だけが出る
+        # 入力欄の種類に合う設定だけが出る
         check("1 行テキストでは最大文字数が出て、数値の設定と選択肢は出ない",
               b.visible("#max_length") and not b.visible("#min") and not b.visible('fieldset[data-field-types~="radio"]'))
         b.fill("#field_type", "number")

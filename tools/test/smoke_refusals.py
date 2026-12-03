@@ -424,7 +424,8 @@ def main():
     post("admin01", "/requests/view.php?id=%d" % ids[1], "merge", {"merge_into": str(ids[2])})
     refused("まとめ済みの要望へのまとめ", "admin01", view, "merge", {"merge_into": str(ids[1])}, "ほかの要望にまとめられています")
     refused("閉じた要望のまとめ", "admin01", "/requests/view.php?id=%d" % ids[1], "merge", {"merge_into": str(ids[0])}, "閉じた要望")
-    refused("閉じた要望への返信", "kacho_a", "/requests/view.php?id=%d" % ids[1], "reply", {"body": "x"}, "閉じた要望")
+    # まとめて閉じた要望には、閉じたあとのコメントもできない（リリース済み・完了・見送りで閉じたものはコメントできる。不具合 #3）
+    refused("まとめて閉じた要望への返信", "kacho_a", "/requests/view.php?id=%d" % ids[1], "reply", {"body": "x"}, "この要望・依頼には返信できません")
     post("admin01", view, "staff_reply", {"status": "reviewing", "body": ""})
     refused("受付後の取り下げ", "kacho_a", view, "withdraw", {}, "未受付のときだけ")
     post("kacho_a", "/requests/view.php?id=%d" % ids[2], "withdraw", {"body": "理由"})

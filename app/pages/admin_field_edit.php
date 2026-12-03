@@ -65,7 +65,7 @@ if (is_post()) {
     validate_text($help, '説明文', 300, false, $errors, true);
     validate_text($placeholder, '入力例', 100, false, $errors);
     if (!isset(FIELD_TYPES[$type])) {
-        $errors[] = msg('入力部品が正しくありません');
+        $errors[] = msg('入力欄の種類が正しくありません');
     }
     if (!in_array($scope, ['report', 'project'], true)) {
         $errors[] = msg('区分が正しくありません');
@@ -98,9 +98,9 @@ if (is_post()) {
         if ($oldType !== $type) {
             $compatible = [['single_text', 'multi_text'], ['select', 'radio'], ['radio', 'select']];
             if ($oldType === 'project' || $type === 'project') {
-                $errors[] = msg('案件の項目の入力部品は変えられません');
+                $errors[] = msg('案件の項目の入力欄の種類は変えられません');
             } elseif ($used && !in_array([$oldType, $type], $compatible, true)) {
-                $errors[] = msg('この項目には入力済みのデータがあるため、入力部品をこの種類には変えられません');
+                $errors[] = msg('この項目には入力済みのデータがあるため、入力欄をこの種類には変えられません');
             }
         }
         if ($used && $field['field_scope'] !== $scope) {

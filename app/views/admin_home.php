@@ -1,6 +1,7 @@
 <?php
 /** @var array<int, array{path: string, label: string, description: string, statusList: array<int, array{text: string, isAttention: bool}>}> $cardList */
 /** @var bool $canManageSystem 管理者・補佐か（システムの状態を出す） */
+/** @var string $buildLabelText 運用中の版（app/build_info.php。system_build_label()） */
 /** @var array{databaseBytes: int, latestBackupAt: ?string, latestBackupName: ?string, backupCount: int, isStale: bool}|null $backupStatus */
 /** @var array{until: string, message: string, started_by: int, started_at: string}|null $maintenanceState */
 /** @var string[] $maintenanceErrorTextList */
@@ -12,6 +13,7 @@
   <section class="system-status" aria-label="システムの状態">
     <h2>システムの状態</h2>
     <ul class="list compact">
+      <li><span>運用中の版</span><span><?= h($buildLabelText) ?></span></li>
       <li><span>DB の大きさ</span><span><?= h(backup_size_text($backupStatus['databaseBytes'])) ?></span></li>
       <li><span>最後のバックアップ</span><span>
         <?php if ($backupStatus['latestBackupAt'] === null): ?><span class="tag tag-open">まだありません</span>

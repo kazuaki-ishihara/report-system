@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""すべての入力部品と、通っていなかった通常の機能の確認（ローカル検証環境専用。dev_seed.php の直後に実行する）。
+"""すべての入力欄の種類と、通っていなかった通常の機能の確認（ローカル検証環境専用。dev_seed.php の直後に実行する）。
 
-- 入力部品 10 種（1 行・複数行・日付・年月・数値・選択・ラジオ・チェック・複数選択・表）を項目マスタで作り、
+- 入力欄の種類 10 種（1 行・複数行・日付・年月・数値・選択・ラジオ・チェック・複数選択・表）を項目マスタで作り、
   保存・開き直し・詳細・出力に出ること、誤りを断ること
 - 提出の取り下げ・下書きの削除、お知らせ・よくある質問の削除、一覧の絞り込み、調査の個人の回答の出力
 
@@ -47,8 +47,8 @@ def main():
         data.update(values)
         return client.post(path, data)
 
-    # ---- 入力部品 ----
-    section("G-12", "すべての入力部品を項目マスタで作る")
+    # ---- 入力欄の種類 ----
+    section("G-12", "すべての入力欄の種類を項目マスタで作る")
     definitions = [
         ("t_single", "1 行の項目", "single_text", {"max_length": "10"}),
         ("t_multi", "複数行の項目", "multi_text", {"max_length": "20"}),
@@ -78,7 +78,7 @@ def main():
         errors = re.findall(r'flash-error[^>]*>([^<]*)<', body)
         check("作れる: " + label, one("SELECT COUNT(*) FROM report_fields WHERE code = ?", code) == 1, (status, errors[:3]))
     for bad_name, bad_values in (("表の列の定義の誤り", {"field_type": "table", "columns_text": "A|x"}), ("最小が最大より大きい", {"field_type": "number", "min": "5", "max": "1"}),
-                                 ("最大文字数の範囲外", {"field_type": "single_text", "max_length": "99999"}), ("ない入力部品", {"field_type": "unknown"})):
+                                 ("最大文字数の範囲外", {"field_type": "single_text", "max_length": "99999"}), ("ない入力欄の種類", {"field_type": "unknown"})):
         values = {"label": "誤り", "code": "t_bad", "field_scope": "report", "confidentiality": "normal", "help_text": "", "placeholder": "", "show_when_field": ""}
         values.update(bad_values)
         post("admin01", "/admin/field_edit.php?dept=common", "save", **values)
@@ -87,10 +87,10 @@ def main():
     ids = dict(db.execute("SELECT code, id FROM report_fields"))
     missing = [code for code, _, _, _ in definitions if code not in ids]
     if missing:
-        check("入力部品の項目がそろう", False, missing)
+        check("入力欄の種類の項目がそろう", False, missing)
         return summary()
 
-    section("G-04", "すべての入力部品を保存し、開き直し、提出する")
+    section("G-04", "すべての入力欄の種類を保存し、開き直し、提出する")
     user_id = users["ippan_a1"]["id"]
     db.execute("UPDATE report_records SET deleted_at = ? WHERE user_id = ? AND period = ? AND deleted_at IS NULL", (now, user_id, period))
     project_id = one("SELECT id FROM projects WHERE code = 'P-0001'")
@@ -146,7 +146,7 @@ def main():
     status, _, _ = post("kacho_a", "/export/index.php", "", type="report", format="xlsx", dept=seed["dept_a"], content="both", free="1", **{"from": period, "to": period})
     check("出力に出る（xlsx）", status == 200 and clients["kacho_a"].last_raw[:2] == b"PK", status)
     status, _, _ = clients["kacho_a"].get("/status/compare.php?period=%s&dept=%d" % (period, seed["dept_a"]))
-    check("横並びの画面が開く（全部の入力部品）", status == 200, status)
+    check("横並びの画面が開く（全部の入力欄の種類）", status == 200, status)
     for query in ("表の名前", "一行の値"):
         _, _, body = clients["kacho_a"].get("/reports/search.php?search=1&from=%s&to=%s&q=%s" % (period, period, __import__("urllib.parse").parse.quote(query)))
         check("検索で見つかる: " + query, "view.php?id=%d" % report_id in body)

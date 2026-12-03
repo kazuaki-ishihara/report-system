@@ -190,6 +190,9 @@ if (is_post() && post_str('action') === 'ask') {
     rk_begin('faq.ask', $userId);
     $askedQuestionText = trim(str_replace(["\r\n", "\r"], "\n", post_str('question', false)));
     $linkedScreenCode = post_str('screen_code');
+    if (!isset(support_request_screen_choices($user)[$linkedScreenCode])) {
+        $linkedScreenCode = '';   // 開けない画面の番号は付けない（不具合 #4。要望・依頼の「関係する画面」と同じ決まり）
+    }
     $sourcePathText = support_request_clean_source_path(post_str('source_path'));
     $searchQueryText = faq_question_title($askedQuestionText);
     if ($askedQuestionText === '') {

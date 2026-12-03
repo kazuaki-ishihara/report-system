@@ -34,7 +34,7 @@ $back = '/admin/fields.php?dept=' . rawurlencode($deptParam);
         if (!$list) { continue; } ?>
       <h2><?= h($gLabel) ?></h2>
       <table class="table">
-        <thead><tr><th>項目</th><th>入力部品</th><th>適用</th><th>区分</th><th>設定</th><th>使用</th><th></th></tr></thead>
+        <thead><tr><th>項目</th><th>入力欄の種類</th><th>適用</th><th>区分</th><th>設定</th><th>使用</th><th></th></tr></thead>
         <tbody>
         <?php foreach ($list as $r): $editable = $canEdit($r); ?>
           <tr id="field-<?= (int) $r['id'] ?>">

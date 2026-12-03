@@ -112,6 +112,20 @@ function system_build_info(): ?array
 }
 
 /**
+ * 運用中の版の表示（管理のトップ・DB の保守・システムの状態で同じ文にする）。
+ * ブランチの名前は、管理者と補佐（開発担当）の画面だけに出す（ほかの補佐には版の番号と日時だけ）。
+ */
+function system_build_label(bool $withBranch): string
+{
+    $buildInfo = system_build_info();
+    if ($buildInfo === null) {
+        return '記録なし（一式の道具で上げた版ではありません。開発・検証の環境）';
+    }
+    $branchText = $withBranch && (string) ($buildInfo['branch'] ?? '') !== '' ? (string) $buildInfo['branch'] . '。' : '';
+    return (string) ($buildInfo['commit'] ?? '?') . '（' . $branchText . '一式を作った日時 ' . (string) ($buildInfo['built_at'] ?? '?') . '）';
+}
+
+/**
  * システムの状態の画面の中身。
  *
  * @return array<int, array{label: string, value: string, is_problem: bool}>
@@ -122,9 +136,7 @@ function system_status_rows(): array
     $add = function (string $label, string $value, bool $isProblem = false) use (&$rowList): void {
         $rowList[] = ['label' => $label, 'value' => $value, 'is_problem' => $isProblem];
     };
-    $buildInfo = system_build_info();
-    $add('上げてある版', $buildInfo === null ? '記録なし（一式の道具で上げた版ではない。開発・検証の環境）'
-        : (string) ($buildInfo['commit'] ?? '?') . '（' . (string) ($buildInfo['branch'] ?? '') . '。一式を作った日時 ' . (string) ($buildInfo['built_at'] ?? '?') . '）');
+    $add('上げてある版', system_build_label(true));
     $add('PHP の版', PHP_VERSION . (version_compare(PHP_VERSION, '8.3.0', '<') ? '（8.3 より古い。このシステムは 8.3 が前提）' : ''), version_compare(PHP_VERSION, '8.3.0', '<'));
     foreach (['pdo_sqlite' => 'DB（SQLite）', 'openssl' => '暗号化', 'mbstring' => '日本語の文字', 'sodium' => '署名（保守用の鍵。第 2 段）', 'zip' => 'Excel の出力'] as $extensionName => $usage) {
         $isLoaded = extension_loaded($extensionName);

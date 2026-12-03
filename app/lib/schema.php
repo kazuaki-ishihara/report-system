@@ -803,6 +803,7 @@ function schema_ensure(PDO $pdo): array
             'plan_text'      => "TEXT NOT NULL DEFAULT ''",   // 対応の予定（便利機能 D。例: 2026年12月にリリース予定）
             'merged_into_id' => 'INTEGER REFERENCES support_requests(id)',   // まとめた先（便利機能 C。重複の要望）
             'inquiry_code'   => "TEXT NOT NULL DEFAULT ''",   // エラーの画面のお問い合わせ番号（K-079 の第 1 段。任意）
+            'origin_user_id' => 'INTEGER REFERENCES users(id)',   // もとの依頼者（補佐（開発担当）が一般職などから受けて起票したとき。K-088。任意）
         ],
         'support_reply_templates' => ['kind' => "TEXT NOT NULL DEFAULT ''"],   // 要望の種類（便利機能 B。K-047。空はすべての種類）
         'faq_entries'         => ['category' => "TEXT NOT NULL DEFAULT ''"],   // 分野（G-25 §2.3。空は「そのほか」）

@@ -23,6 +23,7 @@ $eventLabels = ['key_add' => '鍵の登録', 'key_revoke' => '鍵の取り消し
 ?>
 <section class="card">
   <h1>DB の保守（ライトプラン）</h1>
+  <p class="note">運用中の版: <?= h(system_build_label(true)) ?></p>
   <p class="note"><?= h_phrases('サーバーに SSH で入れないときに、DB の暗号化した写しを FTP で受け渡して保守します。手順はシステム運用のマニュアル §9.13 にあります。写し・DB の形・取り込み・元に戻すは、メンテナンス中だけ使えます。') ?></p>
   <?php if (!$isMaintenance): ?><div class="flash flash-info" role="status"><?= h_phrases(msg('今はメンテナンス中ではありません。管理のトップで「メンテナンス中にする」を押すと、鍵があれば写しを自動で作ります。')) ?></div><?php endif; ?>
   <?php foreach ($errorTextList as $errorText): ?><div class="flash flash-error" role="alert"><?= h_phrases($errorText) ?></div><?php endforeach; ?>

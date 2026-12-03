@@ -126,6 +126,39 @@ def main():
     check("直近 7 日のエラーに、さっきの 1 件が数えられ、印が付く", re.search(r"直近 7 日のエラー</span><span>\d+ 件 <span class=\"tag tag-open\">確かめる</span>", system_html) is not None)
     check("画面にサーバーのフォルダーの名前を出さない", ":\\" not in system_html and "C:/" not in system_html)
 
+    section("G-21", "管理のトップと DB の保守に運用中の版を出す")
+    build_info_path = os.path.join(test_dir, "..", "..", "app", "build_info.php")
+    saved_build_info = open(build_info_path, "rb").read() if os.path.exists(build_info_path) else None
+    try:
+        if saved_build_info is not None:
+            os.remove(build_info_path)
+        home_html = without_phrase_markup(page("admin01", "/admin/index.php")[1])
+        check("一式の印が無い環境は「記録なし」と出す", "運用中の版</span><span>記録なし（一式の道具で上げた版ではありません" in home_html)
+        with open(build_info_path, "w", encoding="utf-8", newline="\n") as build_info_file:
+            build_info_file.write("<?php\nreturn ['commit' => 'abc1234', 'branch' => 'verify_branch', 'built_at' => '2026-12-03 10:00'];\n")
+        expected_with_branch = "abc1234（verify_branch。一式を作った日時 2026-12-03 10:00）"
+        expected_without_branch = "abc1234（一式を作った日時 2026-12-03 10:00）"
+        for login_id in ("admin01", "hosa01"):
+            home_html = without_phrase_markup(page(login_id, "/admin/index.php")[1])
+            check("管理のトップに版・ブランチ・作った日時が出る: " + login_id, "運用中の版</span><span>" + expected_with_branch in home_html)
+        database.execute("UPDATE users SET is_admin_deputy_lead = 0 WHERE id = ?", (users["hosa01"]["id"],))
+        home_html = without_phrase_markup(page("hosa01", "/admin/index.php")[1])
+        check("ふつうの補佐には版と日時だけを出す（ブランチの名前は出さない）", "運用中の版</span><span>" + expected_without_branch in home_html and "verify_branch" not in home_html)
+        database.execute("UPDATE users SET is_admin_deputy_lead = 1 WHERE id = ?", (users["hosa01"]["id"],))
+        for login_id in ("kacho_a", "ippan_a1"):
+            status_code, home_html = page(login_id, "/admin/index.php")
+            check("管理者・補佐でない人には出さない: " + login_id, "abc1234" not in home_html and "運用中の版" not in home_html, status_code)
+        maint_html = without_phrase_markup(page("admin01", "/admin/db_maint.php")[1])
+        check("DB の保守の画面に版・ブランチ・作った日時が出る", "運用中の版: " + expected_with_branch in maint_html)
+        system_html = without_phrase_markup(page("admin01", "/admin/system.php")[1])
+        check("システムの状態の「上げてある版」も同じ文", "上げてある版</span><span>" + expected_with_branch in system_html)
+    finally:
+        database.execute("UPDATE users SET is_admin_deputy_lead = 1 WHERE id = ?", (users["hosa01"]["id"],))
+        os.remove(build_info_path) if os.path.exists(build_info_path) else None
+        if saved_build_info is not None:
+            with open(build_info_path, "wb") as build_info_file:
+                build_info_file.write(saved_build_info)
+
     section("G-24", "要望・依頼のお問い合わせ番号")
     _, form_html = page("kacho_a", "/requests/index.php?inquiry=" + inquiry_code)
     check("エラーの画面から来たときは、番号が入っている", 'name="inquiry_code"' in form_html and ('value="%s"' % inquiry_code) in form_html)

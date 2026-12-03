@@ -210,10 +210,11 @@ function error_page(int $code, ?string $message = null): void
     }
     // 処理の誤り（500）には、お問い合わせ番号を出す（K-079 の第 1 段。エラーの記録を探す手がかり）
     $inquiryCode = $code === 500 ? ($GLOBALS['ERROR_INQUIRY_CODE'] ?? null) : null;
-    $canSendRequest = false;   // 要望・依頼を出せる人（課長・確認者）にだけ、番号を入れた要望・依頼へのリンクを出す
+    $canSendRequest = false;   // 要望・依頼を出せる人（課長・確認者・補佐）にだけ、番号を入れた要望・依頼へのリンクを出す
     if ($inquiryCode !== null && isset($_SESSION['uid'])) {
         try {
-            $canSendRequest = support_request_can_submit(['id' => (int) $_SESSION['uid']]);
+            $sessionUserRow = db_one('SELECT * FROM users WHERE id = ?', [(int) $_SESSION['uid']]);
+            $canSendRequest = $sessionUserRow !== null && support_request_can_submit($sessionUserRow);
         } catch (Throwable $lookupError) {
             $canSendRequest = false;   // DB に届かないとき（エラーの原因が DB のこともある）
         }

@@ -115,7 +115,7 @@ foreach ($adminMenuItemList as $adminMenuItem) {
         $finalDepartmentCount = (int) db_val('SELECT COUNT(*) FROM department_reviewers r JOIN departments d ON d.id = r.department_id AND d.is_active = 1 WHERE r.user_id = ? AND r.is_final = 1', [(int) $user['id']]);
         $statusList[] = ['text' => '管理する課 ' . $finalDepartmentCount, 'isAttention' => false];
     } elseif ($sectionPath === '/requests/index.php') {
-        $descriptionText = '課長・確認者からの改善要望・対応依頼・不具合・質問。対応した内容や検討の結果を返信する';
+        $descriptionText = '課長・確認者・補佐からの改善要望・対応依頼・不具合・質問。対応した内容や検討の結果を返信する';
         $supportRequestCounts = support_request_staff_counts();
         $statusList[] = ['text' => '未受付 ' . $supportRequestCounts['open'] . ' 件', 'isAttention' => $supportRequestCounts['open'] > 0];
         if ($supportRequestCounts['waiting_reply'] > 0) {
@@ -192,6 +192,7 @@ render('admin_home', [
     'cardList'                 => $cardList,
     'canManageSystem'          => $canManageSystem,
     'backupStatus'             => $canManageSystem ? backup_status() : null,
+    'buildLabelText'           => $canManageSystem ? system_build_label($isAdmin) : '',   // 運用中の版（ブランチの名前は管理者・補佐（開発担当）だけ）
     'maintenanceState'         => maintenance_state(),
     'maintenanceErrorTextList' => $maintenanceErrorTextList,
 ]);

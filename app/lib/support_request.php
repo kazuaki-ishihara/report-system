@@ -74,6 +74,7 @@ const SUPPORT_REQUEST_SCREEN_LABELS = [
     'G-04' => 'G-04 報告の作成',
     'G-05' => 'G-05 報告の詳細・コメント',
     'G-06' => 'G-06 自分の報告',
+    'G-07' => 'G-07 臨時の調査に答える',
     'G-08' => 'G-08 提出状況',
     'G-09' => 'G-09 横並び',
     'G-10' => 'G-10 出力',
@@ -92,8 +93,47 @@ const SUPPORT_REQUEST_SCREEN_LABELS = [
     'G-23' => 'G-23 課の管理',
     'G-24' => 'G-24 更新のお知らせ',
     'G-25' => 'G-25 よくある質問',
+    'G-26' => 'G-26 通勤定期代の精算',
+    'G-27' => 'G-27 目標管理シート',
+    'G-28' => 'G-28 システムの状態・エラーの記録・DB の保守',
+    'G-29' => 'G-29 業務の振り返り',
     'other' => 'そのほか',
 ];
+
+/**
+ * 関係する画面のうち、開くのにメニューの入口が要る画面 => その入口（menu_items() のパス）。
+ * ここに無い画面（指定しない・全体・ログイン・ホーム・報告・アカウント設定・要望・依頼・よくある質問・そのほか）は、だれでも選べる。
+ * 不具合 #4（onion。2026-12-03）: その人の権限では開けない画面を、選択肢に出していた
+ */
+const SUPPORT_REQUEST_SCREEN_ENTRY_PATHS = [
+    'G-07' => '/surveys/manage.php', 'G-08' => '/status/index.php', 'G-09' => '/status/index.php', 'G-10' => '/export/index.php', 'G-11' => '/surveys/manage.php',
+    'G-12' => '/admin/fields.php', 'G-13' => '/admin/projects.php', 'G-14' => '/admin/org.php', 'G-15' => '/admin/logs.php',
+    'G-17' => '/admin/messages.php', 'G-18' => '/reports/comments.php', 'G-19' => '/admin/comment_templates.php', 'G-20' => '/reports/search.php',
+    'G-21' => '/admin/index.php', 'G-23' => '/admin/department.php', 'G-24' => '/admin/notices.php',
+    'G-26' => '/expenses/index.php', 'G-27' => '/goals/index.php', 'G-28' => '/admin/system.php', 'G-29' => '/reflection/index.php',
+];
+
+/**
+ * その人が選べる「関係する画面」（画面の番号 => 表示名）。メニューに入口がある画面だけ（SUPPORT_REQUEST_SCREEN_ENTRY_PATHS）。
+ * G-07（臨時の調査に答える）は、答える調査がある人もいるので、だれでも選べる。G-28 は DB の保守（システム管理者だけ）も含む
+ *
+ * @return array<string, string>
+ */
+function support_request_screen_choices(array $user): array
+{
+    $menuPathSet = array_fill_keys(array_column(menu_items($user), 0), true);
+    if (isset($menuPathSet['/admin/db_maint.php'])) {
+        $menuPathSet['/admin/system.php'] = true;
+    }
+    $choiceByCode = [];
+    foreach (SUPPORT_REQUEST_SCREEN_LABELS as $screenCode => $screenLabel) {
+        $entryPath = SUPPORT_REQUEST_SCREEN_ENTRY_PATHS[$screenCode] ?? null;
+        if ($entryPath === null || $screenCode === 'G-07' || isset($menuPathSet[$entryPath])) {
+            $choiceByCode[(string) $screenCode] = $screenLabel;
+        }
+    }
+    return $choiceByCode;
+}
 
 /**
  * 画面のテンプレート => 画面の番号（各画面の「この画面について要望・依頼」で、画面を自動で選ぶ）。
@@ -101,12 +141,14 @@ const SUPPORT_REQUEST_SCREEN_LABELS = [
  */
 const SUPPORT_REQUEST_SCREEN_CODE_BY_TEMPLATE = [
     'home' => 'G-03', 'report_edit' => 'G-04', 'report_view' => 'G-05', 'report_mine' => 'G-06',
-    'survey_answer' => 'G-11', 'survey_edit' => 'G-11', 'survey_manage' => 'G-11', 'survey_result' => 'G-11', 'survey_result_all' => 'G-11', 'survey_results' => 'G-11',
+    'survey_answer' => 'G-07', 'survey_edit' => 'G-11', 'survey_manage' => 'G-11', 'survey_result' => 'G-11', 'survey_result_all' => 'G-11', 'survey_results' => 'G-11',
     'status_index' => 'G-08', 'status_compare' => 'G-09', 'export_index' => 'G-10',
     'admin_fields' => 'G-12', 'admin_field_edit' => 'G-12', 'admin_field_options' => 'G-12', 'admin_field_preview' => 'G-12',
     'admin_projects' => 'G-13', 'admin_org' => 'G-14', 'admin_user_edit' => 'G-14', 'admin_security' => 'G-14', 'admin_logs' => 'G-15', 'admin_trash' => 'G-15',
     'account' => 'G-16', 'admin_messages' => 'G-17', 'comment_list' => 'G-18', 'comment_templates' => 'G-19', 'search' => 'G-20',
     'admin_home' => 'G-21', 'department_manage' => 'G-23', 'admin_notices' => 'G-24', 'faq' => 'G-25', 'admin_faq_logs' => 'G-25',
+    'expense_list' => 'G-26', 'expense_edit' => 'G-26', 'goal_list' => 'G-27', 'goal_edit' => 'G-27', 'goal_criteria' => 'G-27',
+    'admin_system' => 'G-28', 'admin_errors' => 'G-28', 'admin_db_maint' => 'G-28', 'tanka_list' => 'G-29', 'tanka_edit' => 'G-29', 'tanka_fields' => 'G-29',
 ];
 
 /** 開いていた画面の URL に残す問い合わせの項目（番号・月・課など。検索のキーワードなど自由な文字は残さない） */
@@ -165,6 +207,21 @@ const SUPPORT_REQUEST_BODY_MAX_LENGTH = 2000;
 const SUPPORT_REQUEST_ACTIVE_MAX_COUNT = 30;
 
 /**
+ * 閉じたあとも、出した人がコメントできる状態（不具合 #3。2026-12-03）。直しがリリースされたあとに「直っていない」「ありがとう」などを書ける。
+ * 取り下げ・まとめて閉じたもの（merged_into_id がある）は除く。コメントすると管理者側の「返信待ち」に数え、管理者が状態のボタンで戻せる
+ */
+const SUPPORT_REQUEST_COMMENTABLE_CLOSED_STATUSES = ['released', 'done', 'declined'];
+
+/** 出した人が返信・コメントできるか（続いている間と、閉じたあとの決まった状態） */
+function support_request_requester_can_reply(array $requestRow): bool
+{
+    if (in_array($requestRow['status'], SUPPORT_REQUEST_ACTIVE_STATUSES, true)) {
+        return true;
+    }
+    return in_array($requestRow['status'], SUPPORT_REQUEST_COMMENTABLE_CLOSED_STATUSES, true) && ($requestRow['merged_into_id'] ?? null) === null;
+}
+
+/**
  * 新しく出す要望・依頼を確かめる（G-22 §5。G-25 の「質問として送る」からも使う）。
  *
  * @param array{kind: string, urgency: string, screen_code: string, title: string, body: string, source_path: string} $requestValueByName
@@ -179,7 +236,9 @@ function support_request_validate(int $userId, array $requestValueByName): array
     if (!isset(SUPPORT_REQUEST_URGENCY_LABELS[$requestValueByName['urgency']])) {
         $errorTextList[] = msg('急ぎかどうかを選んでください');
     }
-    if (!array_key_exists($requestValueByName['screen_code'], SUPPORT_REQUEST_SCREEN_LABELS)) {
+    // その人が開ける画面だけ（不具合 #4。画面に出していない画面の番号を送ってきたときも断る）
+    $requesterRow = db_one('SELECT * FROM users WHERE id = ?', [$userId]);
+    if ($requesterRow === null || !array_key_exists($requestValueByName['screen_code'], support_request_screen_choices($requesterRow))) {
         $errorTextList[] = msg('関係する画面が正しくありません');
     }
     validate_text($requestValueByName['title'], msg('件名'), SUPPORT_REQUEST_TITLE_MAX_LENGTH, true, $errorTextList);
@@ -207,11 +266,56 @@ function support_request_validate(int $userId, array $requestValueByName): array
 /** お問い合わせ番号の列がある DB か（migrate.php の前は false） */
 function support_request_has_inquiry_column(): bool
 {
-    static $hasColumn = null;
-    if ($hasColumn === null) {
-        $hasColumn = in_array('inquiry_code', array_column(db_all('PRAGMA table_info(support_requests)'), 'name'), true);
+    return support_request_has_column('inquiry_code');
+}
+
+/** 要望・依頼の表にその列があるか（あとから足した列。DB の形を新しくする前の DB では無い） */
+function support_request_has_column(string $columnName): bool
+{
+    static $columnNameList = null;
+    if ($columnNameList === null) {
+        $columnNameList = array_column(db_all('PRAGMA table_info(support_requests)'), 'name');
     }
-    return $hasColumn;
+    return in_array($columnName, $columnNameList, true);
+}
+
+/**
+ * もとの依頼者を選べるか（K-088）: 補佐（開発担当）だけ。一般職などから直接受けた要望を起票する第 2 のルート（K-087）。
+ * 監査役のふつうの補佐は、自分の監査の内容を出すので選ばない
+ */
+function support_request_can_set_origin(array $user): bool
+{
+    return is_admin_deputy_lead($user) && support_request_has_column('origin_user_id');
+}
+
+/**
+ * もとの依頼者に選べる人: 有効な利用者（自分と、システム管理者・補佐を除く）。課の名前・表示名の順
+ *
+ * @return array<int, string> 利用者の ID => 「名前（課）」
+ */
+function support_request_origin_choices(int $selfUserId): array
+{
+    $labelByUserId = [];
+    foreach (db_all(
+        'SELECT u.id, u.display_name, d.name AS department_name FROM users u LEFT JOIN departments d ON d.id = u.department_id
+          WHERE u.is_active = 1 AND u.id <> ? AND u.is_admin = 0 AND u.is_admin_deputy = 0
+          ORDER BY d.name IS NULL, d.name, u.display_name, u.id',
+        [$selfUserId]
+    ) as $userRow) {
+        $labelByUserId[(int) $userRow['id']] = (string) $userRow['display_name'] . ($userRow['department_name'] !== null ? '（' . (string) $userRow['department_name'] . '）' : '');
+    }
+    return $labelByUserId;
+}
+
+/** もとの依頼者の表示（「名前（課）」。無ければ null。課は今の所属） */
+function support_request_origin_label(array $requestRow): ?string
+{
+    $originUserId = (int) ($requestRow['origin_user_id'] ?? 0);
+    if ($originUserId === 0) {
+        return null;
+    }
+    $userRow = db_one('SELECT u.display_name, d.name AS department_name FROM users u LEFT JOIN departments d ON d.id = u.department_id WHERE u.id = ?', [$originUserId]);
+    return $userRow === null ? null : (string) $userRow['display_name'] . ($userRow['department_name'] !== null ? '（' . (string) $userRow['department_name'] . '）' : '');
 }
 
 function support_request_create(array $user, array $requestValueByName): int
@@ -226,6 +330,9 @@ function support_request_create(array $user, array $requestValueByName): int
              text_has_warning($requestValueByName['title'] . "\n" . $requestValueByName['body']) ? 1 : 0, 'open', $createdAt, $createdAt, $createdAt]
         );
         $newRequestId = (int) db()->lastInsertId();
+        if ((int) ($requestValueByName['origin_user_id'] ?? 0) > 0 && support_request_has_column('origin_user_id')) {
+            db_exec('UPDATE support_requests SET origin_user_id = ? WHERE id = ?', [(int) $requestValueByName['origin_user_id'], $newRequestId]);
+        }
         if (($requestValueByName['inquiry_code'] ?? '') !== '' && support_request_has_inquiry_column()) {
             db_exec('UPDATE support_requests SET inquiry_code = ? WHERE id = ?', [(string) $requestValueByName['inquiry_code'], $newRequestId]);
         }
@@ -239,10 +346,13 @@ function support_request_create(array $user, array $requestValueByName): int
     return $createdRequestId;
 }
 
-/** 要望・依頼を出せるか: 課長と確認者（課長代理・主任）。部下は課長を通す（K-044） */
+/**
+ * 要望・依頼を出せるか: 課長と確認者（課長代理・主任）と、システム管理者補佐（開発担当・ふつうの補佐とも。K-087）。
+ * 部下は課長を通す（K-044）。システム管理者は受ける側（確認者でもあれば出せる）
+ */
 function support_request_can_submit(array $user): bool
 {
-    return (bool) reviewer_departments((int) $user['id']);
+    return is_admin_deputy($user) || (bool) reviewer_departments((int) $user['id']);
 }
 
 /** 要望・依頼を受けて対応できるか: システム管理者と補佐 */
@@ -302,10 +412,13 @@ function support_request_answered_count(int $userId): int
 function support_request_staff_counts(): array
 {
     $openCount = (int) db_val("SELECT COUNT(*) FROM support_requests WHERE status = 'open'");
+    // 閉じたあと（リリース済み・完了・見送り）に出した人がコメントしたものも、返信待ちに数える（不具合 #3。2026-12-03）
     $waitingReplyCount = (int) db_val(
         "SELECT COUNT(*) FROM support_requests q
-          WHERE q.status IN (" . support_request_active_status_sql() . ") AND q.status <> 'open' AND (
-            SELECT m.is_staff FROM support_request_messages m WHERE m.request_id = q.id ORDER BY m.id DESC LIMIT 1) = 0"
+          WHERE (q.status IN (" . support_request_active_status_sql() . ") AND q.status <> 'open'
+                 OR q.status IN (?, ?, ?) AND q.merged_into_id IS NULL) AND (
+            SELECT m.is_staff FROM support_request_messages m WHERE m.request_id = q.id ORDER BY m.id DESC LIMIT 1) = 0",
+        SUPPORT_REQUEST_COMMENTABLE_CLOSED_STATUSES
     );
     return ['open' => $openCount, 'waiting_reply' => $waitingReplyCount];
 }

@@ -1,5 +1,7 @@
 <?php
-/** @var bool $canSubmit 要望・依頼を出せるか（課長・確認者） */
+/** @var bool $canSubmit 要望・依頼を出せるか（課長・確認者・補佐） */
+/** @var array<string, string> $screenChoiceList 関係する画面の選択肢（その人が開ける画面だけ。support_request_screen_choices()） */
+/** @var array<int, string> $originChoiceList もとの依頼者に選べる人（補佐（開発担当）だけ。ほかは空。K-088） */
 /** @var bool $isStaff 管理者・補佐か（全員分を見て対応する） */
 /** @var bool $isAllScope 全員分の一覧か */
 /** @var string $statusFilter 'active'・'all'・状態のコード */
@@ -17,7 +19,7 @@ $listQueryText = $isStaff && !$isAllScope ? 'scope=mine&' : '';
   <p><a href="<?= h(url('/index.php')) ?>">← ホーム</a></p>
   <h1>要望・依頼</h1>
   <p class="note"><?= $isStaff
-      ? '課長・確認者からの改善要望・対応依頼・不具合・質問です。開いて、対応した内容や検討の結果を返信し、状態を変えてください（完了・見送りにするときは返信が必須です）。'
+      ? '課長・確認者・補佐からの改善要望・対応依頼・不具合・質問です。開いて、対応した内容や検討の結果を返信し、状態を変えてください（完了・見送りにするときは返信が必須です）。'
       : 'システムへの改善要望・対応依頼・不具合・質問を、システム管理者へ出せます。対応した内容や検討の結果は、この画面に返信が届きます（ホームにも出ます）。' ?></p>
 
   <?php if ($isStaff && $staffCounts !== null): ?>
@@ -37,6 +39,15 @@ $listQueryText = $isStaff && !$isAllScope ? 'scope=mine&' : '';
           <option value="<?= h($kindCode) ?>" <?= $typedValueByName['kind'] === $kindCode ? 'selected' : '' ?>><?= h($kindLabel) ?></option>
         <?php endforeach; ?>
       </select>
+      <?php if ($originChoiceList): ?>
+        <label for="request_origin_user_id">もとの依頼者（任意。一般職などから直接受けた要望を出すとき）</label>
+        <select id="request_origin_user_id" name="origin_user_id">
+          <option value="0">（なし。自分の要望・依頼）</option>
+          <?php foreach ($originChoiceList as $originUserId => $originLabel): ?>
+            <option value="<?= (int) $originUserId ?>" <?= (int) ($typedValueByName['origin_user_id'] ?? 0) === (int) $originUserId ? 'selected' : '' ?>><?= h($originLabel) ?></option>
+          <?php endforeach; ?>
+        </select>
+      <?php endif; ?>
       <label for="request_inquiry_code">お問い合わせ番号（任意。エラーの画面に出た「E-」で始まる番号）</label>
       <input id="request_inquiry_code" name="inquiry_code" type="text" maxlength="11" autocapitalize="characters" spellcheck="false" value="<?= h((string) ($typedValueByName['inquiry_code'] ?? '')) ?>" placeholder="E-1201-4F7K">
       <label for="request_title">件名（<?= SUPPORT_REQUEST_TITLE_MAX_LENGTH ?> 文字まで）</label>
@@ -47,7 +58,7 @@ $listQueryText = $isStaff && !$isAllScope ? 'scope=mine&' : '';
       <p class="note"><?= h_phrases('客先名・固有名詞・個人名は書かないでください（報告と同じです）。') ?></p>
       <fieldset class="chip-choices">
         <legend><?= h_phrases('関係する画面（押して選ぶ）') ?></legend>
-        <?php foreach (SUPPORT_REQUEST_SCREEN_LABELS as $screenCode => $screenLabel): ?>
+        <?php foreach ($screenChoiceList as $screenCode => $screenLabel): ?>
           <label class="chip-choice"><input type="radio" name="screen_code" value="<?= h($screenCode) ?>" <?= $typedValueByName['screen_code'] === $screenCode ? 'checked' : '' ?>><span><?= h($screenLabel) ?></span></label>
         <?php endforeach; ?>
       </fieldset>
@@ -106,7 +117,7 @@ $listQueryText = $isStaff && !$isAllScope ? 'scope=mine&' : '';
       <li>
         <span>
           <a href="<?= h(url('/requests/view.php?id=' . (int) $requestRow['id'])) ?>">#<?= (int) $requestRow['id'] ?> <?= h($requestRow['title_text']) ?></a>
-          <span class="note"><?= h(SUPPORT_REQUEST_KIND_LABELS[$requestRow['kind']] ?? '') ?><?= $requestRow['screen_code'] !== '' ? ' ／ ' . h(SUPPORT_REQUEST_SCREEN_LABELS[$requestRow['screen_code']] ?? (string) $requestRow['screen_code']) : '' ?><?php if ($isAllScope): ?> ／ <?= h((string) $requestRow['requester_name']) ?><?= $requestRow['department_name'] !== null ? '（' . h((string) $requestRow['department_name']) . '）' : '' ?><?php endif; ?> ／ <?= h(display_datetime($requestRow['last_activity_at'])) ?></span>
+          <span class="note"><?= h(SUPPORT_REQUEST_KIND_LABELS[$requestRow['kind']] ?? '') ?><?= $requestRow['screen_code'] !== '' ? ' ／ ' . h(SUPPORT_REQUEST_SCREEN_LABELS[$requestRow['screen_code']] ?? (string) $requestRow['screen_code']) : '' ?><?php if ($isAllScope): ?> ／ <?= h((string) $requestRow['requester_name']) ?><?= $requestRow['department_name'] !== null ? '（' . h((string) $requestRow['department_name']) . '）' : '' ?><?= ($requestRow['origin_name'] ?? null) !== null ? '（もとの依頼者: ' . h((string) $requestRow['origin_name']) . '）' : '' ?><?php endif; ?> ／ <?= h(display_datetime($requestRow['last_activity_at'])) ?></span>
         </span>
         <span>
           <span class="tag support-status-<?= h((string) $requestRow['status']) ?>"><?= h(SUPPORT_REQUEST_STATUS_LABELS[$requestRow['status']] ?? '') ?></span>
@@ -114,7 +125,7 @@ $listQueryText = $isStaff && !$isAllScope ? 'scope=mine&' : '';
           <?php if ((string) $requestRow['plan_text'] !== ''): ?><span class="tag tag-changed"><?= h((string) $requestRow['plan_text']) ?></span><?php endif; ?>
           <?php if ($requestRow['merged_into_id'] !== null): ?><span class="tag">#<?= (int) $requestRow['merged_into_id'] ?> にまとめた</span><?php endif; ?>
           <?php if (!$isAllScope && (int) $requestRow['unseen_staff_message_count'] > 0): ?><span class="tag tag-changed">回答あり</span><?php endif; ?>
-          <?php if ($isAllScope && $requestRow['status'] !== 'open' && in_array($requestRow['status'], SUPPORT_REQUEST_ACTIVE_STATUSES, true) && $requestRow['last_message_is_staff'] !== null && (int) $requestRow['last_message_is_staff'] === 0): ?><span class="tag tag-changed">返信あり</span><?php endif; ?>
+          <?php if ($isAllScope && $requestRow['status'] !== 'open' && (in_array($requestRow['status'], SUPPORT_REQUEST_ACTIVE_STATUSES, true) || support_request_requester_can_reply($requestRow)) && $requestRow['last_message_is_staff'] !== null && (int) $requestRow['last_message_is_staff'] === 0): ?><span class="tag tag-changed">返信あり</span><?php endif; ?>
         </span>
       </li>
     <?php endforeach; ?>

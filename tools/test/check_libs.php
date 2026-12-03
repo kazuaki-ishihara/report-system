@@ -115,7 +115,7 @@ if ($good['errorTextList'] === []) {
     $check('G-14', '組織の CSV: 無効のラインは有効に戻る', (int) db_val("SELECT is_active FROM department_teams WHERE name = '新ライン'") === 1);
 }
 
-// ---- 入力部品 ----
+// ---- 入力欄の種類 ----
 $field = function (string $type, array $settings = [], array $options = []): array {
     return ['id' => 1, 'code' => 'c', 'label' => '項目', 'type' => $type, 'scope' => 'report', 'conf' => 'normal', 'required' => false, 'settings' => $settings, 'options' => $options,
         'help' => '', 'placeholder' => '', 'carry' => false, 'sort' => 0, 'show_when' => null];
@@ -126,7 +126,7 @@ $parse = function (array $fieldDefinition, $raw, string $previous = ''): array {
     return [$value, $errors['k'] ?? null];
 };
 $check('G-04', '文の欄に配列・不正な文字コード・制御文字を断る', $parse($field('single_text'), ['x'])[1] !== null && $parse($field('single_text'), "\xFF")[1] !== null && $parse($field('multi_text'), "a\x01b")[1] !== null);
-$check('G-04', '知らない入力部品を断る', $parse($field('unknown'), 'x')[1] !== null);
+$check('G-04', '知らない入力欄の種類を断る', $parse($field('unknown'), 'x')[1] !== null);
 $table = $field('table', ['columns' => [['key' => 'a', 'label' => 'A', 'type' => 'single_text']], 'max_rows' => 2]);
 $check('G-04', '表の行が配列でなければ読み飛ばす', $parse($table, ['x', ['a' => '1']])[0] === json_encode([['a' => '1']]));
 $check('G-04', '表の長すぎる値・制御文字を断る', $parse($table, [['a' => str_repeat('あ', 2001)]])[1] !== null && $parse($table, [['a' => "x\x01"]])[1] !== null);

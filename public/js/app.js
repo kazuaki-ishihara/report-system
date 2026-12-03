@@ -363,7 +363,7 @@
     });
   });
 
-  // ---- 項目の編集（G-12）: 入力部品に合う設定だけを出す・選択肢の行を足す・表示の条件 ----
+  // ---- 項目の編集（G-12）: 入力欄の種類に合う設定だけを出す・選択肢の行を足す・表示の条件 ----
   var fieldTypeSelect = document.getElementById('field_type');
   if (fieldTypeSelect) {
     var fieldEditForm = fieldTypeSelect.closest('form');

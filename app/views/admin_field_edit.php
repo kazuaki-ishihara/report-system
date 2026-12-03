@@ -40,7 +40,7 @@ $sw = $settings['show_when'] ?? null;
   <h1><?= $field === null ? '項目の追加' : '項目の編集' ?>（<?= h($deptName) ?>）</h1>
   <p><a href="<?= h(url('/admin/fields.php?dept=' . rawurlencode($deptParam))) ?>">← 項目マスタ</a></p>
   <?php if ($used): ?>
-    <p class="note"><?= h_phrases('この項目には入力済みのデータがあります。入力部品は互換のある種類（1 行→複数行、プルダウン⇔ラジオ）にだけ変えられます。区分は変えられません。') ?></p>
+    <p class="note"><?= h_phrases('この項目には入力済みのデータがあります。入力欄は互換のある種類（1 行→複数行、プルダウン⇔ラジオ）にだけ変えられます。区分は変えられません。') ?></p>
   <?php endif; ?>
   <?php foreach ($errors as $e): ?>
     <div class="flash flash-error" role="alert"><?= h_lines($e) ?></div>
@@ -65,7 +65,7 @@ $sw = $settings['show_when'] ?? null;
       <label class="choice"><input type="radio" name="field_scope" value="project" <?= $val('field_scope', 'project') === 'project' ? 'checked' : '' ?>> 案件ブロック（案件ごとに繰り返す）</label>
     </div>
 
-    <label for="field_type">入力部品</label>
+    <label for="field_type">入力欄の種類</label>
     <select id="field_type" name="field_type">
       <?php foreach (FIELD_TYPES as $k => $lbl): ?><option value="<?= h($k) ?>" <?= $type === $k ? 'selected' : '' ?>><?= h($lbl) ?></option><?php endforeach; ?>
     </select>
@@ -92,7 +92,7 @@ $sw = $settings['show_when'] ?? null;
 
     <fieldset class="sub">
       <legend>入力の制限</legend>
-      <p class="note no-setting-note" hidden>この入力部品には、入力の制限はありません。</p>
+      <p class="note no-setting-note" hidden>この入力欄の種類には、入力の制限はありません。</p>
       <div data-field-types="single_text multi_text">
         <label for="max_length">最大文字数</label>
         <input id="max_length" name="max_length" type="number" min="1" max="10000" value="<?= h($set('max_length')) ?>" placeholder="1 行は 200、複数行は 2000">
