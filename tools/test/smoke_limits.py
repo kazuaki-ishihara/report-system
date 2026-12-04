@@ -100,6 +100,15 @@ def main():
     shift(client, "last_seen", 31 * 60)
     status, _, body = client.get("/session_check.php?format=json")
     check("時間切れのとき session_check.php は 401", status == 401 and json.loads(body).get("reason") == "login", status)
+    # 401 の応答で新しいセッションの Cookie を渡すと、遅れて届いたときに、別のタブでログインし直した Cookie を上書きする（共通編 §11.3.1）
+    check("時間切れの 401 は、セッションの Cookie を渡さない", not client.last_headers.get_all("Set-Cookie"), client.last_headers.get_all("Set-Cookie"))
+    cookieless_client = Client(a.base)
+    for checked_path in ("/session_check.php?peek=1&format=json", "/session_check.php?format=json"):
+        status, _, _ = cookieless_client.get(checked_path)
+        check("ログインしていない %s の 401 は、セッションの Cookie を渡さない" % checked_path,
+              status == 401 and not cookieless_client.last_headers.get_all("Set-Cookie"), (status, cookieless_client.last_headers.get_all("Set-Cookie")))
+    status, _, _ = cookieless_client.get("/index.php")
+    check("ログインしていない画面（JSON でない）は、これまでどおりログインの画面に移る", status == 303 and "/login.php" in (cookieless_client.last_headers.get("Location", "") or ""), status)
     client = login(a.base, "ippan_b1", users["ippan_b1"])
     _, _, body = client.get("/reports/edit.php?period=" + period)
     shift(client, "last_seen", 31 * 60)

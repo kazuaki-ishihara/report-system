@@ -160,6 +160,12 @@ function page_start(array $opt = []): ?array
     if ($user === null && is_json_request()) {
         // 画面の中からの問い合わせ（チャットなど）: ログインの画面に転送すると、受け取る側が読めず「通信エラー」になるため、JSON で知らせる
         app_log('WARN JSON の問い合わせで、ログインが切れていた: ' . request_path_for_log());
+        // セッションの Cookie は返さない。この応答が届く前に別のタブでログインし直していると、新しい空のセッションの Cookie で
+        // そのログインを上書きしてしまうため（共通編 §11.3.1）
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_abort();
+        }
+        header_remove('Set-Cookie');
         json_response(['ok' => false, 'reason' => 'login'], 401);
     }
     if ($user === null) {
