@@ -962,8 +962,9 @@
       }
       sendAutosave();
     }, 60000);
-    // メンテナンス・強制ログアウトの予告（K-095）: 20 秒ごとに様子を見て（操作とはみなさない）、予告が出ていれば入力をすぐ下書きに保存する
-    var graceNoticeShown = false;
+    // メンテナンス・強制ログアウトの予告（K-095）: 20 秒ごとに様子を見て（操作とはみなさない）、予告が出ていれば入力をすぐ下書きに保存する。
+    // 予告の文は、保存したあとも消さずに、保存の知らせと並べて出す（保存がすぐ終わっても、予告に気づけるように）
+    var graceNoticeText = '';
     if (sessionCheckUrl) {
       window.setInterval(function () {
         if (stopped || document.hidden && !dirty) { return; }
@@ -973,11 +974,11 @@
             if (!sessionInfo || !sessionInfo.ok) { return; }
             var leftSecondsList = [sessionInfo.maintenance_in, sessionInfo.logout_in].filter(function (leftSeconds) { return typeof leftSeconds === 'number'; });
             if (!leftSecondsList.length) { return; }
-            if (!graceNoticeShown) {
-              graceNoticeShown = true;
-              showAutosaveStatus(typeof sessionInfo.logout_in === 'number'
+            if (!graceNoticeText) {
+              graceNoticeText = typeof sessionInfo.logout_in === 'number'
                 ? M('まもなくログインが切られます。書いている内容を下書きに保存します')
-                : M('まもなくメンテナンスのため保存できなくなります。書いている内容を下書きに保存します'));
+                : M('まもなくメンテナンスのため保存できなくなります。書いている内容を下書きに保存します');
+              showAutosaveStatus(graceNoticeText);
             }
             sendAutosave();
           })
@@ -1020,7 +1021,8 @@
             stopped = true;
             return;
           }
-          if (status) { setMessageText(status, j.ok ? M('自動保存しました {time}', { time: j.saved_at }) : M('自動保存できませんでした（入力を確かめてください）')); }
+          var resultText = j.ok ? M('自動保存しました {time}', { time: j.saved_at }) : M('自動保存できませんでした（入力を確かめてください）');
+          showAutosaveStatus(graceNoticeText ? graceNoticeText + '\n' + resultText : resultText);
           if (!j.ok) { dirty = true; }
           if (j.ok && seq === editSeq) { unsaved = false; } // 送ったあとに入力がなければ、保存済み
         })
