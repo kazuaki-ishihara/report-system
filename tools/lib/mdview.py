@@ -53,6 +53,15 @@ _BOLD = re.compile(r"\*\*(?=\S)(.+?)(?<=\S)\*\*|__(?=\S)(.+?)(?<=\S)__")
 _ITALIC = re.compile(r"(?<![*\w])\*(?=[^\s*])(.+?)(?<=[^\s*])\*(?![*\w])")
 _STRIKE = re.compile(r"~~(?=\S)(.+?)(?<=\S)~~")
 _TAG = re.compile(r"<[^>]+>")
+_ALERT = re.compile(r"^\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*$", re.I)
+# 囲みの見出しと色（> [!WARNING] のように書く。GitHub と同じ 5 種）
+ALERT_LABELS = {
+    "NOTE": ("メモ", "callout-note"),
+    "TIP": ("ヒント", "callout-tip"),
+    "IMPORTANT": ("大切", "callout-important"),
+    "WARNING": ("注意", "callout-warning"),
+    "CAUTION": ("やってはいけないこと", "callout-caution"),
+}
 
 
 def _safe_url(url, link_rewriter=None):
@@ -217,6 +226,14 @@ class Renderer:
                     m = _QUOTE.match(lines[i])
                     quoted.append(m.group(1) if m else lines[i])
                     i += 1
+                alert = _ALERT.match(quoted[0]) if quoted else None
+                if alert:
+                    # 囲み（> [!WARNING] など。GitHub と同じ書き方）: 読む人が見落とさないよう、色と見出しで目立たせる
+                    kind = alert.group(1).upper()
+                    label, css_class = ALERT_LABELS[kind]
+                    out.append('<div class="callout {}" role="note"><p class="callout-title">{}</p>\n{}\n</div>'.format(
+                        css_class, html.escape(label), self.blocks(quoted[1:])))
+                    continue
                 out.append("<blockquote>\n" + self.blocks(quoted) + "\n</blockquote>")
                 continue
 
@@ -239,6 +256,11 @@ class Renderer:
                 para.append(keep_break(nxt))
                 i += 1
             body = self.inline("\n".join(para))
+            single_image = _IMAGE.fullmatch("\n".join(para).strip())
+            if single_image and not tight and single_image.group(1).strip():
+                # 画面の画像: 赤い枠の番号の説明（alt）を画像の下に出す（画像と文を見比べやすくする）
+                out.append('<figure class="shot">' + body + "<figcaption>" + html.escape(html.unescape(single_image.group(1))) + "</figcaption></figure>")
+                continue
             out.append(body if tight else "<p>" + body + "</p>")
         return "\n".join(out)
 
@@ -361,13 +383,14 @@ class Renderer:
 
 CSS = """
 :root{--bg:#ffffff;--fg:#1f2328;--muted:#59636e;--border:#d1d9e0;--code-bg:#f6f8fa;--link:#0969da;
---th-bg:#f6f8fa;--row-alt:#fafbfc;--side-bg:#f6f8fa;--mark:#0969da}
+--th-bg:#f6f8fa;--row-alt:#fafbfc;--side-bg:#f6f8fa;--mark:#0969da;--mark-bg:#ddf4ff;--strong-bg:#fff3a3}
 @media (prefers-color-scheme: dark){:root{--bg:#0d1117;--fg:#e6edf3;--muted:#9198a1;--border:#3d444d;
---code-bg:#151b23;--link:#4493f8;--th-bg:#151b23;--row-alt:#10151c;--side-bg:#010409;--mark:#4493f8}}
+--code-bg:#151b23;--link:#4493f8;--th-bg:#151b23;--row-alt:#10151c;--side-bg:#010409;--mark:#4493f8;--mark-bg:#0c2d6b;--strong-bg:#5c4a00}}
 *{box-sizing:border-box}
 html{scroll-padding-top:16px}
-body{margin:0;background:var(--bg);color:var(--fg);line-height:1.7;
-font-family:"BIZ UDGothic","BIZ UDゴシック","Noto Sans JP","Noto Sans CJK JP","Hiragino Sans",Meiryo,sans-serif;font-size:16px}
+body{margin:0;background:var(--bg);color:var(--fg);line-height:1.8;
+font-family:"BIZ UDGothic","BIZ UDゴシック","Noto Sans JP","Noto Sans CJK JP","Hiragino Sans",Meiryo,sans-serif;font-size:16px;
+word-break:auto-phrase;line-break:strict;overflow-wrap:break-word}
 .layout{display:flex;align-items:flex-start;min-height:100vh}
 nav.toc{position:sticky;top:0;flex:0 0 280px;max-height:100vh;overflow-y:auto;padding:20px 16px;
 background:var(--side-bg);border-right:1px solid var(--border);font-size:14px;line-height:1.5}
@@ -377,15 +400,38 @@ nav.toc .crumb a{color:var(--muted)}
 nav.toc ul{list-style:none;margin:0;padding:0}
 nav.toc li{margin:2px 0}
 nav.toc li.l3{padding-left:14px;font-size:13px}
-nav.toc a{color:var(--fg);text-decoration:none;display:block;padding:2px 6px;border-radius:4px}
+nav.toc a{color:var(--fg);text-decoration:none;display:block;padding:3px 8px;border-radius:4px;border-left:3px solid transparent}
 nav.toc a:hover{background:var(--border)}
+nav.toc a.current{background:var(--mark-bg);border-left-color:var(--mark);font-weight:700}
 nav.toc input{width:100%;padding:6px 8px;margin:0 0 10px;border:1px solid var(--border);border-radius:6px;
 background:var(--bg);color:var(--fg);font:inherit}
 main{flex:1 1 auto;min-width:0;max-width:980px;padding:32px 40px 80px}
 h1,h2,h3,h4,h5,h6{line-height:1.35;margin:1.6em 0 .6em;position:relative}
 h1{font-size:2em;border-bottom:1px solid var(--border);padding-bottom:.3em;margin-top:0}
-h2{font-size:1.5em;border-bottom:1px solid var(--border);padding-bottom:.3em}
-h3{font-size:1.25em}
+h2{font-size:1.5em;border-bottom:2px solid var(--mark);padding-bottom:.3em;margin-top:2.2em}
+h3{font-size:1.25em;border-left:5px solid var(--mark);padding-left:.5em}
+strong{background:linear-gradient(transparent 62%,var(--strong-bg) 62%);font-weight:700}
+th strong,nav strong{background:none}
+main ol{counter-reset:step;list-style:none;padding-left:2.4em}
+main ol>li{counter-increment:step;position:relative;margin:.45em 0}
+main ol>li::before{content:counter(step);position:absolute;left:-2.2em;top:.2em;width:1.6em;height:1.6em;border-radius:50%;
+background:var(--mark);color:#fff;font-size:.85em;font-weight:700;line-height:1.6em;text-align:center}
+main ol ol>li::before{background:var(--muted)}
+.callout{border:1px solid var(--callout-line);border-left-width:6px;border-radius:6px;padding:.7em 1em .2em;margin:0 0 1.2em;background:var(--callout-bg)}
+.callout-title{font-weight:700;margin:0 0 .4em;color:var(--callout-line)}
+.callout-title::before{margin-right:.4em}
+.callout-note{--callout-line:#0969da;--callout-bg:#ddf4ff}.callout-note .callout-title::before{content:"ℹ"}
+.callout-tip{--callout-line:#1a7f37;--callout-bg:#dafbe1}.callout-tip .callout-title::before{content:"✔"}
+.callout-important{--callout-line:#8250df;--callout-bg:#fbefff}.callout-important .callout-title::before{content:"★"}
+.callout-warning{--callout-line:#9a6700;--callout-bg:#fff8c5}.callout-warning .callout-title::before{content:"⚠"}
+.callout-caution{--callout-line:#cf222e;--callout-bg:#ffebe9}.callout-caution .callout-title::before{content:"⛔"}
+figure.shot{margin:0 0 1.4em}
+figure.shot img{display:block}
+figure.shot figcaption{font-size:.92em;color:var(--muted);margin-top:.4em;padding-left:.2em}
+.to-top{position:fixed;right:20px;bottom:20px;padding:10px 14px;border-radius:24px;background:var(--mark);color:#fff;
+text-decoration:none;font-size:14px;box-shadow:0 2px 6px rgba(0,0,0,.25);opacity:.9}
+.to-top:hover{opacity:1}
+@media (prefers-color-scheme: dark){.callout{background:transparent}}
 .anchor{position:absolute;left:-1em;color:var(--muted);text-decoration:none;opacity:0;font-weight:400}
 h1:hover .anchor,h2:hover .anchor,h3:hover .anchor,h4:hover .anchor{opacity:1}
 a{color:var(--link)}
@@ -394,7 +440,7 @@ ul,ol{padding-left:2em}
 li>ul,li>ol{margin:.25em 0}
 li>p{margin:.4em 0}
 ul.task-list{list-style:none;padding-left:1.2em}
-code{font-family:ui-monospace,Consolas,monospace;font-size:.88em;
+code{font-family:ui-monospace,Consolas,monospace;font-size:.88em;word-break:normal;overflow-wrap:anywhere;
 background:var(--code-bg);padding:.15em .4em;border-radius:5px}
 pre{background:var(--code-bg);border:1px solid var(--border);border-radius:6px;padding:14px 16px;overflow:auto;
 line-height:1.45;position:relative}
@@ -414,7 +460,8 @@ main img{border:1px solid var(--border);border-radius:4px}
 .listing .dir>a{font-weight:700}
 @media (max-width: 900px){.layout{display:block}nav.toc{position:static;max-height:none;border-right:0;
 border-bottom:1px solid var(--border)}main{padding:20px 16px 60px}.anchor{display:none}}
-@media print{nav.toc{display:none}main{max-width:none;padding:0}.anchor{display:none}
+@media print{nav.toc,.to-top{display:none}main{max-width:none;padding:0}.anchor{display:none}
+.callout,figure.shot{break-inside:avoid}
 pre,table,h2,h3{break-inside:avoid}a{color:inherit}}
 """
 
@@ -423,6 +470,13 @@ TOC_FILTER_JS = """
 box.addEventListener('input',function(){var q=box.value.toLowerCase();
 document.querySelectorAll('nav.toc li').forEach(function(li){
 li.style.display=li.textContent.toLowerCase().indexOf(q)>=0?'':'none';});});})();
+(function(){var links=[].slice.call(document.querySelectorAll('nav.toc a[href^="#"]'));if(!links.length||!window.IntersectionObserver)return;
+var byId={};links.forEach(function(a){byId[decodeURIComponent(a.getAttribute('href').slice(1))]=a;});
+var observer=new IntersectionObserver(function(entries){entries.forEach(function(entry){if(!entry.isIntersecting)return;var a=byId[entry.target.id];if(!a)return;
+links.forEach(function(l){l.classList.remove('current');});a.classList.add('current');
+var nav=a.closest('nav');if(nav){var r=a.getBoundingClientRect(),n=nav.getBoundingClientRect();if(r.top<n.top||r.bottom>n.bottom){a.scrollIntoView({block:'nearest'});}}});},
+{rootMargin:'0px 0px -70% 0px'});
+Object.keys(byId).forEach(function(id){var h=document.getElementById(id);if(h)observer.observe(h);});})();
 """
 
 
@@ -447,7 +501,7 @@ def build_page(title, body_html, headings, crumb_html="", mermaid=False, base_hr
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 {base}<title>{title}</title><style>{css}</style></head>
-<body><div class="layout">{toc}<main>{body}</main></div>
+<body id="top"><div class="layout">{toc}<main>{body}</main></div><a class="to-top" href="#top">▲ 先頭へ</a>
 <script>{js}</script>{mermaid}</body></html>
 """.format(base=base, title=html.escape(title), css=CSS, toc=toc, body=body_html, js=TOC_FILTER_JS, mermaid=mermaid_js)
 

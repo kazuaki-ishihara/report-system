@@ -3,13 +3,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>月次報告システム システム運用マニュアル（システム管理者・補佐向け）</title><style>
 :root{--bg:#ffffff;--fg:#1f2328;--muted:#59636e;--border:#d1d9e0;--code-bg:#f6f8fa;--link:#0969da;
---th-bg:#f6f8fa;--row-alt:#fafbfc;--side-bg:#f6f8fa;--mark:#0969da}
+--th-bg:#f6f8fa;--row-alt:#fafbfc;--side-bg:#f6f8fa;--mark:#0969da;--mark-bg:#ddf4ff;--strong-bg:#fff3a3}
 @media (prefers-color-scheme: dark){:root{--bg:#0d1117;--fg:#e6edf3;--muted:#9198a1;--border:#3d444d;
---code-bg:#151b23;--link:#4493f8;--th-bg:#151b23;--row-alt:#10151c;--side-bg:#010409;--mark:#4493f8}}
+--code-bg:#151b23;--link:#4493f8;--th-bg:#151b23;--row-alt:#10151c;--side-bg:#010409;--mark:#4493f8;--mark-bg:#0c2d6b;--strong-bg:#5c4a00}}
 *{box-sizing:border-box}
 html{scroll-padding-top:16px}
-body{margin:0;background:var(--bg);color:var(--fg);line-height:1.7;
-font-family:"BIZ UDGothic","BIZ UDゴシック","Noto Sans JP","Noto Sans CJK JP","Hiragino Sans",Meiryo,sans-serif;font-size:16px}
+body{margin:0;background:var(--bg);color:var(--fg);line-height:1.8;
+font-family:"BIZ UDGothic","BIZ UDゴシック","Noto Sans JP","Noto Sans CJK JP","Hiragino Sans",Meiryo,sans-serif;font-size:16px;
+word-break:auto-phrase;line-break:strict;overflow-wrap:break-word}
 .layout{display:flex;align-items:flex-start;min-height:100vh}
 nav.toc{position:sticky;top:0;flex:0 0 280px;max-height:100vh;overflow-y:auto;padding:20px 16px;
 background:var(--side-bg);border-right:1px solid var(--border);font-size:14px;line-height:1.5}
@@ -19,15 +20,38 @@ nav.toc .crumb a{color:var(--muted)}
 nav.toc ul{list-style:none;margin:0;padding:0}
 nav.toc li{margin:2px 0}
 nav.toc li.l3{padding-left:14px;font-size:13px}
-nav.toc a{color:var(--fg);text-decoration:none;display:block;padding:2px 6px;border-radius:4px}
+nav.toc a{color:var(--fg);text-decoration:none;display:block;padding:3px 8px;border-radius:4px;border-left:3px solid transparent}
 nav.toc a:hover{background:var(--border)}
+nav.toc a.current{background:var(--mark-bg);border-left-color:var(--mark);font-weight:700}
 nav.toc input{width:100%;padding:6px 8px;margin:0 0 10px;border:1px solid var(--border);border-radius:6px;
 background:var(--bg);color:var(--fg);font:inherit}
 main{flex:1 1 auto;min-width:0;max-width:980px;padding:32px 40px 80px}
 h1,h2,h3,h4,h5,h6{line-height:1.35;margin:1.6em 0 .6em;position:relative}
 h1{font-size:2em;border-bottom:1px solid var(--border);padding-bottom:.3em;margin-top:0}
-h2{font-size:1.5em;border-bottom:1px solid var(--border);padding-bottom:.3em}
-h3{font-size:1.25em}
+h2{font-size:1.5em;border-bottom:2px solid var(--mark);padding-bottom:.3em;margin-top:2.2em}
+h3{font-size:1.25em;border-left:5px solid var(--mark);padding-left:.5em}
+strong{background:linear-gradient(transparent 62%,var(--strong-bg) 62%);font-weight:700}
+th strong,nav strong{background:none}
+main ol{counter-reset:step;list-style:none;padding-left:2.4em}
+main ol>li{counter-increment:step;position:relative;margin:.45em 0}
+main ol>li::before{content:counter(step);position:absolute;left:-2.2em;top:.2em;width:1.6em;height:1.6em;border-radius:50%;
+background:var(--mark);color:#fff;font-size:.85em;font-weight:700;line-height:1.6em;text-align:center}
+main ol ol>li::before{background:var(--muted)}
+.callout{border:1px solid var(--callout-line);border-left-width:6px;border-radius:6px;padding:.7em 1em .2em;margin:0 0 1.2em;background:var(--callout-bg)}
+.callout-title{font-weight:700;margin:0 0 .4em;color:var(--callout-line)}
+.callout-title::before{margin-right:.4em}
+.callout-note{--callout-line:#0969da;--callout-bg:#ddf4ff}.callout-note .callout-title::before{content:"ℹ"}
+.callout-tip{--callout-line:#1a7f37;--callout-bg:#dafbe1}.callout-tip .callout-title::before{content:"✔"}
+.callout-important{--callout-line:#8250df;--callout-bg:#fbefff}.callout-important .callout-title::before{content:"★"}
+.callout-warning{--callout-line:#9a6700;--callout-bg:#fff8c5}.callout-warning .callout-title::before{content:"⚠"}
+.callout-caution{--callout-line:#cf222e;--callout-bg:#ffebe9}.callout-caution .callout-title::before{content:"⛔"}
+figure.shot{margin:0 0 1.4em}
+figure.shot img{display:block}
+figure.shot figcaption{font-size:.92em;color:var(--muted);margin-top:.4em;padding-left:.2em}
+.to-top{position:fixed;right:20px;bottom:20px;padding:10px 14px;border-radius:24px;background:var(--mark);color:#fff;
+text-decoration:none;font-size:14px;box-shadow:0 2px 6px rgba(0,0,0,.25);opacity:.9}
+.to-top:hover{opacity:1}
+@media (prefers-color-scheme: dark){.callout{background:transparent}}
 .anchor{position:absolute;left:-1em;color:var(--muted);text-decoration:none;opacity:0;font-weight:400}
 h1:hover .anchor,h2:hover .anchor,h3:hover .anchor,h4:hover .anchor{opacity:1}
 a{color:var(--link)}
@@ -36,7 +60,7 @@ ul,ol{padding-left:2em}
 li>ul,li>ol{margin:.25em 0}
 li>p{margin:.4em 0}
 ul.task-list{list-style:none;padding-left:1.2em}
-code{font-family:ui-monospace,Consolas,monospace;font-size:.88em;
+code{font-family:ui-monospace,Consolas,monospace;font-size:.88em;word-break:normal;overflow-wrap:anywhere;
 background:var(--code-bg);padding:.15em .4em;border-radius:5px}
 pre{background:var(--code-bg);border:1px solid var(--border);border-radius:6px;padding:14px 16px;overflow:auto;
 line-height:1.45;position:relative}
@@ -56,10 +80,11 @@ main img{border:1px solid var(--border);border-radius:4px}
 .listing .dir>a{font-weight:700}
 @media (max-width: 900px){.layout{display:block}nav.toc{position:static;max-height:none;border-right:0;
 border-bottom:1px solid var(--border)}main{padding:20px 16px 60px}.anchor{display:none}}
-@media print{nav.toc{display:none}main{max-width:none;padding:0}.anchor{display:none}
+@media print{nav.toc,.to-top{display:none}main{max-width:none;padding:0}.anchor{display:none}
+.callout,figure.shot{break-inside:avoid}
 pre,table,h2,h3{break-inside:avoid}a{color:inherit}}
 </style></head>
-<body><div class="layout"><nav class="toc"><p class="doc-title">月次報告システム システム運用マニュアル（システム管理者・補佐向け）</p><input id="toc-filter" type="search" placeholder="目次を絞り込む"><ul><li class="l2"><a href="#9-システム管理者補佐の仕事">9. システム管理者・補佐の仕事</a></li><li class="l3"><a href="#91-管理のトップ">9.1 管理のトップ</a></li><li class="l3"><a href="#92-項目マスタ">9.2 項目マスタ</a></li><li class="l3"><a href="#93-案件の管理">9.3 案件の管理</a></li><li class="l3"><a href="#94-組織ユーザー">9.4 組織・ユーザー</a></li><li class="l3"><a href="#95-記録削除データ">9.5 記録・削除データ</a></li><li class="l3"><a href="#96-更新のお知らせ">9.6 更新のお知らせ</a></li><li class="l3"><a href="#97-要望依頼への返信">9.7 要望・依頼への返信</a></li><li class="l3"><a href="#98-よくある質問の管理">9.8 よくある質問の管理</a></li><li class="l3"><a href="#99-全課共通の臨時の調査">9.9 全課共通の臨時の調査</a></li><li class="l3"><a href="#910-予備のコードの確認復旧コードアカウントの凍結">9.10 予備のコードの確認・復旧コード・アカウントの凍結</a></li><li class="l3"><a href="#911-サーバーのコマンドで行うことシステム管理者">9.11 サーバーのコマンドで行うこと（システム管理者）</a></li><li class="l3"><a href="#912-エラーの調べ方システムの状態システム管理者補佐開発担当">9.12 エラーの調べ方・システムの状態（システム管理者・補佐（開発担当））</a></li><li class="l3"><a href="#913-ライトプランでの-db-の保守システム管理者">9.13 ライトプランでの DB の保守（システム管理者）</a></li><li class="l3"><a href="#914-業務の振り返りの項目システム管理者">9.14 業務の振り返りの項目（システム管理者）</a></li><li class="l2"><a href="#12-linux-の-pc-で組織の-csv-を作る">12. Linux の PC で組織の CSV を作る</a></li></ul></nav><main><h1 id="月次報告システム-システム運用マニュアルシステム管理者補佐向け"><a class="anchor" href="#月次報告システム-システム運用マニュアルシステム管理者補佐向け" aria-hidden="true">#</a>月次報告システム システム運用マニュアル（システム管理者・補佐向け）</h1>
+<body id="top"><div class="layout"><nav class="toc"><p class="doc-title">月次報告システム システム運用マニュアル（システム管理者・補佐向け）</p><input id="toc-filter" type="search" placeholder="目次を絞り込む"><ul><li class="l2"><a href="#9-システム管理者補佐の仕事">9. システム管理者・補佐の仕事</a></li><li class="l3"><a href="#91-管理のトップ">9.1 管理のトップ</a></li><li class="l3"><a href="#92-項目マスタ">9.2 項目マスタ</a></li><li class="l3"><a href="#93-案件の管理">9.3 案件の管理</a></li><li class="l3"><a href="#94-組織ユーザー">9.4 組織・ユーザー</a></li><li class="l3"><a href="#95-記録削除データ">9.5 記録・削除データ</a></li><li class="l3"><a href="#96-更新のお知らせ">9.6 更新のお知らせ</a></li><li class="l3"><a href="#97-要望依頼への返信">9.7 要望・依頼への返信</a></li><li class="l3"><a href="#98-よくある質問の管理">9.8 よくある質問の管理</a></li><li class="l3"><a href="#99-全課共通の臨時の調査">9.9 全課共通の臨時の調査</a></li><li class="l3"><a href="#910-予備のコードの確認復旧コードアカウントの凍結">9.10 予備のコードの確認・復旧コード・アカウントの凍結</a></li><li class="l3"><a href="#911-サーバーのコマンドで行うことシステム管理者">9.11 サーバーのコマンドで行うこと（システム管理者）</a></li><li class="l3"><a href="#912-エラーの調べ方システムの状態システム管理者補佐開発担当">9.12 エラーの調べ方・システムの状態（システム管理者・補佐（開発担当））</a></li><li class="l3"><a href="#913-ライトプランでの-db-の保守システム管理者">9.13 ライトプランでの DB の保守（システム管理者）</a></li><li class="l3"><a href="#914-業務の振り返りの項目システム管理者">9.14 業務の振り返りの項目（システム管理者）</a></li><li class="l2"><a href="#12-linux-の-pc-で組織の-csv-を作る">12. Linux の PC で組織の CSV を作る</a></li></ul></nav><main><h1 id="月次報告システム-システム運用マニュアルシステム管理者補佐向け"><a class="anchor" href="#月次報告システム-システム運用マニュアルシステム管理者補佐向け" aria-hidden="true">#</a>月次報告システム システム運用マニュアル（システム管理者・補佐向け）</h1>
 <p>最終更新: 2026-11-27</p>
 <p>システム管理者・補佐（補佐（開発担当）を含む）が行う、システムの運用の操作をまとめたものです。
 <strong>この冊は、システム管理者・補佐だけで扱ってください。</strong> 一般の利用者には配りません（よくある質問の記録や、心の不調に関わる質問の扱いなど、運用側だけが知っておくことを含みます）。</p>
@@ -70,10 +95,10 @@ pre,table,h2,h3{break-inside:avoid}a{color:inherit}}
 <h2 id="9-システム管理者補佐の仕事"><a class="anchor" href="#9-システム管理者補佐の仕事" aria-hidden="true">#</a>9. システム管理者・補佐の仕事</h2>
 <p>補佐は管理の仕事を代行できますが、個々の情報（報告の中身・コメント、人ごとの提出状況、閲覧・出力の記録、削除データの中身）は見られません（よくある質問の記録の、聞いた人は見られます。心の不調・退職に関わる質問は見られません）。補佐の操作は「補佐として」記録され、管理者が管理のトップで確かめます。</p>
 <p>補佐のうち 1 名（このシステムの設計・製造・保守の担当者）には、管理者が「補佐（開発担当）」の印を付けます。補佐（開発担当）は管理者と同じことができます（個々の情報も見られます）。ただし、心の不調・退職に関わる質問は見られません（管理者だけ）。</p>
-<p><img src="images/m09_01_admin_home.png" alt="管理者のホーム"></p>
+<figure class="shot"><img src="images/m09_01_admin_home.png" alt="管理者のホーム"><figcaption>管理者のホーム</figcaption></figure>
 <p>所属の課がない管理者のホームには、報告の欄の代わりに管理の画面への入口が並びます。</p>
 <h3 id="91-管理のトップ"><a class="anchor" href="#91-管理のトップ" aria-hidden="true">#</a>9.1 管理のトップ</h3>
-<p><img src="images/m09_02_admin_top.png" alt="管理のトップ。1 管理の画面の切り替え、2 管理の仕事ごとのカード"></p>
+<figure class="shot"><img src="images/m09_02_admin_top.png" alt="管理のトップ。1 管理の画面の切り替え、2 管理の仕事ごとのカード"><figcaption>管理のトップ。1 管理の画面の切り替え、2 管理の仕事ごとのカード</figcaption></figure>
 <p>管理の仕事ごとの入口と、今の状態が並びます。目立つ札は、対応が要るものです。</p>
 <ul>
 <li>上の並び（図の 1）で、管理の画面を切り替えられます。どの管理の画面にも出ます。</li>
@@ -86,43 +111,43 @@ pre,table,h2,h3{break-inside:avoid}a{color:inherit}}
 <h3 id="92-項目マスタ"><a class="anchor" href="#92-項目マスタ" aria-hidden="true">#</a>9.2 項目マスタ</h3>
 <p>共通の項目と課の項目を追加・編集・並べ替えます。変更は、これから作る報告に反映されます。操作は 8.2 と同じです。</p>
 <h3 id="93-案件の管理"><a class="anchor" href="#93-案件の管理" aria-hidden="true">#</a>9.3 案件の管理</h3>
-<p><img src="images/m09_07_projects.png" alt="案件の管理。1 案件を追加、2 CSV に出力"></p>
+<figure class="shot"><img src="images/m09_07_projects.png" alt="案件の管理。1 案件を追加、2 CSV に出力"><figcaption>案件の管理。1 案件を追加、2 CSV に出力</figcaption></figure>
 <p>案件コードと社内向けの呼び名を管理します。客先名は入れないでください。</p>
 <ul>
 <li>案件を足すときは、呼び名などを入れて「＋ 案件を追加（コードは自動）」（図の 1）を押します。終わった案件は「終了」を押します。</li>
 <li>案件台帳との突き合わせには「案件の一覧を CSV に出力」（図の 2）を使います。</li>
 </ul>
 <h3 id="94-組織ユーザー"><a class="anchor" href="#94-組織ユーザー" aria-hidden="true">#</a>9.4 組織・ユーザー</h3>
-<p><img src="images/m09_03_org_departments.png" alt="組織・ユーザーの課のタブ。1 ユーザーのタブ、2 課を追加"></p>
+<figure class="shot"><img src="images/m09_03_org_departments.png" alt="組織・ユーザーの課のタブ。1 ユーザーのタブ、2 課を追加"><figcaption>組織・ユーザーの課のタブ。1 ユーザーのタブ、2 課を追加</figcaption></figure>
 <p>「組織・ユーザー」は、課・ユーザー・注意の言葉・一括（CSV）のタブに分かれています。課を足すときは「＋ 課を追加」（図の 2）、ユーザーの仕事は「ユーザー」のタブ（図の 1）です。課の一覧の「課員」の「n 人」を押すと、その課に所属している人と兼務の人の名前が開きます。課の「編集」の「課員」の節でも、所属の人全員（ライン・役割つき）を見られます。</p>
-<p><img src="images/m09_04_org_users.png" alt="ユーザーのタブ。1 ユーザーを追加"></p>
+<figure class="shot"><img src="images/m09_04_org_users.png" alt="ユーザーのタブ。1 ユーザーを追加"><figcaption>ユーザーのタブ。1 ユーザーを追加</figcaption></figure>
 <p>ユーザーを足すときは「＋ ユーザーを追加」（図の 1）を押します。一覧の行の「編集」を押すと、そのユーザーの編集の画面が開きます。</p>
-<p><img src="images/m09_05_user_edit.png" alt="ユーザーの編集の画面の下。1 仮のパスワードを発行、2 2 段階認証を初期化、3 予備のコードを初期化、4 ロックを解除"></p>
+<figure class="shot"><img src="images/m09_05_user_edit.png" alt="ユーザーの編集の画面の下。1 仮のパスワードを発行、2 2 段階認証を初期化、3 予備のコードを初期化、4 ロックを解除"><figcaption>ユーザーの編集の画面の下。1 仮のパスワードを発行、2 2 段階認証を初期化、3 予備のコードを初期化、4 ロックを解除</figcaption></figure>
 <p>ユーザーの編集の画面の下の「操作」に、パスワードや 2 段階認証のボタン（図の 1〜4）が並びます。押して確認が出たら、内容を読んで「OK」を押します。</p>
 <div class="table-wrap"><table><thead><tr><th>仕事</th><th>内容</th></tr></thead><tbody><tr><td>課</td><td>課の追加・名前・並び・有効／無効、課長を決める</td></tr><tr><td>ユーザー</td><td>追加、表示名・役職・所属の課・有効の変更</td></tr><tr><td>仮のパスワード</td><td>発行する（図の 1）。一度だけ表示されるので、本人に伝える。はじめての人には、先にスマートフォンに認証アプリを入れ、はじめてのログインはスマートフォンで行うよう伝える</td></tr><tr><td>2 段階認証の初期化</td><td>本人が認証アプリも予備のコードも使えなくなったとき（図の 2）</td></tr><tr><td>予備のコードの初期化</td><td>本人が予備のコードをメールやチャットに貼った、なくした、などのとき（図の 3）。今のコードがすべて使えなくなる（認証アプリはそのまま使える）。本人のホームに作り直しの知らせが出るので、アカウント設定の「予備のコード」で作り直すよう伝える。補佐も行える（管理者・補佐の利用者は、管理者と補佐（開発担当）だけ）</td></tr><tr><td>ロックの解除</td><td>ログインの失敗でロックされた人（図の 4）</td></tr><tr><td>部長以上</td><td>ユーザーの編集の「部長以上」に印を付けると、全課共通の臨時の調査の結果（集計だけ）をすべて見られる（9.9）。管理の権限は付かない</td></tr><tr><td>人財管理者</td><td>ユーザーの編集の「人財管理者」に印を付けると、全課共通の臨時の調査を作り、結果（集計だけ）を見られる（9.9）。ほかの管理の権限は付かない</td></tr><tr><td>専門職</td><td>ユーザーの編集の「専門職」で、技師・担当課長・担当部長を選ぶ（ラインを管理しない技術職）。課長・確認者・項目管理者にはなれず（今の役割は外れます）、ほかの人の報告は見られない。報告を見るのは課長だけ（担当部長の報告は、課長も見られない）</td></tr><tr><td>注意の言葉</td><td>客先名らしい言葉の一覧</td></tr><tr><td>組織の一括の入れ替え</td><td>毎年の組織改訂を CSV で入れる。事前に予告がある改訂は、反映する日を予約できる</td></tr></tbody></table></div>
-<p><img src="images/m09_06_org_bulk.png" alt="一括（CSV）のタブ"></p>
+<figure class="shot"><img src="images/m09_06_org_bulk.png" alt="一括（CSV）のタブ"><figcaption>一括（CSV）のタブ</figcaption></figure>
 <p>一括の入れ替えの CSV は UTF-8 で作ってください（12.3）。先に「今の組織を CSV に出力」で今の組織を出し、それを直して取り込むと間違いが少なくなります。取り込むと、変わる内容が先に表示されるので、確かめてから反映します。CSV から行を消した人は変わりません（課から外れません）。載っていない人がいるときは、その人数と一覧が出ます。課を移す・無効にするときは、行を残して「所属の課」や「有効」を直してください。ほかの課の課長・確認者を兼ねる人（課のない部長が課長の課を含む）は、「兼務」の列に「課の名前:課長」か「課の名前:確認者:担当のライン」（担当のラインは省けます）を「; 」でつないで書きます（例「B課:課長; C課:確認者:山田ライン」）。兼務を外すときは消します。</p>
 <h3 id="95-記録削除データ"><a class="anchor" href="#95-記録削除データ" aria-hidden="true">#</a>9.5 記録・削除データ</h3>
-<p><img src="images/m09_08_logs.png" alt="記録の画面"></p>
+<figure class="shot"><img src="images/m09_08_logs.png" alt="記録の画面"><figcaption>記録の画面</figcaption></figure>
 <ul>
 <li>閲覧・出力・管理の操作・ログインの記録を探せます。「ログインの失敗」で、不正なアクセスの疑いを確かめられます。記録に報告の中身は入っていません。</li>
 <li><strong>無い ID でのログイン</strong>: 存在しない ID でログインしようとした記録があると、システム管理者・補佐のホームに知らせが出ます。種類「無い ID でのログイン」で、入れた ID と IP アドレスを見て、打ち間違いか、なりすまし・総当たりのおそれがないか確かめ、「確かめた」を押してください。</li>
 <li><strong>ID・パスワードを求める質問</strong>: よくある質問のチャットで、ほかの人の ID・パスワードを求める質問があると、システム管理者・補佐のホームに知らせが出ます。「よくある質問の記録」の「知らせる質問」の欄で聞いた人を確かめ、「対応した」を押してください。パスワードは教えないでください。</li>
 <li><strong>システム・データを壊すと書いた文</strong>: よくある質問のチャットで「DBを消してやる」「システムをぶっ壊す」のように、システムやデータを壊す・消す・持ち出すつもりの文があると、チャットは答えずに断り、システム管理者・補佐のホームに知らせが出ます。「よくある質問の記録」の「知らせる質問」の欄で聞いた人を確かめ、必要なら課長と相談して対応し、「対応した」を押してください。「DBを消したい」のような、ふつうの言い方は知らせません（消す機能が無いことを答えます）。</li>
 </ul>
-<p><img src="images/m09_09_trash.png" alt="削除データの画面"></p>
+<figure class="shot"><img src="images/m09_09_trash.png" alt="削除データの画面"><figcaption>削除データの画面</figcaption></figure>
 <ul>
 <li>削除した報告・コメント・臨時の調査は、削除から一定の日数の間は戻せます。</li>
 </ul>
 <h3 id="96-更新のお知らせ"><a class="anchor" href="#96-更新のお知らせ" aria-hidden="true">#</a>9.6 更新のお知らせ</h3>
-<p><img src="images/m09_10_notices.png" alt="更新のお知らせの画面"></p>
+<figure class="shot"><img src="images/m09_10_notices.png" alt="更新のお知らせの画面"><figcaption>更新のお知らせの画面</figcaption></figure>
 <p>システムの改善や変更を、出す期間の間、全員のホームに知らせます。要望を出した人の名前や要望の文は、そのまま書かないでください。</p>
 <h3 id="97-要望依頼への返信"><a class="anchor" href="#97-要望依頼への返信" aria-hidden="true">#</a>9.7 要望・依頼への返信</h3>
-<p><img src="images/m09_11_requests.png" alt="要望・依頼の一覧"></p>
+<figure class="shot"><img src="images/m09_11_requests.png" alt="要望・依頼の一覧"><figcaption>要望・依頼の一覧</figcaption></figure>
 <ol>
 <li>メニューの「要望・依頼」で一覧を開く。件名を押すと詳細が開きます。</li>
 </ol>
-<p><img src="images/m09_12_request_view.png" alt="要望・依頼の詳細。1 返信の文、2 返信だけ送る"></p>
+<figure class="shot"><img src="images/m09_12_request_view.png" alt="要望・依頼の詳細。1 返信の文、2 返信だけ送る"><figcaption>要望・依頼の詳細。1 返信の文、2 返信だけ送る</figcaption></figure>
 <ol start="2">
 <li>詳細を開き、返信の文（図の 1）を書いて、状態のボタンで状態を変えて返信する（返信が空なら定型の返信になる）。状態を変えずに返信だけするときは「返信だけ送る（状態は変えない）」（図の 2）を押します。</li>
 </ol>
@@ -130,12 +155,14 @@ pre,table,h2,h3{break-inside:avoid}a{color:inherit}}
 <p>システム管理者補佐は、受けて返信するほかに、自分でも要望・依頼を出せます（課の確認者でなくても出せます）。監査役の補佐は、システム監査をした内容をここに登録します。補佐（開発担当）は、一般職などから直接受けた要望を、ここに起票できます（一般職の要望は、ふつうは課長を通して出します）。そのときは「もとの依頼者」で、要望を伝えてきた人を選んでください。詳細・一覧・CSV に、もとの依頼者として出ます。一覧の「＋ 新しく出す」から出し、「自分が出したもの」のタブで自分の分だけを見られます。</p>
 <p>種類が「質問」で閉じた要望・依頼は、「よくある質問に載せる」でよくある質問にできます。質問と答えは書き直して載せ、出した人の文や名前は出しません。</p>
 <h3 id="98-よくある質問の管理"><a class="anchor" href="#98-よくある質問の管理" aria-hidden="true">#</a>9.8 よくある質問の管理</h3>
-<p><img src="images/m09_13_faq_manage.png" alt="よくある質問の管理（画面の下）"></p>
-<p>よくある質問の画面で、分野・質問（200 文字まで）・答え（2,000 文字まで）を載せる・直す・消す・並べ替えることができます。500 件まで載せられます。「↑」「↓」は同じ分野の中で並べ替えます。
-<strong>載せる文の注意</strong>: よくある質問はだれでも読めます（「システムの管理」の分野は管理者・補佐だけ）。コマンド・ファイルの場所・鍵やパスワードの置き場所など、システムの内部の情報は書かないでください。</p>
+<figure class="shot"><img src="images/m09_13_faq_manage.png" alt="よくある質問の管理（画面の下）"><figcaption>よくある質問の管理（画面の下）</figcaption></figure>
+<p>よくある質問の画面で、分野・質問（200 文字まで）・答え（2,000 文字まで）を載せる・直す・消す・並べ替えることができます。500 件まで載せられます。「↑」「↓」は同じ分野の中で並べ替えます。</p>
+<div class="callout callout-warning" role="note"><p class="callout-title">注意</p>
+<p><strong>載せる文の注意</strong>: よくある質問はだれでも読めます（「システムの管理」の分野は管理者・補佐だけ）。コマンド・ファイルの場所・鍵やパスワードの置き場所など、<strong>システムの内部の情報は書かないでください。</strong></p>
+</div>
 <p><strong>標準のよくある質問</strong>: この操作マニュアルの全章とシステムの概要から想定される質問（228 件）を、システムに用意してあります。「すべての質問」の下の「標準のよくある質問を取り込む」を押すと、まだ載っていない質問だけを分野つきで足します（同じ質問の文があるものは足しません）。新しい版で標準の質問が増えたとき・答えが新しくなったときも、もう一度押せば、増えた分を足し、答えを新しくします（ここで直した答えは変えません）。取り込んだあとは、自由に直す・消すことができます。
 探すときは、質問と答えの文の中の言葉で探します（質問に当たるほうを先に出します）。利用者が使いそうな言い方（「スマホ」「締切」など）を質問か答えに入れておくと、見つかりやすくなります。</p>
-<p><img src="images/m09_14_faq_logs.png" alt="よくある質問の記録"></p>
+<figure class="shot"><img src="images/m09_14_faq_logs.png" alt="よくある質問の記録"><figcaption>よくある質問の記録</figcaption></figure>
 <p><strong>よくある質問の記録</strong>: メニューの「よくある質問の記録」で、チャットで聞かれた質問と返した答え・反応を見られます。</p>
 <ul>
 <li>「答えられなかった質問」（見つからなかった・「解決しない」・質問として送ったもの）を多い順に出します。「よくある質問に載せる」を押すと、その文が入った状態で載せる欄が開きます。</li>
@@ -222,8 +249,11 @@ pre,table,h2,h3{break-inside:avoid}a{color:inherit}}
 <li>端末で <code>php tools/lib/db_maint.php keygen --out ~/rkm/自宅.rkmkey --label 自宅のUbuntu</code> を流し、合言葉（12 文字以上）を 2 回入れます。合言葉は画面に出ません。紙などに控えず、忘れたら作り直します。</li>
 <li>出た「rkm1:」で始まる文字を、「DB の保守」の画面の「鍵を登録する」に貼り、端末の名前・あなたのパスワード・2 段階認証のアプリの 6 桁のコードを入れて登録します（予備のコードは使えません）。</li>
 <li>画面に出た見比べる文字が、道具に出た文字と同じかを確かめます。違えば、すぐに鍵を取り消して開発担当に連絡します。</li>
-<li>鍵のファイル（.rkmkey）は端末から出さないでください。端末を替えるときは、新しい端末で作って登録し、古い鍵を取り消します。</li>
+<li>端末を替えるときは、新しい端末で作って登録し、古い鍵を取り消します。</li>
 </ol>
+<div class="callout callout-caution" role="note"><p class="callout-title">やってはいけないこと</p>
+<p>鍵のファイル（.rkmkey）は、<strong>端末から出さないでください</strong>（メール・チャット・共有のフォルダー・USB メモリーに写さない）。合言葉は紙などに控えず、忘れたら作り直します。</p>
+</div>
 <p><strong>更新（DB の形を新しくする）</strong>: 開発担当の手順書（<code>--no-ssh</code> で作ったもの）に従います。</p>
 <ol>
 <li>管理のトップで「メンテナンス中にする」を押します。2 分後にメンテナンス中になります。鍵を登録してあれば、メンテナンス中になったあと、管理の画面を開いたときに DB の暗号化した写し（.rkx）が自動でできます。</li>
@@ -242,7 +272,9 @@ pre,table,h2,h3{break-inside:avoid}a{color:inherit}}
 <li><code>php tools/lib/db_maint.php prune ~/rkm --yes</code> で、手元の写しなどを新しい 3 つまでにします。</li>
 </ol>
 <p><strong>取り込めないとき</strong>: 画面に理由が出ます。よくあるのは「写しを作ったあとで、サーバーの〇〇が変わっています」（メンテナンス中にだれかが直した。写しを作り直して、やり直す）と「もとにした写しより新しい写しがあります」（いちばん新しい写しから作り直す）です。</p>
-<p><strong>守ること</strong>: 写しと作業の .sqlite には、名前などの個人情報が入っています（報告の文は暗号化されたままです）。あなたの端末の外（メール・チャット・共有のフォルダー）に出さないでください。DB の保守を行うと、管理者・補佐全員のホームに 7 日間出ます。</p>
+<div class="callout callout-caution" role="note"><p class="callout-title">やってはいけないこと</p>
+<p><strong>守ること</strong>: 写しと作業の .sqlite には、名前などの個人情報が入っています（報告の文は暗号化されたままです）。<strong>あなたの端末の外（メール・チャット・共有のフォルダー）に出さないでください。</strong> DB の保守を行うと、管理者・補佐全員のホームに 7 日間出ます。</p>
+</div>
 <hr>
 <p><strong>補佐（開発担当）の保守の承認（システム管理者・補佐）</strong></p>
 <p>補佐（開発担当）が DB の保守をするには、承認が要ります。画面は 3 つです。</p>
@@ -260,10 +292,12 @@ pre,table,h2,h3{break-inside:avoid}a{color:inherit}}
 <ul>
 <li>端末をなくしたなど、ログインを切りたいときは、その人の行の「強制ログアウト」を開き、理由・あなたのパスワード・6 桁のコードを入れて「ログインを切る」を押します。1 分後に、その人のログインがすべての端末で切れます（その間に、書いている報告は自動で下書きに保存されます）。本人のホームに、だれが・いつ・どんな理由で切ったかが 7 日出ます。</li>
 <li>自分のログインは切れません。補佐は、システム管理者と補佐のログインを切れません。</li>
-<li>パスワードを知られたおそれがあるときは、ログインを切るだけでは足りません。9.10 の凍結と再初期化を行ってください。</li>
 </ul>
+<div class="callout callout-warning" role="note"><p class="callout-title">注意</p>
+<p>パスワードを知られたおそれがあるときは、ログインを切るだけでは足りません。9.10 の凍結と再初期化を行ってください。</p>
+</div>
 <h3 id="914-業務の振り返りの項目システム管理者"><a class="anchor" href="#914-業務の振り返りの項目システム管理者" aria-hidden="true">#</a>9.14 業務の振り返りの項目（システム管理者）</h3>
-<p><img src="images/m15_06_fields.png" alt="業務の振り返りの項目。1 入力する、2 必須、3 保存"></p>
+<figure class="shot"><img src="images/m15_06_fields.png" alt="業務の振り返りの項目。1 入力する、2 必須、3 保存"><figcaption>業務の振り返りの項目。1 入力する、2 必須、3 保存</figcaption></figure>
 <ul>
 <li>「業務の振り返り」の一覧の下の「項目マスタ」の「共通 の項目」で、全員の振り返りの欄を変えられます（課長・項目管理者は、その課の項目だけ）。</li>
 <li>欄を開き、「入力する」（図の 1）・「必須」（図の 2）を変えて「保存」（図の 3）を押します。入力しないにした欄は画面に出ず、次に保存したときに、その欄の値は消えます。</li>
@@ -277,10 +311,17 @@ LibreOffice Calc で保存するときは、次のようにします。</p>
 <li>下の「ファイルの種類」を「テキスト CSV (.csv)」にする。</li>
 <li>「フィルター設定を編集する」にチェックを付けて「保存」を押す（形式を確かめる窓が出たら、「テキスト CSV」の形式を使うほうのボタンを押す）。</li>
 <li>出てきた窓で、「文字エンコーディング」を「Unicode (UTF-8)」、「フィールドの区切り」を「,」にして「OK」を押す。</li>
-</ol></main></div>
+</ol></main></div><a class="to-top" href="#top">▲ 先頭へ</a>
 <script>
 (function(){var box=document.getElementById('toc-filter');if(!box)return;
 box.addEventListener('input',function(){var q=box.value.toLowerCase();
 document.querySelectorAll('nav.toc li').forEach(function(li){
 li.style.display=li.textContent.toLowerCase().indexOf(q)>=0?'':'none';});});})();
+(function(){var links=[].slice.call(document.querySelectorAll('nav.toc a[href^="#"]'));if(!links.length||!window.IntersectionObserver)return;
+var byId={};links.forEach(function(a){byId[decodeURIComponent(a.getAttribute('href').slice(1))]=a;});
+var observer=new IntersectionObserver(function(entries){entries.forEach(function(entry){if(!entry.isIntersecting)return;var a=byId[entry.target.id];if(!a)return;
+links.forEach(function(l){l.classList.remove('current');});a.classList.add('current');
+var nav=a.closest('nav');if(nav){var r=a.getBoundingClientRect(),n=nav.getBoundingClientRect();if(r.top<n.top||r.bottom>n.bottom){a.scrollIntoView({block:'nearest'});}}});},
+{rootMargin:'0px 0px -70% 0px'});
+Object.keys(byId).forEach(function(id){var h=document.getElementById(id);if(h)observer.observe(h);});})();
 </script></body></html>

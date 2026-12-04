@@ -3,13 +3,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>月次報告システム 課長・課長代理・主任向けマニュアル</title><style>
 :root{--bg:#ffffff;--fg:#1f2328;--muted:#59636e;--border:#d1d9e0;--code-bg:#f6f8fa;--link:#0969da;
---th-bg:#f6f8fa;--row-alt:#fafbfc;--side-bg:#f6f8fa;--mark:#0969da}
+--th-bg:#f6f8fa;--row-alt:#fafbfc;--side-bg:#f6f8fa;--mark:#0969da;--mark-bg:#ddf4ff;--strong-bg:#fff3a3}
 @media (prefers-color-scheme: dark){:root{--bg:#0d1117;--fg:#e6edf3;--muted:#9198a1;--border:#3d444d;
---code-bg:#151b23;--link:#4493f8;--th-bg:#151b23;--row-alt:#10151c;--side-bg:#010409;--mark:#4493f8}}
+--code-bg:#151b23;--link:#4493f8;--th-bg:#151b23;--row-alt:#10151c;--side-bg:#010409;--mark:#4493f8;--mark-bg:#0c2d6b;--strong-bg:#5c4a00}}
 *{box-sizing:border-box}
 html{scroll-padding-top:16px}
-body{margin:0;background:var(--bg);color:var(--fg);line-height:1.7;
-font-family:"BIZ UDGothic","BIZ UDゴシック","Noto Sans JP","Noto Sans CJK JP","Hiragino Sans",Meiryo,sans-serif;font-size:16px}
+body{margin:0;background:var(--bg);color:var(--fg);line-height:1.8;
+font-family:"BIZ UDGothic","BIZ UDゴシック","Noto Sans JP","Noto Sans CJK JP","Hiragino Sans",Meiryo,sans-serif;font-size:16px;
+word-break:auto-phrase;line-break:strict;overflow-wrap:break-word}
 .layout{display:flex;align-items:flex-start;min-height:100vh}
 nav.toc{position:sticky;top:0;flex:0 0 280px;max-height:100vh;overflow-y:auto;padding:20px 16px;
 background:var(--side-bg);border-right:1px solid var(--border);font-size:14px;line-height:1.5}
@@ -19,15 +20,38 @@ nav.toc .crumb a{color:var(--muted)}
 nav.toc ul{list-style:none;margin:0;padding:0}
 nav.toc li{margin:2px 0}
 nav.toc li.l3{padding-left:14px;font-size:13px}
-nav.toc a{color:var(--fg);text-decoration:none;display:block;padding:2px 6px;border-radius:4px}
+nav.toc a{color:var(--fg);text-decoration:none;display:block;padding:3px 8px;border-radius:4px;border-left:3px solid transparent}
 nav.toc a:hover{background:var(--border)}
+nav.toc a.current{background:var(--mark-bg);border-left-color:var(--mark);font-weight:700}
 nav.toc input{width:100%;padding:6px 8px;margin:0 0 10px;border:1px solid var(--border);border-radius:6px;
 background:var(--bg);color:var(--fg);font:inherit}
 main{flex:1 1 auto;min-width:0;max-width:980px;padding:32px 40px 80px}
 h1,h2,h3,h4,h5,h6{line-height:1.35;margin:1.6em 0 .6em;position:relative}
 h1{font-size:2em;border-bottom:1px solid var(--border);padding-bottom:.3em;margin-top:0}
-h2{font-size:1.5em;border-bottom:1px solid var(--border);padding-bottom:.3em}
-h3{font-size:1.25em}
+h2{font-size:1.5em;border-bottom:2px solid var(--mark);padding-bottom:.3em;margin-top:2.2em}
+h3{font-size:1.25em;border-left:5px solid var(--mark);padding-left:.5em}
+strong{background:linear-gradient(transparent 62%,var(--strong-bg) 62%);font-weight:700}
+th strong,nav strong{background:none}
+main ol{counter-reset:step;list-style:none;padding-left:2.4em}
+main ol>li{counter-increment:step;position:relative;margin:.45em 0}
+main ol>li::before{content:counter(step);position:absolute;left:-2.2em;top:.2em;width:1.6em;height:1.6em;border-radius:50%;
+background:var(--mark);color:#fff;font-size:.85em;font-weight:700;line-height:1.6em;text-align:center}
+main ol ol>li::before{background:var(--muted)}
+.callout{border:1px solid var(--callout-line);border-left-width:6px;border-radius:6px;padding:.7em 1em .2em;margin:0 0 1.2em;background:var(--callout-bg)}
+.callout-title{font-weight:700;margin:0 0 .4em;color:var(--callout-line)}
+.callout-title::before{margin-right:.4em}
+.callout-note{--callout-line:#0969da;--callout-bg:#ddf4ff}.callout-note .callout-title::before{content:"ℹ"}
+.callout-tip{--callout-line:#1a7f37;--callout-bg:#dafbe1}.callout-tip .callout-title::before{content:"✔"}
+.callout-important{--callout-line:#8250df;--callout-bg:#fbefff}.callout-important .callout-title::before{content:"★"}
+.callout-warning{--callout-line:#9a6700;--callout-bg:#fff8c5}.callout-warning .callout-title::before{content:"⚠"}
+.callout-caution{--callout-line:#cf222e;--callout-bg:#ffebe9}.callout-caution .callout-title::before{content:"⛔"}
+figure.shot{margin:0 0 1.4em}
+figure.shot img{display:block}
+figure.shot figcaption{font-size:.92em;color:var(--muted);margin-top:.4em;padding-left:.2em}
+.to-top{position:fixed;right:20px;bottom:20px;padding:10px 14px;border-radius:24px;background:var(--mark);color:#fff;
+text-decoration:none;font-size:14px;box-shadow:0 2px 6px rgba(0,0,0,.25);opacity:.9}
+.to-top:hover{opacity:1}
+@media (prefers-color-scheme: dark){.callout{background:transparent}}
 .anchor{position:absolute;left:-1em;color:var(--muted);text-decoration:none;opacity:0;font-weight:400}
 h1:hover .anchor,h2:hover .anchor,h3:hover .anchor,h4:hover .anchor{opacity:1}
 a{color:var(--link)}
@@ -36,7 +60,7 @@ ul,ol{padding-left:2em}
 li>ul,li>ol{margin:.25em 0}
 li>p{margin:.4em 0}
 ul.task-list{list-style:none;padding-left:1.2em}
-code{font-family:ui-monospace,Consolas,monospace;font-size:.88em;
+code{font-family:ui-monospace,Consolas,monospace;font-size:.88em;word-break:normal;overflow-wrap:anywhere;
 background:var(--code-bg);padding:.15em .4em;border-radius:5px}
 pre{background:var(--code-bg);border:1px solid var(--border);border-radius:6px;padding:14px 16px;overflow:auto;
 line-height:1.45;position:relative}
@@ -56,10 +80,11 @@ main img{border:1px solid var(--border);border-radius:4px}
 .listing .dir>a{font-weight:700}
 @media (max-width: 900px){.layout{display:block}nav.toc{position:static;max-height:none;border-right:0;
 border-bottom:1px solid var(--border)}main{padding:20px 16px 60px}.anchor{display:none}}
-@media print{nav.toc{display:none}main{max-width:none;padding:0}.anchor{display:none}
+@media print{nav.toc,.to-top{display:none}main{max-width:none;padding:0}.anchor{display:none}
+.callout,figure.shot{break-inside:avoid}
 pre,table,h2,h3{break-inside:avoid}a{color:inherit}}
 </style></head>
-<body><div class="layout"><nav class="toc"><p class="doc-title">月次報告システム 課長・課長代理・主任向けマニュアル</p><input id="toc-filter" type="search" placeholder="目次を絞り込む"><ul><li class="l2"><a href="#5-報告を確認する課長課長代理主任">5. 報告を確認する（課長・課長代理・主任）</a></li><li class="l3"><a href="#51-未チェックの報告を順に見る">5.1 未チェックの報告を順に見る</a></li><li class="l3"><a href="#52-報告の詳細の画面">5.2 報告の詳細の画面</a></li><li class="l3"><a href="#53-コメントする">5.3 コメントする</a></li><li class="l3"><a href="#54-チェックする確認を完了にする">5.4 チェックする・確認を完了にする</a></li><li class="l3"><a href="#55-コメントの定型文">5.5 コメントの定型文</a></li><li class="l3"><a href="#56-困った書き込みの知らせ部長人財管理者">5.6 困った書き込みの知らせ（部長・人財管理者）</a></li><li class="l2"><a href="#6-提出状況横並び検索出力臨時の調査">6. 提出状況・横並び・検索・出力・臨時の調査</a></li><li class="l3"><a href="#61-提出状況課長課長代理主任">6.1 提出状況（課長・課長代理・主任）</a></li><li class="l3"><a href="#62-横並び課長課長代理主任">6.2 横並び（課長・課長代理・主任）</a></li><li class="l3"><a href="#64-出力課長pc-のみ">6.4 出力（課長・PC のみ）</a></li><li class="l3"><a href="#65-臨時の調査課長">6.5 臨時の調査（課長）</a></li><li class="l2"><a href="#7-要望依頼">7. 要望・依頼</a></li><li class="l3"><a href="#72-要望依頼課長課長代理主任">7.2 要望・依頼（課長・課長代理・主任）</a></li><li class="l2"><a href="#8-課長の仕事">8. 課長の仕事</a></li><li class="l3"><a href="#81-課の管理">8.1 課の管理</a></li><li class="l3"><a href="#82-課の項目と選択肢">8.2 課の項目と選択肢</a></li><li class="l3"><a href="#83-メッセージ管理担当の課の課長">8.3 メッセージ（管理担当の課の課長）</a></li><li class="l2"><a href="#12-linux-の-pc-で出力を扱う">12. Linux の PC で出力を扱う</a></li><li class="l3"><a href="#122-pdf-に保存する印刷用画面">12.2 PDF に保存する（印刷用画面）</a></li><li class="l3"><a href="#123-csv-を開く">12.3 CSV を開く</a></li><li class="l2"><a href="#14-目標管理シート課長課長代理">14. 目標管理シート（課長・課長代理）</a></li><li class="l3"><a href="#143-評価する課長">14.3 評価する（課長）</a></li><li class="l3"><a href="#144-面談の記録課長課長代理">14.4 面談の記録（課長・課長代理）</a></li><li class="l2"><a href="#15-業務の振り返り課長課長代理">15. 業務の振り返り（課長・課長代理）</a></li><li class="l3"><a href="#153-返事をする">15.3 返事をする</a></li></ul></nav><main><h1 id="月次報告システム-課長課長代理主任向けマニュアル"><a class="anchor" href="#月次報告システム-課長課長代理主任向けマニュアル" aria-hidden="true">#</a>月次報告システム 課長・課長代理・主任向けマニュアル</h1>
+<body id="top"><div class="layout"><nav class="toc"><p class="doc-title">月次報告システム 課長・課長代理・主任向けマニュアル</p><input id="toc-filter" type="search" placeholder="目次を絞り込む"><ul><li class="l2"><a href="#5-報告を確認する課長課長代理主任">5. 報告を確認する（課長・課長代理・主任）</a></li><li class="l3"><a href="#51-未チェックの報告を順に見る">5.1 未チェックの報告を順に見る</a></li><li class="l3"><a href="#52-報告の詳細の画面">5.2 報告の詳細の画面</a></li><li class="l3"><a href="#53-コメントする">5.3 コメントする</a></li><li class="l3"><a href="#54-チェックする確認を完了にする">5.4 チェックする・確認を完了にする</a></li><li class="l3"><a href="#55-コメントの定型文">5.5 コメントの定型文</a></li><li class="l3"><a href="#56-困った書き込みの知らせ部長人財管理者">5.6 困った書き込みの知らせ（部長・人財管理者）</a></li><li class="l2"><a href="#6-提出状況横並び検索出力臨時の調査">6. 提出状況・横並び・検索・出力・臨時の調査</a></li><li class="l3"><a href="#61-提出状況課長課長代理主任">6.1 提出状況（課長・課長代理・主任）</a></li><li class="l3"><a href="#62-横並び課長課長代理主任">6.2 横並び（課長・課長代理・主任）</a></li><li class="l3"><a href="#64-出力課長pc-のみ">6.4 出力（課長・PC のみ）</a></li><li class="l3"><a href="#65-臨時の調査課長">6.5 臨時の調査（課長）</a></li><li class="l2"><a href="#7-要望依頼">7. 要望・依頼</a></li><li class="l3"><a href="#72-要望依頼課長課長代理主任">7.2 要望・依頼（課長・課長代理・主任）</a></li><li class="l2"><a href="#8-課長の仕事">8. 課長の仕事</a></li><li class="l3"><a href="#81-課の管理">8.1 課の管理</a></li><li class="l3"><a href="#82-課の項目と選択肢">8.2 課の項目と選択肢</a></li><li class="l3"><a href="#83-メッセージ管理担当の課の課長">8.3 メッセージ（管理担当の課の課長）</a></li><li class="l2"><a href="#12-linux-の-pc-で出力を扱う">12. Linux の PC で出力を扱う</a></li><li class="l3"><a href="#122-pdf-に保存する印刷用画面">12.2 PDF に保存する（印刷用画面）</a></li><li class="l3"><a href="#123-csv-を開く">12.3 CSV を開く</a></li><li class="l2"><a href="#14-目標管理シート課長課長代理">14. 目標管理シート（課長・課長代理）</a></li><li class="l3"><a href="#143-評価する課長">14.3 評価する（課長）</a></li><li class="l3"><a href="#144-面談の記録課長課長代理">14.4 面談の記録（課長・課長代理）</a></li><li class="l2"><a href="#15-業務の振り返り課長課長代理">15. 業務の振り返り（課長・課長代理）</a></li><li class="l3"><a href="#153-返事をする">15.3 返事をする</a></li></ul></nav><main><h1 id="月次報告システム-課長課長代理主任向けマニュアル"><a class="anchor" href="#月次報告システム-課長課長代理主任向けマニュアル" aria-hidden="true">#</a>月次報告システム 課長・課長代理・主任向けマニュアル</h1>
 <p>最終更新: 2026-12-02</p>
 <p>課長・課長代理・主任（報告を確認する人）の操作をまとめたものです。全員に共通の操作（ログイン・報告を作る・アカウント設定・精算・目標管理など）は「操作マニュアル」を見てください。</p>
 <p>操作マニュアルは 3 冊に分かれています。節の番号（「4.6」「9.4」など）は 3 冊で共通です。番号の節がこの冊に無いときは、ほかの冊を見てください。</p>
@@ -68,14 +93,14 @@ pre,table,h2,h3{break-inside:avoid}a{color:inherit}}
 <hr>
 <h2 id="5-報告を確認する課長課長代理主任"><a class="anchor" href="#5-報告を確認する課長課長代理主任" aria-hidden="true">#</a>5. 報告を確認する（課長・課長代理・主任）</h2>
 <h3 id="51-未チェックの報告を順に見る"><a class="anchor" href="#51-未チェックの報告を順に見る" aria-hidden="true">#</a>5.1 未チェックの報告を順に見る</h3>
-<p><img src="images/m05_01_home_reviewer.png" alt="確認者のホーム。1 未チェックを順に見る、2 提出状況"></p>
+<figure class="shot"><img src="images/m05_01_home_reviewer.png" alt="確認者のホーム。1 未チェックを順に見る、2 提出状況"><figcaption>確認者のホーム。1 未チェックを順に見る、2 提出状況</figcaption></figure>
 <ol>
 <li>ホームの確認の欄にある「未チェックを順に見る」（図の 1）を押す。</li>
 <li>最初の未チェックの報告が開きます。読み終えてチェックすると、次の報告へ進めます。</li>
 </ol>
 <p>課の全員の状態を見たいときは「提出状況」（図の 2。6.1）を押します。</p>
 <h3 id="52-報告の詳細の画面"><a class="anchor" href="#52-報告の詳細の画面" aria-hidden="true">#</a>5.2 報告の詳細の画面</h3>
-<p><img src="images/m05_03_view_top.png" alt="報告の詳細の画面の上。1 だれの何月の報告か、2 チェックの欄"></p>
+<figure class="shot"><img src="images/m05_03_view_top.png" alt="報告の詳細の画面の上。1 だれの何月の報告か、2 チェックの欄"><figcaption>報告の詳細の画面の上。1 だれの何月の報告か、2 チェックの欄</figcaption></figure>
 <ul>
 <li>上に、だれの何月の報告かと状態（図の 1）が出ます。</li>
 <li>その下の「チェック」の欄（図の 2）に、確認者ごとに「未チェック」「チェック済」「更新あり（再確認待ち）」が出ます。</li>
@@ -89,7 +114,7 @@ pre,table,h2,h3{break-inside:avoid}a{color:inherit}}
 <li>主任は、担当のラインの人の報告だけを見ます（課全体の課でも同じ）。「ラインごと」の課では、課長代理以下は全員、担当のラインの人だけを見ます（隣のラインは見られません）。<strong>担当のラインが決まっていないと、だれの報告も見られません</strong>。課長は「課の管理」で、主任（と、ラインごとの課の課長代理）の担当のラインを決めてください（8.1）。</li>
 </ul>
 <h3 id="53-コメントする"><a class="anchor" href="#53-コメントする" aria-hidden="true">#</a>5.3 コメントする</h3>
-<p><img src="images/m05_04_comment_form.png" alt="コメントの欄。1 ＋ コメント、2 コメントの型、3 定型文を選ぶ、4 コメントする"></p>
+<figure class="shot"><img src="images/m05_04_comment_form.png" alt="コメントの欄。1 ＋ コメント、2 コメントの型、3 定型文を選ぶ、4 コメントする"><figcaption>コメントの欄。1 ＋ コメント、2 コメントの型、3 定型文を選ぶ、4 コメントする</figcaption></figure>
 <ol>
 <li>聞きたい項目の下の「＋ コメント」（図の 1。報告全体へは下の欄）を押す。</li>
 <li>コメントの型を選ぶ（図の 2）。型を選ぶと、その型の欄だけが出ます。
@@ -108,29 +133,29 @@ pre,table,h2,h3{break-inside:avoid}a{color:inherit}}
 <li>報告の内容と関係のない話（報告の項目・案件・作業の状況などに 1 つも触れていない文）。同じく「本人との面談か、人事の手続きで行ってください」と出ます。</li>
 </ul>
 <p>直したコメントは、直す前の文も残ります。消したコメントも、報告の本人は中身を見られます。</p>
-<p><img src="images/m05_05_resolve.png" alt="返信・解決。1 返信・解決、2 解決にする"></p>
+<figure class="shot"><img src="images/m05_05_resolve.png" alt="返信・解決。1 返信・解決、2 解決にする"><figcaption>返信・解決。1 返信・解決、2 解決にする</figcaption></figure>
 <ul>
 <li>本人が返信すると「回答あり」になります。読んで済んだら「返信・解決」（図の 1）を開いて「解決にする」（図の 2）を押します。もう一度聞くときは、同じ欄に書いて「返信する」を押します。</li>
 <li>解決にできるのは、確認者は自分が出したコメントだけ、課長はすべてです。</li>
 <li>自分が書いたコメント・返信は、本文の下の「直す」で直せます。直すと「（日時 に直しました）」と、直す前の文を開く欄が出ます。</li>
 </ul>
 <h3 id="54-チェックする確認を完了にする"><a class="anchor" href="#54-チェックする確認を完了にする" aria-hidden="true">#</a>5.4 チェックする・確認を完了にする</h3>
-<p><img src="images/m05_06_check_button.png" alt="チェック済みにするのボタン。1 チェック済みにする"></p>
+<figure class="shot"><img src="images/m05_06_check_button.png" alt="チェック済みにするのボタン。1 チェック済みにする"><figcaption>チェック済みにするのボタン。1 チェック済みにする</figcaption></figure>
 <ul>
 <li>確認者・課長は、画面の下の「チェック済みにする」（図の 1）を押します。</li>
 </ul>
-<p><img src="images/m05_07_checked.png" alt="チェックしたあと。1 チェックの欄"></p>
+<figure class="shot"><img src="images/m05_07_checked.png" alt="チェックしたあと。1 チェックの欄"><figcaption>チェックしたあと。1 チェックの欄</figcaption></figure>
 <ul>
 <li>押すと「チェック済みにしました」と出て、チェックの欄（図の 1）の自分の行が「チェック済」になります。</li>
 </ul>
-<p><img src="images/m05_08_confirm_button.png" alt="課長の画面。1 チェック済みにする、2 確認を完了にする"></p>
+<figure class="shot"><img src="images/m05_08_confirm_button.png" alt="課長の画面。1 チェック済みにする、2 確認を完了にする"><figcaption>課長の画面。1 チェック済みにする、2 確認を完了にする</figcaption></figure>
 <ul>
 <li>課長は「確認を完了にする」（図の 2）を押すと、報告が確認完了になります。完了は戻せます。</li>
 <li>自分の報告は、自分で確認完了にできません。</li>
 </ul>
 <p>チェックしない設定の確認者（8.1）は、報告を見てコメントはできますが、チェックの人数には数えません。</p>
 <h3 id="55-コメントの定型文"><a class="anchor" href="#55-コメントの定型文" aria-hidden="true">#</a>5.5 コメントの定型文</h3>
-<p><img src="images/m05_02_templates.png" alt="コメントの定型文の画面。1 定型文、2 追加"></p>
+<figure class="shot"><img src="images/m05_02_templates.png" alt="コメントの定型文の画面。1 定型文、2 追加"><figcaption>コメントの定型文の画面。1 定型文、2 追加</figcaption></figure>
 <p>メニューの「コメントの定型文」で、よく使うコメントを登録できます。課長は課の定型文、確認者は自分だけの定型文を、それぞれ 30 件まで登録できます。</p>
 <ol>
 <li>「定型文（300 文字まで）」の欄（図の 1）に文を書く。</li>
@@ -146,7 +171,7 @@ pre,table,h2,h3{break-inside:avoid}a{color:inherit}}
 </ul>
 <h2 id="6-提出状況横並び検索出力臨時の調査"><a class="anchor" href="#6-提出状況横並び検索出力臨時の調査" aria-hidden="true">#</a>6. 提出状況・横並び・検索・出力・臨時の調査</h2>
 <h3 id="61-提出状況課長課長代理主任"><a class="anchor" href="#61-提出状況課長課長代理主任" aria-hidden="true">#</a>6.1 提出状況（課長・課長代理・主任）</h3>
-<p><img src="images/m06_01_status.png" alt="提出状況の画面。1 対象月、2 未チェックを順に見る、3 横並び・まとめ、4 未提出の人に提出を促す"></p>
+<figure class="shot"><img src="images/m06_01_status.png" alt="提出状況の画面。1 対象月、2 未チェックを順に見る、3 横並び・まとめ、4 未提出の人に提出を促す"><figcaption>提出状況の画面。1 対象月、2 未チェックを順に見る、3 横並び・まとめ、4 未提出の人に提出を促す</figcaption></figure>
 <p>課の人ごとに、提出の状態とチェックの進み具合が出ます。</p>
 <ul>
 <li>見る月は、図の 1 で選んで「表示」を押すと変わります（課・絞り込みも同じ行で選べます）。</li>
@@ -158,7 +183,7 @@ pre,table,h2,h3{break-inside:avoid}a{color:inherit}}
 <li>管理者が確認者でない課を見るときは、提出の状態とチェックの数だけが出ます（中身へのリンクは出ません）。</li>
 </ul>
 <h3 id="62-横並び課長課長代理主任"><a class="anchor" href="#62-横並び課長課長代理主任" aria-hidden="true">#</a>6.2 横並び（課長・課長代理・主任）</h3>
-<p><img src="images/m06_02_compare.png" alt="横並び・まとめの画面。1 前月との差分、2 開く"></p>
+<figure class="shot"><img src="images/m06_02_compare.png" alt="横並び・まとめの画面。1 前月との差分、2 開く"><figcaption>横並び・まとめの画面。1 前月との差分、2 開く</figcaption></figure>
 <p>提出状況の画面から開きます。課の報告を、案件ごとに 1 行で横に並べて見られます。</p>
 <ul>
 <li>「前月との差分」（図の 1）にチェックを付けて「表示」を押すと、変わった値に印が付きます。</li>
@@ -168,7 +193,7 @@ pre,table,h2,h3{break-inside:avoid}a{color:inherit}}
 </ul>
 <p>検索（6.3）は、全員が使うので「操作マニュアル」にあります。</p>
 <h3 id="64-出力課長pc-のみ"><a class="anchor" href="#64-出力課長pc-のみ" aria-hidden="true">#</a>6.4 出力（課長・PC のみ）</h3>
-<p><img src="images/m06_05_export.png" alt="出力の画面。1 対象、2 対象月、3 内容、4 形式、5 出力する"></p>
+<figure class="shot"><img src="images/m06_05_export.png" alt="出力の画面。1 対象、2 対象月、3 内容、4 形式、5 出力する"><figcaption>出力の画面。1 対象、2 対象月、3 内容、4 形式、5 出力する</figcaption></figure>
 <p>課の外への資料の元になるものを出力します。</p>
 <ol>
 <li>メニューの「出力」を開き、対象（図の 1。月次報告か臨時の調査）を選ぶ。</li>
@@ -178,26 +203,28 @@ pre,table,h2,h3{break-inside:avoid}a{color:inherit}}
 <li>「出力する」（図の 5）を押す。</li>
 </ol>
 <div class="table-wrap"><table><thead><tr><th>形式</th><th>使い方</th></tr></thead><tbody><tr><td>印刷用画面</td><td>ブラウザーの印刷で PDF に保存する（12.2）</td></tr><tr><td>Excel 形式（.xlsx）</td><td>LibreOffice Calc や Excel で開く（12.4）。ファイルは「ダウンロード」フォルダーに入る（0.5）</td></tr><tr><td>CSV</td><td>UTF-8（BOM 付き）。開き方は 12.3。ファイルは「ダウンロード」フォルダーに入る</td></tr></tbody></table></div>
-<p><img src="images/m06_06_print_view.png" alt="印刷用画面"></p>
+<figure class="shot"><img src="images/m06_06_print_view.png" alt="印刷用画面"><figcaption>印刷用画面</figcaption></figure>
 <p>印刷用画面を選ぶと、上の図の画面が出ます。「印刷する（PDF として保存）」を押すか、<code>Ctrl</code> + <code>P</code> を押して PDF に保存します（12.2）。</p>
+<div class="callout callout-warning" role="note"><p class="callout-title">注意</p>
+<p>どの形式にも「社外秘」と出力者・日時が入ります。<strong>出力は記録に残ります。</strong></p>
 <ul>
-<li>どの形式にも「社外秘」と出力者・日時が入ります。出力は記録に残ります。</li>
 <li>「限定」の項目は、「『限定』の項目を含める」を選んだときだけ出ます。</li>
 <li>スマートフォンからは出力できません。</li>
 </ul>
+</div>
 <h3 id="65-臨時の調査課長"><a class="anchor" href="#65-臨時の調査課長" aria-hidden="true">#</a>6.5 臨時の調査（課長）</h3>
-<p><img src="images/m06_07_survey_manage.png" alt="臨時の調査の一覧。1 新しく作る、2 結果、3 設定"></p>
+<figure class="shot"><img src="images/m06_07_survey_manage.png" alt="臨時の調査の一覧。1 新しく作る、2 結果、3 設定"><figcaption>臨時の調査の一覧。1 新しく作る、2 結果、3 設定</figcaption></figure>
 <p>月次報告とは別の、その時だけの質問を作って課の人に答えてもらいます。</p>
 <ol>
 <li>メニューの「臨時の調査」で「＋ 新しく作る」（図の 1）を押す。作った調査を直すときは「設定」（図の 3）を押します。</li>
 </ol>
-<p><img src="images/m06_08_survey_new.png" alt="臨時の調査を作る画面"></p>
+<figure class="shot"><img src="images/m06_08_survey_new.png" alt="臨時の調査を作る画面"><figcaption>臨時の調査を作る画面</figcaption></figure>
 <ol start="2">
 <li>題名・依頼元・期限・対象の人・目的・結果の扱いと、質問を決める。月次報告の項目を質問に使うと、最新の値が入った状態で答えてもらえます。質問を足すときに「表示の条件」を選ぶと、前の質問（プルダウン・ラジオ・チェック 1 つ）の答えによって出す質問にできます（例: 「使いにくい」を選んだ人だけに、どこが使いにくいかを複数回答で聞く）。出なかった人は、結果で「対象外」に数えます。</li>
 <li>「回答する人の画面で見る」で、答える人にどう見えるかを確かめる（見本。入力しても保存されません）。</li>
 <li>公開する。公開すると質問は変えられません。</li>
 </ol>
-<p><img src="images/m06_09_survey_result.png" alt="臨時の調査の結果"></p>
+<figure class="shot"><img src="images/m06_09_survey_result.png" alt="臨時の調査の結果"><figcaption>臨時の調査の結果</figcaption></figure>
 <ol start="5">
 <li>一覧の「結果」（図の 2）で、集計と未回答の人を見る。個人の回答を開くと記録に残ります。</li>
 </ol>
@@ -206,13 +233,13 @@ pre,table,h2,h3{break-inside:avoid}a{color:inherit}}
 <h2 id="7-要望依頼"><a class="anchor" href="#7-要望依頼" aria-hidden="true">#</a>7. 要望・依頼</h2>
 <p>コメントの一覧（7.1）とよくある質問（7.3）は、全員が使うので「操作マニュアル」にあります。</p>
 <h3 id="72-要望依頼課長課長代理主任"><a class="anchor" href="#72-要望依頼課長課長代理主任" aria-hidden="true">#</a>7.2 要望・依頼（課長・課長代理・主任）</h3>
-<p><img src="images/m07_02_request_link.png" alt="画面の下のリンク。1 この画面について要望・依頼を出す"></p>
+<figure class="shot"><img src="images/m07_02_request_link.png" alt="画面の下のリンク。1 この画面について要望・依頼を出す"><figcaption>画面の下のリンク。1 この画面について要望・依頼を出す</figcaption></figure>
 <p>システムへの改善要望・対応依頼・不具合・質問を、システム管理者へ出せます。</p>
 <ul>
 <li>画面のことなら、その画面の下の「この画面について要望・依頼を出す」（図の 1）から出すと、どの画面かが自動で入ります。</li>
 <li>部下は直接出せません。課長・確認者を通して出してください。</li>
 </ul>
-<p><img src="images/m07_03_request_new.png" alt="要望・依頼を出す欄。1 種類、2 件名、3 内容、4 出す"></p>
+<figure class="shot"><img src="images/m07_03_request_new.png" alt="要望・依頼を出す欄。1 種類、2 件名、3 内容、4 出す"><figcaption>要望・依頼を出す欄。1 種類、2 件名、3 内容、4 出す</figcaption></figure>
 <ol>
 <li>種類（図の 1。改善要望・対応依頼・不具合・質問）を選ぶ。</li>
 <li>件名（図の 2。60 文字まで）を入れる。</li>
@@ -227,12 +254,12 @@ pre,table,h2,h3{break-inside:avoid}a{color:inherit}}
 <hr>
 <h2 id="8-課長の仕事"><a class="anchor" href="#8-課長の仕事" aria-hidden="true">#</a>8. 課長の仕事</h2>
 <h3 id="81-課の管理"><a class="anchor" href="#81-課の管理" aria-hidden="true">#</a>8.1 課の管理</h3>
-<p><img src="images/m08_01_department.png" alt="課の管理の画面。1 節のタブ"></p>
+<figure class="shot"><img src="images/m08_01_department.png" alt="課の管理の画面。1 節のタブ"><figcaption>課の管理の画面。1 節のタブ</figcaption></figure>
 <p>メニューの「課の管理」で、自分の課の次のことを決めます。画面は節（基本・確認者と課員・ライン）のタブ（図の 1）に分かれているので、押して切り替えます。</p>
 <div class="table-wrap"><table><thead><tr><th>決めること</th><th>内容</th></tr></thead><tbody><tr><td>締め日</td><td>毎月の報告の締め日</td></tr><tr><td>管理の仕方</td><td>課全体で見るか、課長代理ごとのラインで見るか</td></tr><tr><td>確認者</td><td>課長代理・主任と、担当のライン。ほかの課の人（課のない部長などを含む）も、表の下の「兼務の確認者を足す」で兼務の確認者にできます（足したあと、表で担当のライン・チェックするを決めて保存。外すときは表で「確認者」の印を外して保存）</td></tr><tr><td>チェックする／しない</td><td>確認者ごとに。しない人もコメントはできる</td></tr><tr><td>項目管理者</td><td>課の項目を管理できる人</td></tr><tr><td>ライン</td><td>ラインの作成と、課員のライン</td></tr></tbody></table></div>
 <p>課の追加や課長を決めるのは、システム管理者です（9.4）。</p>
 <h3 id="82-課の項目と選択肢"><a class="anchor" href="#82-課の項目と選択肢" aria-hidden="true">#</a>8.2 課の項目と選択肢</h3>
-<p><img src="images/m08_02_fields.png" alt="項目マスタの画面。1 様式、2 項目を足す、3 プレビュー、4 この課の選択肢"></p>
+<figure class="shot"><img src="images/m08_02_fields.png" alt="項目マスタの画面。1 様式、2 項目を足す、3 プレビュー、4 この課の選択肢"><figcaption>項目マスタの画面。1 様式、2 項目を足す、3 プレビュー、4 この課の選択肢</figcaption></figure>
 <p>メニューの「項目マスタ」で、課の項目を追加・編集・並べ替えます。</p>
 <ul>
 <li>見る様式（図の 1）を選んで「表示」を押します。</li>
@@ -241,11 +268,11 @@ pre,table,h2,h3{break-inside:avoid}a{color:inherit}}
 <li>共通の選択式の項目の選択肢は、「この課の選択肢」（図の 4）で、この課でだけ表示名を変える・出さない・足すことができます（IT 系以外の課のため）。ほかの課には影響しません。</li>
 <li>変更は、これから作る報告に反映されます。すでにある報告は、作ったときの項目のままです。</li>
 </ul>
-<p><img src="images/m08_03_field_add.png" alt="項目の追加の画面。1 表示名、2 報告全体か案件ブロックか、3 入力欄の種類"></p>
+<figure class="shot"><img src="images/m08_03_field_add.png" alt="項目の追加の画面。1 表示名、2 報告全体か案件ブロックか、3 入力欄の種類"><figcaption>項目の追加の画面。1 表示名、2 報告全体か案件ブロックか、3 入力欄の種類</figcaption></figure>
 <p>項目を足すときは、表示名（図の 1）、どこに出すか（図の 2。報告全体か、案件ごとに繰り返すか）、入力欄の種類（図の 3。1 行テキスト・プルダウン・ラジオボタンなど）を決め、その下の設定（必須・機密区分・説明文など）を選んで「保存」を押します。入力欄の種類を変えると、それに合う設定だけが出ます。</p>
-<p><img src="images/m08_04_preview.png" alt="様式のプレビュー"></p>
+<figure class="shot"><img src="images/m08_04_preview.png" alt="様式のプレビュー"><figcaption>様式のプレビュー</figcaption></figure>
 <h3 id="83-メッセージ管理担当の課の課長"><a class="anchor" href="#83-メッセージ管理担当の課の課長" aria-hidden="true">#</a>8.3 メッセージ（管理担当の課の課長）</h3>
-<p><img src="images/m08_05_messages.png" alt="メッセージの画面。1 絞り込む、2 保存"></p>
+<figure class="shot"><img src="images/m08_05_messages.png" alt="メッセージの画面。1 絞り込む、2 保存"><figcaption>メッセージの画面。1 絞り込む、2 保存</figcaption></figure>
 <p>メニューの「メッセージ」で、画面に出す文言（「この画面の使い方」の文を含む）を変えられます。変えた文言は全員の画面に出ます。<code>{ }</code> の中の言葉は、そのまま残してください。</p>
 <ol>
 <li>変えたい文言を、上の欄で探して「絞り込む」（図の 1）を押す（<code>Ctrl</code> + <code>F</code> で画面の中を探してもかまいません）。</li>
@@ -269,8 +296,11 @@ pre,table,h2,h3{break-inside:avoid}a{color:inherit}}
 </ol>
 <ul>
 <li>横に長い表は、印刷の画面の「向き」（Firefox は「方向」）を「横」にすると収まりやすくなります。</li>
-<li>紙に印刷するときは、3. でプリンターを選んで「印刷」を押します。社外秘の資料なので、プリンターに置き忘れないでください。</li>
+<li>紙に印刷するときは、3. でプリンターを選んで「印刷」を押します。</li>
 </ul>
+<div class="callout callout-warning" role="note"><p class="callout-title">注意</p>
+<p>社外秘の資料です。<strong>プリンターに置き忘れないでください。</strong></p>
+</div>
 <h3 id="123-csv-を開く"><a class="anchor" href="#123-csv-を開く" aria-hidden="true">#</a>12.3 CSV を開く</h3>
 <p>出力した CSV は UTF-8（BOM 付き）、改行は CRLF、値はすべて <code>&quot;</code> で囲んであります。</p>
 <p><strong>LibreOffice Calc で開く</strong></p>
@@ -289,15 +319,15 @@ pre,table,h2,h3{break-inside:avoid}a{color:inherit}}
 <h2 id="14-目標管理シート課長課長代理"><a class="anchor" href="#14-目標管理シート課長課長代理" aria-hidden="true">#</a>14. 目標管理シート（課長・課長代理）</h2>
 <p>本人の操作（シートを作る・報告と本人評価・コメント）は、操作マニュアルの 14 章にあります。</p>
 <h3 id="143-評価する課長"><a class="anchor" href="#143-評価する課長" aria-hidden="true">#</a>14.3 評価する（課長）</h3>
-<p><img src="images/m14_07_boss_list.png" alt="課の人のシート。1 年度を選ぶ欄、2 人の名前"></p>
+<figure class="shot"><img src="images/m14_07_boss_list.png" alt="課の人のシート。1 年度を選ぶ欄、2 人の名前"><figcaption>課の人のシート。1 年度を選ぶ欄、2 人の名前</figcaption></figure>
 <ol>
 <li>「目標管理シート」の下の「課の人のシート」に、課の人が並びます。年度（図の 1）を選んで「表示」を押すと、その年度のシートと、評価の進み具合（✓ が入ったもの）が出ます。名前（図の 2）を押すと、シートが開きます。まだ作っていない人には「未作成」と出ます。</li>
 </ol>
-<p><img src="images/m14_08_boss_grade.png" alt="配点と上長評価。1 配点、2 中間の上長評価"></p>
+<figure class="shot"><img src="images/m14_08_boss_grade.png" alt="配点と上長評価。1 配点、2 中間の上長評価"><figcaption>配点と上長評価。1 配点、2 中間の上長評価</figcaption></figure>
 <ol start="2">
 <li>目標ごとに、配点（図の 1。設定目標が職位に対して ストレッチ 120／適正 100／物足りない 60）と、中間・最終の上長評価（図の 2）を選ぶ。本人が書いた欄は直せません（直してほしいことは、コメントか面談で伝えます）。</li>
 </ol>
-<p><img src="images/m14_09_boss_save.png" alt="総合評価と評価を保存。1 総合評価、2 評価を保存"></p>
+<figure class="shot"><img src="images/m14_09_boss_save.png" alt="総合評価と評価を保存。1 総合評価、2 評価を保存"><figcaption>総合評価と評価を保存。1 総合評価、2 評価を保存</figcaption></figure>
 <ol start="3">
 <li>コンピテンシーの上長評価と、総合評価（図の 1）を選び、「評価を保存」（図の 2）を押す。</li>
 <li>管理部へ出すときは、「課の人のシート」の一覧から受け取ります（PC だけ）。
@@ -308,7 +338,7 @@ pre,table,h2,h3{break-inside:avoid}a{color:inherit}}
 </ul></li>
 </ol>
 <h3 id="144-面談の記録課長課長代理"><a class="anchor" href="#144-面談の記録課長課長代理" aria-hidden="true">#</a>14.4 面談の記録（課長・課長代理）</h3>
-<p><img src="images/m14_11_meeting.png" alt="面談の結果（自分の欄）。1 面談の日、2 面談の結果、3 面談の結果を残す"></p>
+<figure class="shot"><img src="images/m14_11_meeting.png" alt="面談の結果（自分の欄）。1 面談の日、2 面談の結果、3 面談の結果を残す"><figcaption>面談の結果（自分の欄）。1 面談の日、2 面談の結果、3 面談の結果を残す</figcaption></figure>
 <ul>
 <li><p>「面談の結果」は、課長と課長代理の一人ずつに欄が分かれています（その人のシートを見る課長代理が 2 人いれば、課長と合わせて 3 つの欄）。個別の面談をしたら、自分の欄（「課長 （名前） の面談の結果」など）で、面談の日（図の 1）と、面談の結果（図の 2）を書いて「面談の結果を残す」（図の 3）を押します。ほかの人の欄には書けません。本人も読めます。課長代理の面談の結果は、なくてもかまいません（任意）。</p></li>
 </ul>
@@ -319,20 +349,30 @@ pre,table,h2,h3{break-inside:avoid}a{color:inherit}}
 <h2 id="15-業務の振り返り課長課長代理"><a class="anchor" href="#15-業務の振り返り課長課長代理" aria-hidden="true">#</a>15. 業務の振り返り（課長・課長代理）</h2>
 <p>本人の操作（振り返りを書く・提出する・返信する）は、操作マニュアルの 15 章にあります。</p>
 <h3 id="153-返事をする"><a class="anchor" href="#153-返事をする" aria-hidden="true">#</a>15.3 返事をする</h3>
-<p><img src="images/m15_03_boss_home.png" alt="ホーム。1 まだ返事をしていない業務の振り返り"></p>
+<figure class="shot"><img src="images/m15_03_boss_home.png" alt="ホーム。1 まだ返事をしていない業務の振り返り"><figcaption>ホーム。1 まだ返事をしていない業務の振り返り</figcaption></figure>
 <ol>
 <li>課の人が振り返りを提出すると、ホームに「まだ返事をしていない業務の振り返りがあります」（図の 1）が出ます。押すと「業務の振り返り」の一覧が開き、課の人の振り返りに「返事をしていない」「返事済み」が出ます。</li>
 </ol>
-<p><img src="images/m15_04_boss_reply.png" alt="返事を書く。1 良かったところ、2 次に期待すること、3 コメントする"></p>
+<figure class="shot"><img src="images/m15_04_boss_reply.png" alt="返事を書く。1 良かったところ、2 次に期待すること、3 コメントする"><figcaption>返事を書く。1 良かったところ、2 次に期待すること、3 コメントする</figcaption></figure>
 <ol start="2">
 <li>振り返りを開き、下の「＋ コメント（返事）」で、良かったところ（図の 1）と次に期待すること（図の 2）を書いて「コメントする」（図の 3）を押す。</li>
 <li>返事は、課長か課長代理のどちらかが 1 回すれば「返事済み」になり、ホームの数から消えます。</li>
-<li>結果がどうであっても、必ず返事をしてください。出したのに何も返ってこないと、本人は「読まれていない」と受け取ります。</li>
+<li>結果がどうであっても、必ず返事をしてください（下の「大切」）。</li>
 <li>返事は、あとから直したり消したりできません。人を責める言葉は送れません（送る前に止まり、説明が出ます）。</li>
-</ol></main></div>
+</ol>
+<div class="callout callout-important" role="note"><p class="callout-title">大切</p>
+<p><strong>結果がどうであっても、必ず返事をしてください。</strong> 出したのに何も返ってこないと、本人は「読まれていない」と受け取ります。返事は、<strong>あとから直したり消したりできません。</strong></p>
+</div></main></div><a class="to-top" href="#top">▲ 先頭へ</a>
 <script>
 (function(){var box=document.getElementById('toc-filter');if(!box)return;
 box.addEventListener('input',function(){var q=box.value.toLowerCase();
 document.querySelectorAll('nav.toc li').forEach(function(li){
 li.style.display=li.textContent.toLowerCase().indexOf(q)>=0?'':'none';});});})();
+(function(){var links=[].slice.call(document.querySelectorAll('nav.toc a[href^="#"]'));if(!links.length||!window.IntersectionObserver)return;
+var byId={};links.forEach(function(a){byId[decodeURIComponent(a.getAttribute('href').slice(1))]=a;});
+var observer=new IntersectionObserver(function(entries){entries.forEach(function(entry){if(!entry.isIntersecting)return;var a=byId[entry.target.id];if(!a)return;
+links.forEach(function(l){l.classList.remove('current');});a.classList.add('current');
+var nav=a.closest('nav');if(nav){var r=a.getBoundingClientRect(),n=nav.getBoundingClientRect();if(r.top<n.top||r.bottom>n.bottom){a.scrollIntoView({block:'nearest'});}}});},
+{rootMargin:'0px 0px -70% 0px'});
+Object.keys(byId).forEach(function(id){var h=document.getElementById(id);if(h)observer.observe(h);});})();
 </script></body></html>

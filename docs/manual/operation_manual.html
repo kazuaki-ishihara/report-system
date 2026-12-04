@@ -3,13 +3,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>月次報告システム 操作マニュアル</title><style>
 :root{--bg:#ffffff;--fg:#1f2328;--muted:#59636e;--border:#d1d9e0;--code-bg:#f6f8fa;--link:#0969da;
---th-bg:#f6f8fa;--row-alt:#fafbfc;--side-bg:#f6f8fa;--mark:#0969da}
+--th-bg:#f6f8fa;--row-alt:#fafbfc;--side-bg:#f6f8fa;--mark:#0969da;--mark-bg:#ddf4ff;--strong-bg:#fff3a3}
 @media (prefers-color-scheme: dark){:root{--bg:#0d1117;--fg:#e6edf3;--muted:#9198a1;--border:#3d444d;
---code-bg:#151b23;--link:#4493f8;--th-bg:#151b23;--row-alt:#10151c;--side-bg:#010409;--mark:#4493f8}}
+--code-bg:#151b23;--link:#4493f8;--th-bg:#151b23;--row-alt:#10151c;--side-bg:#010409;--mark:#4493f8;--mark-bg:#0c2d6b;--strong-bg:#5c4a00}}
 *{box-sizing:border-box}
 html{scroll-padding-top:16px}
-body{margin:0;background:var(--bg);color:var(--fg);line-height:1.7;
-font-family:"BIZ UDGothic","BIZ UDゴシック","Noto Sans JP","Noto Sans CJK JP","Hiragino Sans",Meiryo,sans-serif;font-size:16px}
+body{margin:0;background:var(--bg);color:var(--fg);line-height:1.8;
+font-family:"BIZ UDGothic","BIZ UDゴシック","Noto Sans JP","Noto Sans CJK JP","Hiragino Sans",Meiryo,sans-serif;font-size:16px;
+word-break:auto-phrase;line-break:strict;overflow-wrap:break-word}
 .layout{display:flex;align-items:flex-start;min-height:100vh}
 nav.toc{position:sticky;top:0;flex:0 0 280px;max-height:100vh;overflow-y:auto;padding:20px 16px;
 background:var(--side-bg);border-right:1px solid var(--border);font-size:14px;line-height:1.5}
@@ -19,15 +20,38 @@ nav.toc .crumb a{color:var(--muted)}
 nav.toc ul{list-style:none;margin:0;padding:0}
 nav.toc li{margin:2px 0}
 nav.toc li.l3{padding-left:14px;font-size:13px}
-nav.toc a{color:var(--fg);text-decoration:none;display:block;padding:2px 6px;border-radius:4px}
+nav.toc a{color:var(--fg);text-decoration:none;display:block;padding:3px 8px;border-radius:4px;border-left:3px solid transparent}
 nav.toc a:hover{background:var(--border)}
+nav.toc a.current{background:var(--mark-bg);border-left-color:var(--mark);font-weight:700}
 nav.toc input{width:100%;padding:6px 8px;margin:0 0 10px;border:1px solid var(--border);border-radius:6px;
 background:var(--bg);color:var(--fg);font:inherit}
 main{flex:1 1 auto;min-width:0;max-width:980px;padding:32px 40px 80px}
 h1,h2,h3,h4,h5,h6{line-height:1.35;margin:1.6em 0 .6em;position:relative}
 h1{font-size:2em;border-bottom:1px solid var(--border);padding-bottom:.3em;margin-top:0}
-h2{font-size:1.5em;border-bottom:1px solid var(--border);padding-bottom:.3em}
-h3{font-size:1.25em}
+h2{font-size:1.5em;border-bottom:2px solid var(--mark);padding-bottom:.3em;margin-top:2.2em}
+h3{font-size:1.25em;border-left:5px solid var(--mark);padding-left:.5em}
+strong{background:linear-gradient(transparent 62%,var(--strong-bg) 62%);font-weight:700}
+th strong,nav strong{background:none}
+main ol{counter-reset:step;list-style:none;padding-left:2.4em}
+main ol>li{counter-increment:step;position:relative;margin:.45em 0}
+main ol>li::before{content:counter(step);position:absolute;left:-2.2em;top:.2em;width:1.6em;height:1.6em;border-radius:50%;
+background:var(--mark);color:#fff;font-size:.85em;font-weight:700;line-height:1.6em;text-align:center}
+main ol ol>li::before{background:var(--muted)}
+.callout{border:1px solid var(--callout-line);border-left-width:6px;border-radius:6px;padding:.7em 1em .2em;margin:0 0 1.2em;background:var(--callout-bg)}
+.callout-title{font-weight:700;margin:0 0 .4em;color:var(--callout-line)}
+.callout-title::before{margin-right:.4em}
+.callout-note{--callout-line:#0969da;--callout-bg:#ddf4ff}.callout-note .callout-title::before{content:"ℹ"}
+.callout-tip{--callout-line:#1a7f37;--callout-bg:#dafbe1}.callout-tip .callout-title::before{content:"✔"}
+.callout-important{--callout-line:#8250df;--callout-bg:#fbefff}.callout-important .callout-title::before{content:"★"}
+.callout-warning{--callout-line:#9a6700;--callout-bg:#fff8c5}.callout-warning .callout-title::before{content:"⚠"}
+.callout-caution{--callout-line:#cf222e;--callout-bg:#ffebe9}.callout-caution .callout-title::before{content:"⛔"}
+figure.shot{margin:0 0 1.4em}
+figure.shot img{display:block}
+figure.shot figcaption{font-size:.92em;color:var(--muted);margin-top:.4em;padding-left:.2em}
+.to-top{position:fixed;right:20px;bottom:20px;padding:10px 14px;border-radius:24px;background:var(--mark);color:#fff;
+text-decoration:none;font-size:14px;box-shadow:0 2px 6px rgba(0,0,0,.25);opacity:.9}
+.to-top:hover{opacity:1}
+@media (prefers-color-scheme: dark){.callout{background:transparent}}
 .anchor{position:absolute;left:-1em;color:var(--muted);text-decoration:none;opacity:0;font-weight:400}
 h1:hover .anchor,h2:hover .anchor,h3:hover .anchor,h4:hover .anchor{opacity:1}
 a{color:var(--link)}
@@ -36,7 +60,7 @@ ul,ol{padding-left:2em}
 li>ul,li>ol{margin:.25em 0}
 li>p{margin:.4em 0}
 ul.task-list{list-style:none;padding-left:1.2em}
-code{font-family:ui-monospace,Consolas,monospace;font-size:.88em;
+code{font-family:ui-monospace,Consolas,monospace;font-size:.88em;word-break:normal;overflow-wrap:anywhere;
 background:var(--code-bg);padding:.15em .4em;border-radius:5px}
 pre{background:var(--code-bg);border:1px solid var(--border);border-radius:6px;padding:14px 16px;overflow:auto;
 line-height:1.45;position:relative}
@@ -56,10 +80,11 @@ main img{border:1px solid var(--border);border-radius:4px}
 .listing .dir>a{font-weight:700}
 @media (max-width: 900px){.layout{display:block}nav.toc{position:static;max-height:none;border-right:0;
 border-bottom:1px solid var(--border)}main{padding:20px 16px 60px}.anchor{display:none}}
-@media print{nav.toc{display:none}main{max-width:none;padding:0}.anchor{display:none}
+@media print{nav.toc,.to-top{display:none}main{max-width:none;padding:0}.anchor{display:none}
+.callout,figure.shot{break-inside:avoid}
 pre,table,h2,h3{break-inside:avoid}a{color:inherit}}
 </style></head>
-<body><div class="layout"><nav class="toc"><p class="doc-title">月次報告システム 操作マニュアル</p><input id="toc-filter" type="search" placeholder="目次を絞り込む"><ul><li class="l2"><a href="#目次">目次</a></li><li class="l2"><a href="#0-はじめる前にpc-の基本の操作">0. はじめる前に（PC の基本の操作）</a></li><li class="l3"><a href="#01-ブラウザーを開く">0.1 ブラウザーを開く</a></li><li class="l3"><a href="#02-システムを開きブックマークする">0.2 システムを開き、ブックマークする</a></li><li class="l3"><a href="#03-よく使うキー">0.3 よく使うキー</a></li><li class="l3"><a href="#04-半角の入力にする">0.4 半角の入力にする</a></li><li class="l3"><a href="#05-ダウンロードしたファイル">0.5 ダウンロードしたファイル</a></li><li class="l3"><a href="#06-席を離れるとき">0.6 席を離れるとき</a></li><li class="l2"><a href="#1-はじめに">1. はじめに</a></li><li class="l3"><a href="#11-毎月すること">1.1 毎月すること</a></li><li class="l3"><a href="#12-守ること">1.2 守ること</a></li><li class="l2"><a href="#2-ログイン">2. ログイン</a></li><li class="l3"><a href="#21-ふだんのログイン">2.1 ふだんのログイン</a></li><li class="l3"><a href="#22-はじめてのログイン2-段階認証の設定">2.2 はじめてのログイン（2 段階認証の設定）</a></li><li class="l3"><a href="#23-自動でログアウトされるとき">2.3 自動でログアウトされるとき</a></li><li class="l3"><a href="#24-パスワードを忘れたとき">2.4 パスワードを忘れたとき</a></li><li class="l3"><a href="#25-ロックされたとき">2.5 ロックされたとき</a></li><li class="l2"><a href="#3-ホーム画面とメニュー">3. ホーム画面とメニュー</a></li><li class="l3"><a href="#31-ホーム">3.1 ホーム</a></li><li class="l3"><a href="#32-メニュー">3.2 メニュー</a></li><li class="l3"><a href="#33-この画面の使い方">3.3 この画面の使い方</a></li><li class="l2"><a href="#4-月次報告を作る出す">4. 月次報告を作る・出す</a></li><li class="l3"><a href="#41-報告を作る">4.1 報告を作る</a></li><li class="l3"><a href="#42-楽に出す方法">4.2 楽に出す方法</a></li><li class="l3"><a href="#43-入力のしかた">4.3 入力のしかた</a></li><li class="l3"><a href="#44-案件を足す外す">4.4 案件を足す・外す</a></li><li class="l3"><a href="#45-スマートフォンで答える">4.5 スマートフォンで答える</a></li><li class="l3"><a href="#46-保存する提出する">4.6 保存する・提出する</a></li><li class="l3"><a href="#47-提出したあと">4.7 提出したあと</a></li><li class="l3"><a href="#48-自分の報告を見る">4.8 自分の報告を見る</a></li><li class="l3"><a href="#49-コメントに返信する">4.9 コメントに返信する</a></li><li class="l3"><a href="#410-臨時の調査に答える">4.10 臨時の調査に答える</a></li><li class="l2"><a href="#63-報告を探す">6.3 報告を探す</a></li><li class="l2"><a href="#7-コメントの一覧よくある質問">7. コメントの一覧・よくある質問</a></li><li class="l3"><a href="#71-コメントの一覧">7.1 コメントの一覧</a></li><li class="l3"><a href="#73-よくある質問">7.3 よくある質問</a></li><li class="l2"><a href="#10-アカウント設定">10. アカウント設定</a></li><li class="l3"><a href="#101-画面のテーマ">10.1 画面のテーマ</a></li><li class="l3"><a href="#102-見分けやすい色">10.2 見分けやすい色</a></li><li class="l2"><a href="#11-困ったとき">11. 困ったとき</a></li><li class="l2"><a href="#12-linux-の-pc-で使うときの注意">12. Linux の PC で使うときの注意</a></li><li class="l3"><a href="#121-ブラウザー">12.1 ブラウザー</a></li><li class="l3"><a href="#124-excel-形式xlsxのファイル">12.4 Excel 形式（.xlsx）のファイル</a></li><li class="l2"><a href="#13-通勤定期代の精算">13. 通勤定期代の精算</a></li><li class="l3"><a href="#131-精算書を作る">13.1 精算書を作る</a></li><li class="l3"><a href="#132-excel-で受け取るpc">13.2 Excel で受け取る（PC）</a></li><li class="l3"><a href="#133-直す写す消す">13.3 直す・写す・消す</a></li><li class="l2"><a href="#14-目標管理シート">14. 目標管理シート</a></li><li class="l3"><a href="#141-シートを作る">14.1 シートを作る</a></li><li class="l3"><a href="#142-中間最終の報告と本人評価">14.2 中間・最終の報告と本人評価</a></li><li class="l3"><a href="#144-コメント">14.4 コメント</a></li><li class="l2"><a href="#15-業務の振り返り">15. 業務の振り返り</a></li><li class="l3"><a href="#151-書いて提出する">15.1 書いて提出する</a></li><li class="l3"><a href="#152-返事を見る返信する">15.2 返事を見る・返信する</a></li></ul></nav><main><h1 id="月次報告システム-操作マニュアル"><a class="anchor" href="#月次報告システム-操作マニュアル" aria-hidden="true">#</a>月次報告システム 操作マニュアル</h1>
+<body id="top"><div class="layout"><nav class="toc"><p class="doc-title">月次報告システム 操作マニュアル</p><input id="toc-filter" type="search" placeholder="目次を絞り込む"><ul><li class="l2"><a href="#目次">目次</a></li><li class="l2"><a href="#0-はじめる前にpc-の基本の操作">0. はじめる前に（PC の基本の操作）</a></li><li class="l3"><a href="#01-ブラウザーを開く">0.1 ブラウザーを開く</a></li><li class="l3"><a href="#02-システムを開きブックマークする">0.2 システムを開き、ブックマークする</a></li><li class="l3"><a href="#03-よく使うキー">0.3 よく使うキー</a></li><li class="l3"><a href="#04-半角の入力にする">0.4 半角の入力にする</a></li><li class="l3"><a href="#05-ダウンロードしたファイル">0.5 ダウンロードしたファイル</a></li><li class="l3"><a href="#06-席を離れるとき">0.6 席を離れるとき</a></li><li class="l2"><a href="#1-はじめに">1. はじめに</a></li><li class="l3"><a href="#11-毎月すること">1.1 毎月すること</a></li><li class="l3"><a href="#12-守ること">1.2 守ること</a></li><li class="l2"><a href="#2-ログイン">2. ログイン</a></li><li class="l3"><a href="#21-ふだんのログイン">2.1 ふだんのログイン</a></li><li class="l3"><a href="#22-はじめてのログイン2-段階認証の設定">2.2 はじめてのログイン（2 段階認証の設定）</a></li><li class="l3"><a href="#23-自動でログアウトされるとき">2.3 自動でログアウトされるとき</a></li><li class="l3"><a href="#24-パスワードを忘れたとき">2.4 パスワードを忘れたとき</a></li><li class="l3"><a href="#25-ロックされたとき">2.5 ロックされたとき</a></li><li class="l2"><a href="#3-ホーム画面とメニュー">3. ホーム画面とメニュー</a></li><li class="l3"><a href="#31-ホーム">3.1 ホーム</a></li><li class="l3"><a href="#32-メニュー">3.2 メニュー</a></li><li class="l3"><a href="#33-この画面の使い方">3.3 この画面の使い方</a></li><li class="l2"><a href="#4-月次報告を作る出す">4. 月次報告を作る・出す</a></li><li class="l3"><a href="#41-報告を作る">4.1 報告を作る</a></li><li class="l3"><a href="#42-楽に出す方法">4.2 楽に出す方法</a></li><li class="l3"><a href="#43-入力のしかた">4.3 入力のしかた</a></li><li class="l3"><a href="#44-案件を足す外す">4.4 案件を足す・外す</a></li><li class="l3"><a href="#45-スマートフォンで答える">4.5 スマートフォンで答える</a></li><li class="l3"><a href="#46-保存する提出する">4.6 保存する・提出する</a></li><li class="l3"><a href="#47-提出したあと">4.7 提出したあと</a></li><li class="l3"><a href="#48-自分の報告を見る">4.8 自分の報告を見る</a></li><li class="l3"><a href="#49-コメントに返信する">4.9 コメントに返信する</a></li><li class="l3"><a href="#410-臨時の調査に答える">4.10 臨時の調査に答える</a></li><li class="l2"><a href="#63-報告を探す">6.3 報告を探す</a></li><li class="l2"><a href="#7-コメントの一覧よくある質問">7. コメントの一覧・よくある質問</a></li><li class="l3"><a href="#71-コメントの一覧">7.1 コメントの一覧</a></li><li class="l3"><a href="#73-よくある質問">7.3 よくある質問</a></li><li class="l2"><a href="#10-アカウント設定">10. アカウント設定</a></li><li class="l3"><a href="#101-画面のテーマ">10.1 画面のテーマ</a></li><li class="l3"><a href="#102-見分けやすい色">10.2 見分けやすい色</a></li><li class="l2"><a href="#11-困ったとき">11. 困ったとき</a></li><li class="l2"><a href="#12-linux-の-pc-で使うときの注意">12. Linux の PC で使うときの注意</a></li><li class="l3"><a href="#121-ブラウザー">12.1 ブラウザー</a></li><li class="l3"><a href="#124-excel-形式xlsxのファイル">12.4 Excel 形式（.xlsx）のファイル</a></li><li class="l2"><a href="#13-通勤定期代の精算">13. 通勤定期代の精算</a></li><li class="l3"><a href="#131-精算書を作る">13.1 精算書を作る</a></li><li class="l3"><a href="#132-excel-で受け取るpc">13.2 Excel で受け取る（PC）</a></li><li class="l3"><a href="#133-直す写す消す">13.3 直す・写す・消す</a></li><li class="l2"><a href="#14-目標管理シート">14. 目標管理シート</a></li><li class="l3"><a href="#141-シートを作る">14.1 シートを作る</a></li><li class="l3"><a href="#142-中間最終の報告と本人評価">14.2 中間・最終の報告と本人評価</a></li><li class="l3"><a href="#144-コメント">14.4 コメント</a></li><li class="l2"><a href="#15-業務の振り返り">15. 業務の振り返り</a></li><li class="l3"><a href="#151-書いて提出する">15.1 書いて提出する</a></li><li class="l3"><a href="#152-返事を見る返信する">15.2 返事を見る・返信する</a></li></ul></nav><main><h1 id="月次報告システム-操作マニュアル"><a class="anchor" href="#月次報告システム-操作マニュアル" aria-hidden="true">#</a>月次報告システム 操作マニュアル</h1>
 <p>最終更新: 2026-12-02</p>
 <p>月次報告システムの使い方です。毎月の報告・コメントへの返信・臨時の調査・通勤定期代の精算・目標管理シート・業務の振り返りの操作を説明します。
 各画面の上の「？ この画面の使い方」を押すと、その画面の短い説明も開きます。</p>
@@ -116,52 +141,60 @@ pre,table,h2,h3{break-inside:avoid}a{color:inherit}}
 <p>報告の状態は「下書き → 提出済み → 確認完了」です。提出したあとも、確認完了になるまでは自分で直せます。</p>
 <p>通勤定期代の精算（13 章）と目標管理シート（14 章）も、このシステムで行えます（月次報告とは別の機能です）。</p>
 <h3 id="12-守ること"><a class="anchor" href="#12-守ること" aria-hidden="true">#</a>1.2 守ること</h3>
+<div class="callout callout-caution" role="note"><p class="callout-title">やってはいけないこと</p>
 <ul>
-<li>客先名・個人名・固有名詞は書かないでください。客先名らしい言葉を入れると、黄色の注意が出ます。</li>
-<li>報告の内容は社外秘です。</li>
+<li><strong>客先名・個人名・固有名詞は書かないでください。</strong> 客先名らしい言葉を入れると、黄色の注意が出ます。</li>
+<li><strong>報告の内容は社外秘です。</strong></li>
 </ul>
+</div>
 <hr>
 <h2 id="2-ログイン"><a class="anchor" href="#2-ログイン" aria-hidden="true">#</a>2. ログイン</h2>
 <h3 id="21-ふだんのログイン"><a class="anchor" href="#21-ふだんのログイン" aria-hidden="true">#</a>2.1 ふだんのログイン</h3>
-<p><img src="images/m02_01_login.png" alt="ログインの画面。1 ログイン ID の欄、2 パスワードの欄、3 ログインのボタン"></p>
+<figure class="shot"><img src="images/m02_01_login.png" alt="ログインの画面。1 ログイン ID の欄、2 パスワードの欄、3 ログインのボタン"><figcaption>ログインの画面。1 ログイン ID の欄、2 パスワードの欄、3 ログインのボタン</figcaption></figure>
 <ol>
 <li>ログイン ID（図の 1）とパスワード（図の 2）を入れて、「ログイン」（図の 3）を押す。</li>
 </ol>
-<p><img src="images/m02_02_code.png" alt="2 段階認証のコードの画面。1 コードの欄、2 この端末を記憶する、3 確認のボタン"></p>
+<figure class="shot"><img src="images/m02_02_code.png" alt="2 段階認証のコードの画面。1 コードの欄、2 この端末を記憶する、3 確認のボタン"><figcaption>2 段階認証のコードの画面。1 コードの欄、2 この端末を記憶する、3 確認のボタン</figcaption></figure>
 <ol start="2">
 <li>スマートフォンの認証アプリに出ている <strong>6 桁の数字</strong> を入れる（図の 1）。</li>
 <li>「確認」（図の 3）を押す。「この端末を 90 日間記憶する」（図の 2）にチェックがあると、その端末では 90 日間コードを聞かれません（共用の PC では外してください）。</li>
 </ol>
-<p><img src="images/m02_03_home_after_login.png" alt="ログインできたあとのホームの画面"></p>
+<figure class="shot"><img src="images/m02_03_home_after_login.png" alt="ログインできたあとのホームの画面"><figcaption>ログインできたあとのホームの画面</figcaption></figure>
 <ul>
 <li>数字は 30 秒ごとに変わります。「コードが違います」と出たら、新しい数字を入れ直してください。</li>
-<li>認証アプリが使えないときは、予備のコード（<code>xxxx-xxxxxx</code> の形）を同じ欄に入れます。予備のコードは何度でも使えます。人に教えないでください。</li>
+<li>認証アプリが使えないときは、予備のコード（<code>xxxx-xxxxxx</code> の形）を同じ欄に入れます。予備のコードは何度でも使えます。</li>
 </ul>
+<div class="callout callout-warning" role="note"><p class="callout-title">注意</p>
+<p>予備のコードは、<strong>人に教えないでください。</strong></p>
+</div>
 <h3 id="22-はじめてのログイン2-段階認証の設定"><a class="anchor" href="#22-はじめてのログイン2-段階認証の設定" aria-hidden="true">#</a>2.2 はじめてのログイン（2 段階認証の設定）</h3>
 <p>はじめてログインすると、2 段階認証の設定の画面が出ます。<strong>はじめてのログインは、スマートフォンで行ってください。</strong> 先に、スマートフォンに認証アプリ（Google Authenticator・Microsoft Authenticator など。無料）を入れておきます。</p>
-<p><img src="images/m02_06_first_setup_mobile.png" alt="スマートフォンの設定の画面。1 認証アプリに登録するのボタン"></p>
+<figure class="shot"><img src="images/m02_06_first_setup_mobile.png" alt="スマートフォンの設定の画面。1 認証アプリに登録するのボタン"><figcaption>スマートフォンの設定の画面。1 認証アプリに登録するのボタン</figcaption></figure>
 <ol>
 <li>「認証アプリに登録する」（図の 1）を押し、認証アプリで「追加」「保存」などを押す。
 <ul>
 <li><strong>iPhone</strong> では、このボタンで iPhone の「パスワード」アプリが開きます。そのまま使ってもかまいません。Microsoft Authenticator を使うときは、下の「iPhone で Microsoft Authenticator を使うとき」の手順で登録します。</li>
 </ul></li>
 </ol>
-<p><img src="images/m02_07_first_setup_mobile_code.png" alt="スマートフォンで 6 桁のコードを入れる。2 コードの欄、3 設定するのボタン"></p>
+<figure class="shot"><img src="images/m02_07_first_setup_mobile_code.png" alt="スマートフォンで 6 桁のコードを入れる。2 コードの欄、3 設定するのボタン"><figcaption>スマートフォンで 6 桁のコードを入れる。2 コードの欄、3 設定するのボタン</figcaption></figure>
 <ol start="2">
 <li>ブラウザーに戻り、認証アプリに出た 6 桁の数字を入れて（図の 2）、「設定する」（図の 3）を押す。</li>
 </ol>
-<p><img src="images/m02_08_backup_codes.png" alt="予備のコードの画面。1 予備のコード、2 予備のコードをコピー、3 保管しました"></p>
+<figure class="shot"><img src="images/m02_08_backup_codes.png" alt="予備のコードの画面。1 予備のコード、2 予備のコードをコピー、3 保管しました"><figcaption>予備のコードの画面。1 予備のコード、2 予備のコードをコピー、3 保管しました</figcaption></figure>
 <ol start="3">
-<li>予備のコード（図の 1）が一度だけ出ます。紙に書くなどして、スマートフォンとは別の場所に保管し、「保管しました」（図の 3）を押す。メールやチャットには貼らないでください。</li>
+<li>予備のコード（図の 1）が一度だけ出ます。紙に書くなどして、スマートフォンとは別の場所に保管し、「保管しました」（図の 3）を押す。</li>
 </ol>
-<p><img src="images/m02_11_first_password.png" alt="仮のパスワードを変える画面。1 新しいパスワード、2 確認、3 変更する"></p>
+<div class="callout callout-important" role="note"><p class="callout-title">大切</p>
+<p>予備のコードは<strong>一度だけ</strong>出ます。スマートフォンをなくしたときに使うので、<strong>スマートフォンとは別の場所</strong>に保管してください。メールやチャットには貼らないでください。</p>
+</div>
+<figure class="shot"><img src="images/m02_11_first_password.png" alt="仮のパスワードを変える画面。1 新しいパスワード、2 確認、3 変更する"><figcaption>仮のパスワードを変える画面。1 新しいパスワード、2 確認、3 変更する</figcaption></figure>
 <ol start="4">
 <li>仮のパスワードを、自分で決めたパスワード（10 文字以上）に変える。「自動で作る」で作ることもできます。</li>
 </ol>
 <p><strong>PC でログインしたとき</strong>: 画面に「いまは PC で開いています」と、スマートフォンで開くアドレスが出ます。スマートフォンでそのアドレスを開いて設定してください。</p>
-<p><img src="images/m02_04_first_setup_pc.png" alt="PC で開いたときの設定の画面。1 「いまは PC で開いています」の案内"></p>
+<figure class="shot"><img src="images/m02_04_first_setup_pc.png" alt="PC で開いたときの設定の画面。1 「いまは PC で開いています」の案内"><figcaption>PC で開いたときの設定の画面。1 「いまは PC で開いています」の案内</figcaption></figure>
 <p>スマートフォンで開けないときは、認証アプリで「セットアップキーを入力」を選び、画面の 32 文字を入れて登録します。</p>
-<p><img src="images/m02_05_first_setup_pc_key.png" alt="PC で設定するとき。1 セットアップキー、2 コードの欄、3 設定するのボタン"></p>
+<figure class="shot"><img src="images/m02_05_first_setup_pc_key.png" alt="PC で設定するとき。1 セットアップキー、2 コードの欄、3 設定するのボタン"><figcaption>PC で設定するとき。1 セットアップキー、2 コードの欄、3 設定するのボタン</figcaption></figure>
 <h4 id="iphone-で-microsoft-authenticator-を使うとき"><a class="anchor" href="#iphone-で-microsoft-authenticator-を使うとき" aria-hidden="true">#</a>iPhone で Microsoft Authenticator を使うとき</h4>
 <ol>
 <li>設定の画面で「セットアップキーをコピー」を押す（「認証アプリに登録する」は押しません。押して「パスワード」アプリが開いたら、何も保存せずに閉じます）。</li>
@@ -174,11 +207,11 @@ pre,table,h2,h3{break-inside:avoid}a{color:inherit}}
 <p>最後の操作から 30 分、またはログインから 12 時間たつと、ログアウトされます。長い入力は「下書き保存」をこまめに押してください（報告は自動でも保存します）。
 ログアウトされたあとに「保存」などを押すと、「ログインが切れたため、送信していません」と出ます。入力は画面に残っているので、ログインし直してから、もう一度押してください。</p>
 <h3 id="24-パスワードを忘れたとき"><a class="anchor" href="#24-パスワードを忘れたとき" aria-hidden="true">#</a>2.4 パスワードを忘れたとき</h3>
-<p><img src="images/m02_09_forgot_link.png" alt="ログインの画面。1 パスワードを忘れた場合"></p>
+<figure class="shot"><img src="images/m02_09_forgot_link.png" alt="ログインの画面。1 パスワードを忘れた場合"><figcaption>ログインの画面。1 パスワードを忘れた場合</figcaption></figure>
 <ol>
 <li>ログイン画面の「パスワードを忘れた場合」を押す。</li>
 </ol>
-<p><img src="images/m02_10_password_reset.png" alt="パスワードの再設定の画面。1 ログイン ID、2 コード、3 新しいパスワード、4 確認、5 再設定する"></p>
+<figure class="shot"><img src="images/m02_10_password_reset.png" alt="パスワードの再設定の画面。1 ログイン ID、2 コード、3 新しいパスワード、4 確認、5 再設定する"><figcaption>パスワードの再設定の画面。1 ログイン ID、2 コード、3 新しいパスワード、4 確認、5 再設定する</figcaption></figure>
 <ol start="2">
 <li>ログイン ID（図の 1）、認証アプリの 6 桁の数字か予備のコード（図の 2）、新しいパスワード（図の 3・4）を入れて、「再設定する」（図の 5）を押す。</li>
 </ol>
@@ -188,70 +221,70 @@ pre,table,h2,h3{break-inside:avoid}a{color:inherit}}
 <hr>
 <h2 id="3-ホーム画面とメニュー"><a class="anchor" href="#3-ホーム画面とメニュー" aria-hidden="true">#</a>3. ホーム画面とメニュー</h2>
 <h3 id="31-ホーム"><a class="anchor" href="#31-ホーム" aria-hidden="true">#</a>3.1 ホーム</h3>
-<p><img src="images/m03_01_home_member.png" alt="ホーム。1 今月の報告の欄、2 回答待ちのコメントの欄、3 メニュー"></p>
+<figure class="shot"><img src="images/m03_01_home_member.png" alt="ホーム。1 今月の報告の欄、2 回答待ちのコメントの欄、3 メニュー"><figcaption>ホーム。1 今月の報告の欄、2 回答待ちのコメントの欄、3 メニュー</figcaption></figure>
 <p>ホームには、今やることが上から並びます。</p>
 <div class="table-wrap"><table><thead><tr><th>欄</th><th>内容</th></tr></thead><tbody><tr><td>（年月）の報告（図の 1）</td><td>今月の報告の状態と締め日。「今月の報告を作る」「続きを書く」</td></tr><tr><td>回答待ちのコメント（図の 2）</td><td>返信していないコメント</td></tr><tr><td>臨時の調査</td><td>まだ答えていない調査と期限</td></tr><tr><td>更新のお知らせ</td><td>システムの変更のお知らせ</td></tr></tbody></table></div>
 <ul>
 <li>締め日が近いのにまだ出していないときは、どの画面でも上に黄色の知らせが出ます。押すと報告を開きます。</li>
 <li>「今月」は、締め日までは前月、締め日を過ぎると当月です。</li>
 </ul>
-<p><img src="images/m03_04_home_mobile.png" alt="スマートフォンのホーム。1 メニュー"></p>
+<figure class="shot"><img src="images/m03_04_home_mobile.png" alt="スマートフォンのホーム。1 メニュー"><figcaption>スマートフォンのホーム。1 メニュー</figcaption></figure>
 <h3 id="32-メニュー"><a class="anchor" href="#32-メニュー" aria-hidden="true">#</a>3.2 メニュー</h3>
-<p><img src="images/m03_02_menu_open.png" alt="メニューを開いたところ。1 メニューのボタン、2 開いたメニュー"></p>
+<figure class="shot"><img src="images/m03_02_menu_open.png" alt="メニューを開いたところ。1 メニューのボタン、2 開いたメニュー"><figcaption>メニューを開いたところ。1 メニューのボタン、2 開いたメニュー</figcaption></figure>
 <p>画面右上の「メニュー」（図の 1）を押すと、画面の一覧（図の 2）が開きます。ログアウトは、メニューのいちばん下です。</p>
 <h3 id="33-この画面の使い方"><a class="anchor" href="#33-この画面の使い方" aria-hidden="true">#</a>3.3 この画面の使い方</h3>
-<p><img src="images/m03_03_help_open.png" alt="この画面の使い方を開いたところ。1 この画面の使い方、2 よくある質問"></p>
+<figure class="shot"><img src="images/m03_03_help_open.png" alt="この画面の使い方を開いたところ。1 この画面の使い方、2 よくある質問"><figcaption>この画面の使い方を開いたところ。1 この画面の使い方、2 よくある質問</figcaption></figure>
 <p>画面の上の「？ この画面の使い方」（図の 1）を押すと、その画面の説明が開きます。「よくある質問」（図の 2）から、質問と答えを見られます（7.3）。</p>
 <hr>
 <h2 id="4-月次報告を作る出す"><a class="anchor" href="#4-月次報告を作る出す" aria-hidden="true">#</a>4. 月次報告を作る・出す</h2>
 <h3 id="41-報告を作る"><a class="anchor" href="#41-報告を作る" aria-hidden="true">#</a>4.1 報告を作る</h3>
-<p><img src="images/m04_01_home_create.png" alt="ホームの報告の欄。1 報告を作るリンク"></p>
+<figure class="shot"><img src="images/m04_01_home_create.png" alt="ホームの報告の欄。1 報告を作るリンク"><figcaption>ホームの報告の欄。1 報告を作るリンク</figcaption></figure>
 <ol>
 <li>ホームの「今月の報告を作る」（図の 1。下書きがあれば「続きを書く」）を押す。</li>
 <li>前月の内容が入った状態で開くので、変わったところだけ直す。</li>
 <li>「提出する」を押す（4.6）。</li>
 </ol>
 <h3 id="42-楽に出す方法"><a class="anchor" href="#42-楽に出す方法" aria-hidden="true">#</a>4.2 楽に出す方法</h3>
-<p><img src="images/m04_02_edit_top.png" alt="報告の作成の画面の上。1 前月から変更なしで提出、2 写す月、3 写す"></p>
+<figure class="shot"><img src="images/m04_02_edit_top.png" alt="報告の作成の画面の上。1 前月から変更なしで提出、2 写す月、3 写す"><figcaption>報告の作成の画面の上。1 前月から変更なしで提出、2 写す月、3 写す</figcaption></figure>
 <ul>
 <li><strong>前月から変更なしで提出</strong>（図の 1）: 何も変わっていなければ、このボタンだけで提出できます。</li>
 <li><strong>過去の報告を写す</strong>（図の 2・3）: 月を選んで「写す」を押すと、その月の内容が入ります。</li>
 </ul>
 <h3 id="43-入力のしかた"><a class="anchor" href="#43-入力のしかた" aria-hidden="true">#</a>4.3 入力のしかた</h3>
-<p><img src="images/m04_03_edit_fields.png" alt="案件の欄。1 案件、2 担当内容、3 作業フェーズ"></p>
+<figure class="shot"><img src="images/m04_03_edit_fields.png" alt="案件の欄。1 案件、2 担当内容、3 作業フェーズ"><figcaption>案件の欄。1 案件、2 担当内容、3 作業フェーズ</figcaption></figure>
 <ul>
 <li>案件（図の 1）を選んでから、担当内容（図の 2）・作業フェーズ（図の 3）などを入れます。</li>
 <li>「必須」の札の項目は、入れないと提出できません。</li>
 <li>入力すると、60 秒ごとに自動で下書き保存します。</li>
 </ul>
-<p><img src="images/m04_04_conditional_field.png" alt="答えに応じて出る項目。1 遅延あり、2 進捗の補足"></p>
+<figure class="shot"><img src="images/m04_04_conditional_field.png" alt="答えに応じて出る項目。1 遅延あり、2 進捗の補足"><figcaption>答えに応じて出る項目。1 遅延あり、2 進捗の補足</figcaption></figure>
 <p>答えによって出る項目もあります（例: 進捗が「遅延あり」（図の 1）のとき「進捗の補足」（図の 2）が出る）。</p>
-<p><img src="images/m04_05_customer_warning.png" alt="客先名らしい言葉の注意。1 黄色の注意"></p>
+<figure class="shot"><img src="images/m04_05_customer_warning.png" alt="客先名らしい言葉の注意。1 黄色の注意"><figcaption>客先名らしい言葉の注意。1 黄色の注意</figcaption></figure>
 <p>客先名らしい言葉を入れると、黄色の注意（図の 1）が出ます。社内の案件コードや呼び名に書き換えてください。</p>
 <h3 id="44-案件を足す外す"><a class="anchor" href="#44-案件を足す外す" aria-hidden="true">#</a>4.4 案件を足す・外す</h3>
-<p><img src="images/m04_06_remove_project.png" alt="案件を外す・写す。1 この案件を外す、2 この内容で案件を追加"></p>
+<figure class="shot"><img src="images/m04_06_remove_project.png" alt="案件を外す・写す。1 この案件を外す、2 この内容で案件を追加"><figcaption>案件を外す・写す。1 この案件を外す、2 この内容で案件を追加</figcaption></figure>
 <ul>
 <li>終わった案件は「この案件を外す」（図の 1）にチェックを付けます。</li>
 <li>「この内容で案件を追加」（図の 2）で、同じ内容を新しい案件の欄に写せます。</li>
 </ul>
-<p><img src="images/m04_07_add_project.png" alt="案件を追加するとき。1 案件"></p>
+<figure class="shot"><img src="images/m04_07_add_project.png" alt="案件を追加するとき。1 案件"><figcaption>案件を追加するとき。1 案件</figcaption></figure>
 <ul>
 <li>新しい案件は、いちばん下の「案件を追加するとき」の欄で案件（図の 1）を選んで入れます。</li>
 <li>案件がないとき（社内待機・研修など）は、「案件なし」を選びます。</li>
 <li>選びたい案件がないときは、課長に頼んでください。</li>
 </ul>
 <h3 id="45-スマートフォンで答える"><a class="anchor" href="#45-スマートフォンで答える" aria-hidden="true">#</a>4.5 スマートフォンで答える</h3>
-<p><img src="images/m04_13_mobile_wizard.png" alt="スマートフォンの 1 問ずつの入力。1 何問目か、2 次へ、3 一覧で表示する"></p>
+<figure class="shot"><img src="images/m04_13_mobile_wizard.png" alt="スマートフォンの 1 問ずつの入力。1 何問目か、2 次へ、3 一覧で表示する"><figcaption>スマートフォンの 1 問ずつの入力。1 何問目か、2 次へ、3 一覧で表示する</figcaption></figure>
 <p>スマートフォンでは 1 問ずつ答えられます。答えたら「次へ」（図の 2）を押します。全部を一度に見たいときは「一覧で表示する」（図の 3）を押します。</p>
-<p><img src="images/m04_14_mobile_list.png" alt="スマートフォンの一覧の表示。1 1 問ずつに戻す"></p>
+<figure class="shot"><img src="images/m04_14_mobile_list.png" alt="スマートフォンの一覧の表示。1 1 問ずつに戻す"><figcaption>スマートフォンの一覧の表示。1 1 問ずつに戻す</figcaption></figure>
 <h3 id="46-保存する提出する"><a class="anchor" href="#46-保存する提出する" aria-hidden="true">#</a>4.6 保存する・提出する</h3>
-<p><img src="images/m04_08_save_buttons.png" alt="画面の下のボタン。1 下書き保存、2 提出する"></p>
+<figure class="shot"><img src="images/m04_08_save_buttons.png" alt="画面の下のボタン。1 下書き保存、2 提出する"><figcaption>画面の下のボタン。1 下書き保存、2 提出する</figcaption></figure>
 <ul>
 <li>途中でやめるときは「下書き保存」（図の 1）を押します。</li>
 <li>入れ終わったら「提出する」（図の 2）を押します。</li>
 </ul>
-<p><img src="images/m04_09_draft_saved.png" alt="下書きを保存したあと"></p>
-<p><img src="images/m04_10_submitted.png" alt="提出したあと。提出しましたと出る"></p>
+<figure class="shot"><img src="images/m04_09_draft_saved.png" alt="下書きを保存したあと"><figcaption>下書きを保存したあと</figcaption></figure>
+<figure class="shot"><img src="images/m04_10_submitted.png" alt="提出したあと。提出しましたと出る"><figcaption>提出したあと。提出しましたと出る</figcaption></figure>
 <p>「提出しました」と出れば完了です。入れ忘れがあると、その欄の下に赤で出るので、足してもう一度「提出する」を押します。</p>
 <h3 id="47-提出したあと"><a class="anchor" href="#47-提出したあと" aria-hidden="true">#</a>4.7 提出したあと</h3>
 <ul>
@@ -259,10 +292,10 @@ pre,table,h2,h3{break-inside:avoid}a{color:inherit}}
 <li>確認完了の報告は直せません。</li>
 </ul>
 <h3 id="48-自分の報告を見る"><a class="anchor" href="#48-自分の報告を見る" aria-hidden="true">#</a>4.8 自分の報告を見る</h3>
-<p><img src="images/m04_11_mine.png" alt="自分の報告の画面。1 月ごとの報告"></p>
+<figure class="shot"><img src="images/m04_11_mine.png" alt="自分の報告の画面。1 月ごとの報告"><figcaption>自分の報告の画面。1 月ごとの報告</figcaption></figure>
 <p>メニューの「自分の報告」に、月ごとの報告（図の 1）と状態が並びます。押すと開きます。</p>
 <h3 id="49-コメントに返信する"><a class="anchor" href="#49-コメントに返信する" aria-hidden="true">#</a>4.9 コメントに返信する</h3>
-<p><img src="images/m04_12_reply.png" alt="コメントに返信する。1 返信、2 返信の文、3 返信する"></p>
+<figure class="shot"><img src="images/m04_12_reply.png" alt="コメントに返信する。1 返信、2 返信の文、3 返信する"><figcaption>コメントに返信する。1 返信、2 返信の文、3 返信する</figcaption></figure>
 <ol>
 <li>ホームの「回答待ちのコメント」から報告を開き、コメントの下の「返信」（図の 1）を押す。</li>
 <li>返信の型（対応しました／質問があります／状況を説明します／相談があります）を選び、出た欄（図の 2）を書いて、「返信する」（図の 3）を押す。報告を直して答えてもかまいません。</li>
@@ -274,26 +307,26 @@ pre,table,h2,h3{break-inside:avoid}a{color:inherit}}
 <li>上司が消したコメントも、「削除された文を見る」で中身を見られます。</li>
 </ul>
 <h3 id="410-臨時の調査に答える"><a class="anchor" href="#410-臨時の調査に答える" aria-hidden="true">#</a>4.10 臨時の調査に答える</h3>
-<p><img src="images/m04_15_survey_answer.png" alt="臨時の調査に答える。1 回答する"></p>
+<figure class="shot"><img src="images/m04_15_survey_answer.png" alt="臨時の調査に答える。1 回答する"><figcaption>臨時の調査に答える。1 回答する</figcaption></figure>
 <p>ホームの「臨時の調査」から開き、質問に答えて「回答する」（図の 1）を押します。期限までは答えを直せます。</p>
 <hr>
 <h2 id="63-報告を探す"><a class="anchor" href="#63-報告を探す" aria-hidden="true">#</a>6.3 報告を探す</h2>
-<p><img src="images/m06_03_search.png" alt="検索の画面。1 対象月、2 キーワード、3 探す"></p>
+<figure class="shot"><img src="images/m06_03_search.png" alt="検索の画面。1 対象月、2 キーワード、3 探す"><figcaption>検索の画面。1 対象月、2 キーワード、3 探す</figcaption></figure>
 <p>メニューの「検索」で、自分の報告をキーワードで探せます。対象月（図の 1）とキーワード（図の 2）を入れて「探す」（図の 3）を押します。</p>
-<p><img src="images/m06_04_search_result.png" alt="検索の結果。1 見つかった報告"></p>
+<figure class="shot"><img src="images/m06_04_search_result.png" alt="検索の結果。1 見つかった報告"><figcaption>検索の結果。1 見つかった報告</figcaption></figure>
 <p>見つかった報告（図の 1）を押すと、その報告を開きます。</p>
 <hr>
 <h2 id="7-コメントの一覧よくある質問"><a class="anchor" href="#7-コメントの一覧よくある質問" aria-hidden="true">#</a>7. コメントの一覧・よくある質問</h2>
 <h3 id="71-コメントの一覧"><a class="anchor" href="#71-コメントの一覧" aria-hidden="true">#</a>7.1 コメントの一覧</h3>
-<p><img src="images/m07_01_comment_list.png" alt="コメントの一覧。1 状態"></p>
+<figure class="shot"><img src="images/m07_01_comment_list.png" alt="コメントの一覧。1 状態"><figcaption>コメントの一覧。1 状態</figcaption></figure>
 <p>メニューの「コメント」に、自分の報告へのコメントが並びます。状態（図の 1）で「回答待ち」を選ぶと、返信がまだのものだけが出ます。行を押すと報告を開きます。</p>
 <h3 id="73-よくある質問"><a class="anchor" href="#73-よくある質問" aria-hidden="true">#</a>7.3 よくある質問</h3>
-<p><img src="images/m07_04_faq_top.png" alt="よくある質問の画面。1 知りたいことの欄、2 分野のボタン"></p>
+<figure class="shot"><img src="images/m07_04_faq_top.png" alt="よくある質問の画面。1 知りたいことの欄、2 分野のボタン"><figcaption>よくある質問の画面。1 知りたいことの欄、2 分野のボタン</figcaption></figure>
 <p>メニューの「よくある質問」で、使い方を調べられます。</p>
 <ul>
 <li>欄（図の 1）に知りたいこと（例: パスワードを忘れた）を入れて「送る」を押すと、答えが出ます。分野のボタン（図の 2）から選ぶこともできます。</li>
 </ul>
-<p><img src="images/m07_05_faq_answer.png" alt="チャットの答え。1 答え、2 解決した、3 解決しない"></p>
+<figure class="shot"><img src="images/m07_05_faq_answer.png" alt="チャットの答え。1 答え、2 解決した、3 解決しない"><figcaption>チャットの答え。1 答え、2 解決した、3 解決しない</figcaption></figure>
 <ul>
 <li>答え（図の 1）を読んだら、「解決した」（図の 2）か「解決しない」（図の 3）を押します。</li>
 <li>見つからないときは、課長・課長代理・主任に聞いてください。</li>
@@ -303,25 +336,27 @@ pre,table,h2,h3{break-inside:avoid}a{color:inherit}}
 <hr>
 <h2 id="10-アカウント設定"><a class="anchor" href="#10-アカウント設定" aria-hidden="true">#</a>10. アカウント設定</h2>
 <p>メニューの「アカウント設定」で、自分の設定を変えます。画面の上のタブで切り替えます。</p>
-<p><img src="images/m10_01_totp.png" alt="2 段階認証のタブ。1 タブ"></p>
+<figure class="shot"><img src="images/m10_01_totp.png" alt="2 段階認証のタブ。1 タブ"><figcaption>2 段階認証のタブ。1 タブ</figcaption></figure>
 <ul>
 <li><strong>2 段階認証</strong>: 機種変更のときは、今のパスワードを入れて「設定し直す」を押し、新しいスマートフォンで登録します（2.2）。</li>
 </ul>
-<p><img src="images/m10_02_codes.png" alt="予備のコードのタブ。1 タブ"></p>
+<figure class="shot"><img src="images/m10_02_codes.png" alt="予備のコードのタブ。1 タブ"><figcaption>予備のコードのタブ。1 タブ</figcaption></figure>
 <ul>
 <li><strong>予備のコード</strong>: 作り直すと、新しいコードが一度だけ出ます。前のコードは使えなくなります。</li>
 </ul>
-<p><img src="images/m10_03_devices.png" alt="端末のタブ。1 タブ"></p>
+<figure class="shot"><img src="images/m10_03_devices.png" alt="端末のタブ。1 タブ"><figcaption>端末のタブ。1 タブ</figcaption></figure>
 <ul>
 <li><strong>端末</strong>: ログインを覚えた端末が並びます。使わなくなった端末は「解除」を押します。スマートフォンをなくしたときは、別の端末から「すべての端末からログアウト」を押してください。</li>
 </ul>
-<p><img src="images/m10_04_password.png" alt="パスワードのタブ。1 タブ"></p>
+<figure class="shot"><img src="images/m10_04_password.png" alt="パスワードのタブ。1 タブ"><figcaption>パスワードのタブ。1 タブ</figcaption></figure>
 <ul>
 <li><strong>パスワード</strong>: 今のパスワードと、新しいパスワード（10 文字以上）を入れて「変更する」を押します。</li>
 </ul>
-<p><strong>知らせに心当たりがないとき</strong>: ホームに「予備のコードを確認した」などの知らせが出て、心当たりがないときは、「心当たりがない（知らせて凍結する）」を押してください。試しに押さないでください。</p>
+<div class="callout callout-warning" role="note"><p class="callout-title">注意</p>
+<p><strong>知らせに心当たりがないとき</strong>: ホームに「予備のコードを確認した」などの知らせが出て、心当たりがないときは、「心当たりがない（知らせて凍結する）」を押してください。<strong>試しに押さないでください</strong>（あなたのアカウントが凍結されます）。</p>
+</div>
 <h3 id="101-画面のテーマ"><a class="anchor" href="#101-画面のテーマ" aria-hidden="true">#</a>10.1 画面のテーマ</h3>
-<p><img src="images/m10_05_theme.png" alt="表示のタブ。1 タブ"></p>
+<figure class="shot"><img src="images/m10_05_theme.png" alt="表示のタブ。1 タブ"><figcaption>表示のタブ。1 タブ</figcaption></figure>
 <p>「表示」のタブで、画面の色（テーマ）を選び、「このテーマにする」を押します。変わるのは自分の画面だけです。</p>
 <div class="table-wrap"><table><thead><tr><th>テーマ</th><th>見た目</th></tr></thead><tbody><tr><td>自動</td><td>端末の明るさの設定に合わせる（はじめはこれ）</td></tr><tr><td>既定・ダーク</td><td>明るい・暗い</td></tr><tr><td>さくら・夜桜1・夜桜2・若葉・若葉2</td><td>季節の絵が入る</td></tr><tr><td>見分けやすい色</td><td>色が見分けにくい人にも見分けやすい配色（10.2）</td></tr><tr><td>自分の色</td><td>色を自分で選ぶ</td></tr></tbody></table></div>
 <h3 id="102-見分けやすい色"><a class="anchor" href="#102-見分けやすい色" aria-hidden="true">#</a>10.2 見分けやすい色</h3>
@@ -345,31 +380,31 @@ pre,table,h2,h3{break-inside:avoid}a{color:inherit}}
 <li>Excel のファイルを受け取るのは PC だけです。</li>
 </ul>
 <h3 id="131-精算書を作る"><a class="anchor" href="#131-精算書を作る" aria-hidden="true">#</a>13.1 精算書を作る</h3>
-<p><img src="images/m13_01_menu.png" alt="メニュー。1 通勤定期代の精算"></p>
+<figure class="shot"><img src="images/m13_01_menu.png" alt="メニュー。1 通勤定期代の精算"><figcaption>メニュー。1 通勤定期代の精算</figcaption></figure>
 <ol>
 <li>メニューの「通勤定期代の精算」（図の 1）を押す。</li>
 </ol>
-<p><img src="images/m13_02_list_empty.png" alt="通勤定期代の精算の一覧。1 新しく作る"></p>
+<figure class="shot"><img src="images/m13_02_list_empty.png" alt="通勤定期代の精算の一覧。1 新しく作る"><figcaption>通勤定期代の精算の一覧。1 新しく作る</figcaption></figure>
 <ol start="2">
 <li>「＋ 新しく作る」（図の 1）を押す。</li>
 </ol>
-<p><img src="images/m13_03_edit_head.png" alt="精算書の上の欄。1 精算方法、2 提出日、3 社員番号、4 所属、5 部署、6 氏名"></p>
+<figure class="shot"><img src="images/m13_03_edit_head.png" alt="精算書の上の欄。1 精算方法、2 提出日、3 社員番号、4 所属、5 部署、6 氏名"><figcaption>精算書の上の欄。1 精算方法、2 提出日、3 社員番号、4 所属、5 部署、6 氏名</figcaption></figure>
 <ol start="3">
 <li>精算方法・提出日・社員番号・所属・部署・氏名（図の 1〜6）を入れる。2 回目からは、前と同じ値が入ります。</li>
 </ol>
-<p><img src="images/m13_04_edit_rows.png" alt="明細。1 使い始めの日、2 終わりの日、3 交通手段、4 発～着、5 片道往復、6 金額"></p>
+<figure class="shot"><img src="images/m13_04_edit_rows.png" alt="明細。1 使い始めの日、2 終わりの日、3 交通手段、4 発～着、5 片道往復、6 金額"><figcaption>明細。1 使い始めの日、2 終わりの日、3 交通手段、4 発～着、5 片道往復、6 金額</figcaption></figure>
 <ol start="4">
 <li>明細に、1 行に 1 つの定期券を書く（使い始めと終わりの日（図の 1・2）、交通手段（図の 3）、発～着（図の 4）、片道・往復（図の 5）、金額（図の 6））。</li>
 </ol>
-<p><img src="images/m13_05_edit_totals.png" alt="金額の欄。1 仮払い、2 保存"></p>
+<figure class="shot"><img src="images/m13_05_edit_totals.png" alt="金額の欄。1 仮払い、2 保存"><figcaption>金額の欄。1 仮払い、2 保存</figcaption></figure>
 <ol start="5">
 <li>小計・合計は自動で計算されます。仮払いがあれば図の 1 に入れて、「保存」（図の 2）を押す。</li>
 </ol>
 <h3 id="132-excel-で受け取るpc"><a class="anchor" href="#132-excel-で受け取るpc" aria-hidden="true">#</a>13.2 Excel で受け取る（PC）</h3>
-<p><img src="images/m13_06_saved.png" alt="保存したあと。1 精算書の Excel を受け取る"></p>
+<figure class="shot"><img src="images/m13_06_saved.png" alt="保存したあと。1 精算書の Excel を受け取る"><figcaption>保存したあと。1 精算書の Excel を受け取る</figcaption></figure>
 <p>「精算書の Excel を受け取る」（図の 1）を押すと、総務の様式のファイルが「ダウンロード」フォルダーに入ります。</p>
 <h3 id="133-直す写す消す"><a class="anchor" href="#133-直す写す消す" aria-hidden="true">#</a>13.3 直す・写す・消す</h3>
-<p><img src="images/m13_07_list.png" alt="精算書の一覧。1 開く、2 Excel、3 写して新しく作る"></p>
+<figure class="shot"><img src="images/m13_07_list.png" alt="精算書の一覧。1 開く、2 Excel、3 写して新しく作る"><figcaption>精算書の一覧。1 開く、2 Excel、3 写して新しく作る</figcaption></figure>
 <ul>
 <li>「開く」（図の 1）で直せます。「Excel」（図の 2）で、すぐにファイルを受け取れます。</li>
 <li>定期券を更新するときは、「写して新しく作る」（図の 3）で同じ内容から作れます。</li>
@@ -384,37 +419,37 @@ pre,table,h2,h3{break-inside:avoid}a{color:inherit}}
 <li>コメントは、あとから直したり消したりできません。</li>
 </ul>
 <h3 id="141-シートを作る"><a class="anchor" href="#141-シートを作る" aria-hidden="true">#</a>14.1 シートを作る</h3>
-<p><img src="images/m14_01_list.png" alt="目標管理シートの一覧。1 年度のシートを作る"></p>
+<figure class="shot"><img src="images/m14_01_list.png" alt="目標管理シートの一覧。1 年度のシートを作る"><figcaption>目標管理シートの一覧。1 年度のシートを作る</figcaption></figure>
 <ol>
 <li>メニューの「目標管理シート」を開き、「＋ （年度） 年度のシートを作る」（図の 1）を押す。</li>
 </ol>
-<p><img src="images/m14_02_new_kind.png" alt="シートを作る画面。1 本人の情報"></p>
+<figure class="shot"><img src="images/m14_02_new_kind.png" alt="シートを作る画面。1 本人の情報"><figcaption>シートを作る画面。1 本人の情報</figcaption></figure>
 <ol start="2">
 <li>様式は役職で決まります。所属・氏名・職位（図の 1）を確かめる。</li>
 </ol>
-<p><img src="images/m14_03_goal_owner.png" alt="目標の欄。1 テーマ、2 1 年後のゴール、3 中間時点での進捗"></p>
+<figure class="shot"><img src="images/m14_03_goal_owner.png" alt="目標の欄。1 テーマ、2 1 年後のゴール、3 中間時点での進捗"><figcaption>目標の欄。1 テーマ、2 1 年後のゴール、3 中間時点での進捗</figcaption></figure>
 <ol start="3">
 <li>目標のテーマ（図の 1）と、1 年後のゴール（図の 2）を書く。</li>
 </ol>
 <h3 id="142-中間最終の報告と本人評価"><a class="anchor" href="#142-中間最終の報告と本人評価" aria-hidden="true">#</a>14.2 中間・最終の報告と本人評価</h3>
-<p><img src="images/m14_04_report_owner.png" alt="中間報告の欄。1 中間報告、2 後半に向けての課題と対策、3 中間の本人評価"></p>
+<figure class="shot"><img src="images/m14_04_report_owner.png" alt="中間報告の欄。1 中間報告、2 後半に向けての課題と対策、3 中間の本人評価"><figcaption>中間報告の欄。1 中間報告、2 後半に向けての課題と対策、3 中間の本人評価</figcaption></figure>
 <ol>
 <li>中間のとき: 中間報告（図の 1）と課題と対策（図の 2）を書き、本人評価（図の 3）を選ぶ。最終のときも同じように書く。</li>
 </ol>
-<p><img src="images/m14_05_competency_owner.png" alt="コンピテンシー評価。1 本人評価"></p>
+<figure class="shot"><img src="images/m14_05_competency_owner.png" alt="コンピテンシー評価。1 本人評価"><figcaption>コンピテンシー評価。1 本人評価</figcaption></figure>
 <ol start="2">
 <li>コンピテンシー評価の本人評価（図の 1）を項目ごとに選び、下の「保存」を押す。何度でも書き直せます。点の付け方は、「コンピテンシー評価基準を見る」で確かめられます。</li>
 </ol>
-<p><img src="images/m14_06_saved_owner.png" alt="保存したあと。1 目標管理評価シートの Excel を受け取る"></p>
+<figure class="shot"><img src="images/m14_06_saved_owner.png" alt="保存したあと。1 目標管理評価シートの Excel を受け取る"><figcaption>保存したあと。1 目標管理評価シートの Excel を受け取る</figcaption></figure>
 <ol start="3">
 <li>「目標管理評価シートの Excel を受け取る」（図の 1）で、様式のファイルを受け取れます（PC だけ）。</li>
 </ol>
 <h3 id="144-コメント"><a class="anchor" href="#144-コメント" aria-hidden="true">#</a>14.4 コメント</h3>
-<p><img src="images/m14_10_comment.png" alt="コメント。1 コメントの欄、2 コメントする"></p>
+<figure class="shot"><img src="images/m14_10_comment.png" alt="コメント。1 コメントの欄、2 コメントする"><figcaption>コメント。1 コメントの欄、2 コメントする</figcaption></figure>
 <ul>
 <li>シートの下の「コメント」（図の 1）に書いて「コメントする」（図の 2）を押すと、課長・課長代理が読めます。</li>
 </ul>
-<p><img src="images/m14_12_reply.png" alt="返信。1 返信、2 返信の文、3 返信する"></p>
+<figure class="shot"><img src="images/m14_12_reply.png" alt="返信。1 返信、2 返信の文、3 返信する"><figcaption>返信。1 返信、2 返信の文、3 返信する</figcaption></figure>
 <ul>
 <li>コメントに答えるときは、「返信」（図の 1）を押し、文（図の 2）を書いて「返信する」（図の 3）を押します。</li>
 <li>課長・課長代理が書いた面談の結果も、シートで読めます。</li>
@@ -428,11 +463,11 @@ pre,table,h2,h3{break-inside:avoid}a{color:inherit}}
 <li>コメント（返事）は、あとから直したり消したりできません。</li>
 </ul>
 <h3 id="151-書いて提出する"><a class="anchor" href="#151-書いて提出する" aria-hidden="true">#</a>15.1 書いて提出する</h3>
-<p><img src="images/m15_01_list.png" alt="業務の振り返りの一覧。1 新しい振り返りを書く"></p>
+<figure class="shot"><img src="images/m15_01_list.png" alt="業務の振り返りの一覧。1 新しい振り返りを書く"><figcaption>業務の振り返りの一覧。1 新しい振り返りを書く</figcaption></figure>
 <ol>
 <li>メニューの「業務の振り返り」を開き、「新しい振り返りを書く」（図の 1）を押す。</li>
 </ol>
-<p><img src="images/m15_02_write.png" alt="振り返りを書く画面。1 技術力・業務対応力、2 業務への貢献・実績、3 今後期待できる役割・付加価値、4 提出"></p>
+<figure class="shot"><img src="images/m15_02_write.png" alt="振り返りを書く画面。1 技術力・業務対応力、2 業務への貢献・実績、3 今後期待できる役割・付加価値、4 提出"><figcaption>振り返りを書く画面。1 技術力・業務対応力、2 業務への貢献・実績、3 今後期待できる役割・付加価値、4 提出</figcaption></figure>
 <ol start="2">
 <li>①（図の 1）・②（図の 2）・③（図の 3）を書く。欄に薄く出ている例を参考に、実際の業務に合わせて書きます。</li>
 <li>「提出」（図の 4）を押す。途中でやめるときは「保存（下書き）」を押すと、自分だけが見る下書きになります。</li>
@@ -440,14 +475,21 @@ pre,table,h2,h3{break-inside:avoid}a{color:inherit}}
 <li>提出したあとも、直して「直して提出」を押せます。下書きは「下書きを消す」で消せます（提出したものは消せません）。</li>
 </ol>
 <h3 id="152-返事を見る返信する"><a class="anchor" href="#152-返事を見る返信する" aria-hidden="true">#</a>15.2 返事を見る・返信する</h3>
-<p><img src="images/m15_05_owner_replied.png" alt="自分の振り返りの一覧。1 返事あり"></p>
+<figure class="shot"><img src="images/m15_05_owner_replied.png" alt="自分の振り返りの一覧。1 返事あり"><figcaption>自分の振り返りの一覧。1 返事あり</figcaption></figure>
 <ol>
 <li>課長・課長代理が返事をすると、一覧に「返事あり」（図の 1）が出ます。開くと、下の「コメント」に返事があります。</li>
 <li>返事に答えるときは、返事の下の「返信する」を開き、型（「対応しました」「質問があります」など）を選んで書き、「返信する」を押します。</li>
-</ol></main></div>
+</ol></main></div><a class="to-top" href="#top">▲ 先頭へ</a>
 <script>
 (function(){var box=document.getElementById('toc-filter');if(!box)return;
 box.addEventListener('input',function(){var q=box.value.toLowerCase();
 document.querySelectorAll('nav.toc li').forEach(function(li){
 li.style.display=li.textContent.toLowerCase().indexOf(q)>=0?'':'none';});});})();
+(function(){var links=[].slice.call(document.querySelectorAll('nav.toc a[href^="#"]'));if(!links.length||!window.IntersectionObserver)return;
+var byId={};links.forEach(function(a){byId[decodeURIComponent(a.getAttribute('href').slice(1))]=a;});
+var observer=new IntersectionObserver(function(entries){entries.forEach(function(entry){if(!entry.isIntersecting)return;var a=byId[entry.target.id];if(!a)return;
+links.forEach(function(l){l.classList.remove('current');});a.classList.add('current');
+var nav=a.closest('nav');if(nav){var r=a.getBoundingClientRect(),n=nav.getBoundingClientRect();if(r.top<n.top||r.bottom>n.bottom){a.scrollIntoView({block:'nearest'});}}});},
+{rootMargin:'0px 0px -70% 0px'});
+Object.keys(byId).forEach(function(id){var h=document.getElementById(id);if(h)observer.observe(h);});})();
 </script></body></html>

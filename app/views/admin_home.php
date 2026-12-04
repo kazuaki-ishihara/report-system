@@ -52,8 +52,9 @@
         <button type="submit" name="action" value="maintenance_start">メンテナンス中にする</button>
       </form>
       <?php if ($maintenanceTargetCount !== null): ?>
-        <p class="maintenance-target-count"><?= h_phrases(msg('今ログインしている人: {count} 人（システム管理者・補佐を除く。この画面を開いたときの数。最後の操作から {minutes} 分以内でログインが切れていない人）。メンテナンス中にすると、この人たちはログアウトされます。', ['count' => (int) $maintenanceTargetCount, 'minutes' => (int) cfg('session_idle_minutes')])) ?>
-          <a href="<?= h(url('/admin/sessions.php')) ?>">アクセス中の利用者</a></p>
+        <p class="maintenance-target-count"><?= h_phrases(msg('今ログインしている人: {count} 人（システム管理者・補佐を除く）。メンテナンス中にすると、この人たちはログアウトされます。', ['count' => (int) $maintenanceTargetCount])) ?></p>
+        <p class="note"><?= h_phrases(msg('この画面を開いたときの数です。最後の操作から {minutes} 分以内で、ログインが切れていない人を数えています。', ['minutes' => (int) cfg('session_idle_minutes')])) ?>
+          <a href="<?= h(url('/admin/sessions.php')) ?>"><?= h_phrases('アクセス中の利用者') ?></a></p>
       <?php endif; ?>
       <p class="note"><?= h_phrases('メンテナンス中は、管理者・補佐以外の人の画面に知らせを出し、保存などの操作を止めます。終わる日時を過ぎると自動で終わります。') ?></p>
     <?php endif; ?>
