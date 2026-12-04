@@ -168,6 +168,8 @@ def main():
                     "export_pending": False}, ensure_ascii=False),))
             check("予告が出ると、自動保存の欄に知らせが出る（%s）" % notice_kind, wait_status(expected_text), status_text())
             check("予告を見て、すぐに下書きに保存する（%s）" % notice_kind, wait_status("自動保存しました"), status_text())
+            check("保存したあとも予告の文が残り、保存の知らせと並んで出る（%s）" % notice_kind,
+                  expected_text in status_text() and "自動保存しました" in status_text(), status_text())
             requests = b.eval("window.__requests") or []
             check("様子見は session_check.php?peek=1 に送る（%s）" % notice_kind, any("session_check.php?peek=1" in r[0] and r[1] == 200 for r in requests), requests[-5:])
             writable_db.execute("DELETE FROM forced_logouts WHERE user_id = ? AND applied_at IS NULL", (users["ippan_a1"]["id"],))
@@ -194,7 +196,9 @@ def main():
         b.clear_cookies()
         set_session(lib_http.login(a.base, "ippan_a1", users["ippan_a1"]))
         b.click('button[value="draft"]', navigate=True)
-        check("ログインし直して押すと、保存される", "下書きを保存しました" in b.text())
+        saved_page_text = b.text()
+        check("ログインし直して押すと、保存される", "下書きを保存しました" in saved_page_text,
+              (b.eval("location.pathname + location.search"), saved_page_text[:160]))
         check("保存した値は、切れる前に入れたもの", b.eval("document.querySelector('%s').value" % duties) == "切れたまま保存")
 
         # 提出（確認の表示のあるボタンを含む）。ふだんの送信も、確認が 2 回出ない
