@@ -6,8 +6,13 @@
     例: デモ用のサイト（~/www/report-system_onion/。dev_ono_check8_3 の b4c8a5c を上げてある）に今の版を上げる
         python tools/deploy/build_diff_package.py --base b4c8a5c --site report-system_onion
 
+    app/ がサイトのフォルダーの外にあるサーバー（_boot.php をサーバーに合わせて直してある）では、--app-dir に
+    サーバーの app の場所を書く。手順書・差分公開範囲に「app/ の中身はそこに上げる」と書く（一式の中の形は同じ）。
+        python tools/deploy/build_diff_package.py --base 15922fa --site report-system_onion --no-ssh --app-dir ~/www/onion_app
+
 出力: tools/deploy/output/diff_<日時>_<base>_<ref>/
     <site>/            ← 追加・変更したファイルだけ。この中身を、サーバーの ~/www/<site>/ に上書きで上げる
+                         （--app-dir を付けたときは、<site>/app/ の中身だけ、その場所に上げる）
     <site>.zip         ← 上の <site>/ を zip にしたもの
     差分公開範囲.txt   ← 上げるもの・消すもの・触らないもの（サーバーには上げない）
     差分公開範囲_フォルダーごと/<フォルダー>.txt ← 上の一覧を、上げる先のフォルダーごとに分けたもの（FTP でフォルダーごとに上げて確かめるため。
@@ -53,11 +58,11 @@ NOTICE_AI_SIGNATURE = "以上、システム管理補佐（AI）より"
 SCOPE_TEXT = """月次報告システム 差分公開範囲（{stamp}）
 
 対象のサイト: ~/www/{site}/
-今サーバーにある版: {base_commit}（{base_subject}）
+{app_dir_line}今サーバーにある版: {base_commit}（{base_subject}）
 上げる版:           {head_commit}（{head_subject}）
 
 ■ 上げるもの（追加 {added_count} ・変更 {modified_count} ファイル）
-  同じフォルダーの「{site}」フォルダーの中身を、サーバーの ~/www/{site}/ に上書きで上げる。
+{upload_instruction}
   フォルダーごとの一覧は「差分公開範囲_フォルダーごと」の中にある（{folder_count} フォルダー。{folder_names}）。
 {upload_listing}
 
@@ -65,10 +70,10 @@ SCOPE_TEXT = """月次報告システム 差分公開範囲（{stamp}）
 {delete_listing}
 
 ■ 触らないもの（消さない・上書きしない）
-  app/data/（DB。アカウントと、これまでの報告・回答が入っている）
-  app/keys/（暗号の鍵。消すと「限定」の項目や回答が読めなくなる）
-  app/logs/・app/backups/・app/config/config.local.php（あれば）
-  サーバーに合わせて直したファイル（app/config/config.php・_boot.php など。上の一覧に無ければ上書きしない。
+  {app_root}/data/（DB。アカウントと、これまでの報告・回答が入っている）
+  {app_root}/keys/（暗号の鍵。消すと「限定」の項目や回答が読めなくなる）
+  {app_root}/logs/・{app_root}/backups/・{app_root}/config/config.local.php（あれば）
+  サーバーに合わせて直したファイル（{app_root}/config/config.php・_boot.php など。上の一覧に無ければ上書きしない。
   一覧にあるときは、上げる前に開発担当とサーバー側の直しを確かめる）
   上の一覧にないファイル（前の版のまま使う）
 
@@ -78,7 +83,7 @@ SCOPE_TEXT = """月次報告システム 差分公開範囲（{stamp}）
 
 FOLDER_SCOPE_TEXT = """月次報告システム 差分公開範囲（{stamp}）フォルダー: {folder_label}
 
-上げる先: ~/www/{site}/{folder_path}
+上げる先: {folder_destination}
 今サーバーにある版: {base_commit} → 上げる版: {head_commit}
 このフォルダーで上げる（追加 {added_count}・変更 {modified_count}）・消す（{deleted_count}）ファイル。全体は「差分公開範囲.txt」。
 
@@ -92,15 +97,15 @@ FOLDER_SCOPE_TEXT = """月次報告システム 差分公開範囲（{stamp}）�
 STEPS_TEXT = """月次報告システム 差分の反映手順（{stamp}）
 
 対象: ~/www/{site}/（今の版 {base_commit} → {head_commit}）
-すでにアカウントを配って使っているサイトなので、DB・暗号の鍵・アカウントは消さずに、差分だけを上げます。
+{app_dir_line}すでにアカウントを配って使っているサイトなので、DB・暗号の鍵・アカウントは消さずに、差分だけを上げます。
 上げるもの・消すものの一覧は「差分公開範囲.txt」にあります。
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 0. やってはいけないこと
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   - ~/www/{site}/ の中身をすべて消すこと（DB と鍵が消え、配ったアカウントが使えなくなります）
-  - app/data・app/keys・app/logs・app/backups を消す・上書きすること
-  - seed_template.php・create_user.php を実行すること
+  - {app_root}/data・{app_root}/keys・{app_root}/logs・{app_root}/backups を消す・上書きすること
+{app_dir_warning}  - seed_template.php・create_user.php を実行すること
   - このファイルと差分公開範囲.txt をサーバーに上げること
   - 一式のフォルダーの中で migrate.php などのコマンドを流すこと（一式に config.php は入っていないので止まる。
     コマンドは、必ず ~/www/{site} に移ってから流す）
@@ -118,9 +123,7 @@ STEPS_TEXT = """月次報告システム 差分の反映手順（{stamp}）
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 2. ファイルを上げる
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  □ 「{site}」フォルダーの中身を、~/www/{site}/ に上書きで上げる（{upload_count} ファイル）
-     （{site}/{site}/ にならないよう注意。~/www/{site}/surveys/results.php のようになれば正しい）
-{delete_step}
+{upload_step}{delete_step}
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 3. DB の形を新しくする（{migrate_way}）
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -130,12 +133,12 @@ STEPS_TEXT = """月次報告システム 差分の反映手順（{stamp}）
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   □ https://<サーバー>/{site}/health.php が「ok」
   □ 配ったアカウントでログインでき、これまでの報告・回答が見える
-{faq_step}  □ 困ったら: 2 の前に戻すには、1 の控え（app/backups/）と前の版の一式を開発担当に相談する
+{faq_step}  □ 困ったら: 2 の前に戻すには、1 の控え（{app_root}/backups/）と前の版の一式を開発担当に相談する
   □ 問題がなければ、管理のトップでメンテナンスを終える（記録に maintenance:end が残る）
 {notice_step}"""
 
 SSH_BACKUP_TEXT = """  cd ~/www/{site}
-  php app/bin/backup.php
+  php {app_root}/bin/backup.php
   □ 「バックアップ」の行が出て、エラーが出ないことを確かめる
   □ 管理のトップの「最後のバックアップ」に、今の日時が出ることを確かめる
      （「まだありません」と出ていたら、控えが取れていない。進まずに開発担当に連絡する）
@@ -147,7 +150,7 @@ NO_SSH_BACKUP_TEXT = """  □ https://<サーバー>/{site}/admin/db_maint.php �
      （この画面がまだ無い版から上げるときは、ここは飛ばす。3 の「DB の形を新しくする」が、DB を変える前に
        サーバーに控えを作る。ファイルを上げるだけでは DB は変わらないので、そのときの控えが上げる前の DB と同じになる）
   □ 「サーバーに控えを作りました」と出て、管理のトップの「最後のバックアップ」に今の日時が出ることを確かめる
-  □ 保守の鍵を登録してあれば、メンテナンスを始めたときに DB の暗号化した写し（app/maintenance/X….rkx）もできている。
+  □ 保守の鍵を登録してあれば、メンテナンスを始めたときに DB の暗号化した写し（{app_root}/maintenance/X….rkx）もできている。
      FTP で落として、手元に控えとして残す（道具の prune で新しい 3 つまで）
 """
 
@@ -176,9 +179,9 @@ NOTICE_STEP_TEXT = """
   全員のホームに、この版で変わることのお知らせを出します。文は開発担当が書いたもので、最後に「{signature}」と付きます。
   □ 同じフォルダーの「お知らせ.txt」を、サーバーの www の外（例: ~/お知らせ.txt）に上げる（~/www/ の中には置かない）
   cd ~/www/{site}
-  php app/bin/post_notice.php --file=$HOME/お知らせ.txt --dry-run
+  php {app_root}/bin/post_notice.php --file=$HOME/お知らせ.txt --dry-run
   □ 題名・出す期間・本文が出て、「確かめだけです」と出ることを確かめる
-  php app/bin/post_notice.php --file=$HOME/お知らせ.txt
+  php {app_root}/bin/post_notice.php --file=$HOME/お知らせ.txt
   □ 「お知らせを出しました」と出る（もう一度流しても「同じお知らせがあります」となり、二重には出ない）
   □ ホームの「更新のお知らせ」に出ていることを確かめ、~/お知らせ.txt を消す
   □ 直したいときは、管理の「更新のお知らせ」の画面で直す・消す
@@ -235,8 +238,22 @@ def main():
     argument_parser.add_argument("--site", default="report-system", help="サーバーのフォルダー名（~/www/<site>/。既定: report-system）")
     argument_parser.add_argument("--no-ssh", action="store_true",
                                  help="SSH の無いサーバー（さくらのライトプラン）向けの手順にする。控えと DB の形は、画面のボタンで行う（K-084）")
+    argument_parser.add_argument("--app-dir", help="サーバーの app の場所（サイトのフォルダーの外に置いているとき。例: ~/www/onion_app）。"
+                                                         "手順書・差分公開範囲に、app/ の中身をそこに上げると書く。無ければ ~/www/<site>/app")
     argument_parser.add_argument("--notice", help="反映のときに出す更新のお知らせの文（app/bin/post_notice.php の形）。一式に「お知らせ.txt」として入れ、手順に 5 を足す")
     arguments = argument_parser.parse_args()
+    app_dir = (arguments.app_dir or "").strip().rstrip("/")
+    if app_dir and (not app_dir.startswith(("~/", "/")) or " " in app_dir or app_dir in ("~", "/")):
+        sys.exit("--app-dir は ~/ か / で始まる、空白の無いサーバーの場所にしてください: %s" % arguments.app_dir)
+    site_root = "~/www/%s" % arguments.site
+    app_root = app_dir or "app"   # 手順書に書く app の場所（無ければ ~/www/<site> に移ってからの相対）
+
+    def server_folder(folder_path):
+        """一式の中のフォルダー（app/lib など）を、サーバーの上げる先にする"""
+        if app_dir and (folder_path == "app" or folder_path.startswith("app/")):
+            return app_dir + folder_path[len("app"):] + "/"
+        return site_root + "/" + ((folder_path + "/") if folder_path else "")
+
     notice_text = None
     if arguments.notice:
         with open(arguments.notice, encoding="utf-8-sig") as notice_file:
@@ -308,13 +325,31 @@ def main():
         "delete_listing": "\n".join("  %s" % path for path in sorted(deleted_path_list)) or "  なし",
         "schema_note": ("  変わっています。上げたあとに必ず migrate.php を 1 回実行する（反映手順.txt の 3）。\n"
                         "  何度実行しても同じ結果になる。実行すると「〜を追加」「〜を作り直した」の行が出る。") if schema_changed else "  変わっていません（migrate.php の実行は要りません）。",
-        "delete_step": ("  □ 差分公開範囲.txt の「サーバーから消すもの」を、~/www/%s/ から消す\n" % arguments.site) if deleted_path_list else "",
-        "backup_step": (NO_SSH_BACKUP_TEXT if arguments.no_ssh else SSH_BACKUP_TEXT).format(site=arguments.site),
+        "delete_step": (("  □ 差分公開範囲.txt の「サーバーから消すもの」を消す（app/ で始まるものは %s/ から、ほかは %s/ から）\n" % (app_dir, site_root)) if app_dir
+                        else ("  □ 差分公開範囲.txt の「サーバーから消すもの」を、~/www/%s/ から消す\n" % arguments.site)) if deleted_path_list else "",
+        "app_root": app_root,
+        "app_dir_line": ("app の場所: %s/（サイトのフォルダーの外。_boot.php をサーバーに合わせて直してある）\n" % app_dir) if app_dir else "",
+        "app_dir_warning": ("  - app/ を ~/www/%s/ の中に上げること（このサーバーの app は %s/ にある。サイトの中に置くと、\n"
+                            "    使われない古いプログラムが残り、Web から見えるおそれがある）\n" % (arguments.site, app_dir)) if app_dir else "",
+        "upload_instruction": (("  同じフォルダーの「{site}」フォルダーの中身のうち、app/ の中身は {app_dir}/ に、ほかは {site_root}/ に上書きで上げる。".format(
+                                   site=arguments.site, app_dir=app_dir, site_root=site_root)) if app_dir
+                               else "  同じフォルダーの「{site}」フォルダーの中身を、サーバーの ~/www/{site}/ に上書きで上げる。".format(site=arguments.site)),
+        "upload_step": (("  □ 「{site}」フォルダーの app/ の中身を、{app_dir}/ に上書きで上げる（{app_count} ファイル）\n"
+                         "     （{app_dir}/app/ にならないよう注意。{app_dir}/lib/session.php のようになれば正しい）\n"
+                         "  □ 「{site}」フォルダーの app/ のほかを、{site_root}/ に上書きで上げる（{public_count} ファイル）\n"
+                         "     （{site}/{site}/ にならないよう注意。{site_root}/surveys/results.php のようになれば正しい。app/ は上げない）\n").format(
+                            site=arguments.site, app_dir=app_dir, site_root=site_root,
+                            app_count=sum(1 for path in upload_path_list if path.startswith("app/")),
+                            public_count=sum(1 for path in upload_path_list if not path.startswith("app/"))) if app_dir
+                        else ("  □ 「{site}」フォルダーの中身を、~/www/{site}/ に上書きで上げる（{count} ファイル）\n"
+                              "     （{site}/{site}/ にならないよう注意。~/www/{site}/surveys/results.php のようになれば正しい）\n").format(
+                            site=arguments.site, count=len(upload_path_list))),
+        "backup_step": (NO_SSH_BACKUP_TEXT if arguments.no_ssh else SSH_BACKUP_TEXT).format(site=arguments.site, app_root=app_root),
         "migrate_way": "画面のボタン" if arguments.no_ssh else "SSH",
-        "migrate_step": NO_SSH_MIGRATE_TEXT.format(site=arguments.site) if arguments.no_ssh and schema_changed else ("  cd ~/www/%s\n  php app/bin/migrate.php\n  □ エラーが出ず、最後に「テーブルを確認しました」と出ることを確かめる\n"
+        "migrate_step": NO_SSH_MIGRATE_TEXT.format(site=arguments.site) if arguments.no_ssh and schema_changed else ("  cd ~/www/%s\n  php " + app_root + "/bin/migrate.php\n  □ エラーが出ず、最後に「テーブルを確認しました」と出ることを確かめる\n"
                          "  □ 出た行（「〜を追加」「〜を作り直した」）を開発担当に送る\n" % arguments.site) if schema_changed else "  今回は要りません。\n",
         "faq_step": FAQ_STEP_TEXT if FAQ_STANDARD_PATH in added_path_list + modified_path_list else "",
-        "notice_step": ((NO_SSH_NOTICE_STEP_TEXT if arguments.no_ssh else NOTICE_STEP_TEXT).format(site=arguments.site, signature=NOTICE_AI_SIGNATURE)
+        "notice_step": ((NO_SSH_NOTICE_STEP_TEXT if arguments.no_ssh else NOTICE_STEP_TEXT).format(site=arguments.site, signature=NOTICE_AI_SIGNATURE, app_root=app_root)
                         if notice_text is not None else ""),
     }
     if notice_text is not None:
@@ -332,6 +367,7 @@ def main():
         folder_values = dict(format_values,
                              folder_label=folder_label(folder_path),
                              folder_path=(folder_path + "/") if folder_path else "",
+                             folder_destination=server_folder(folder_path),
                              added_count=sum(1 for path in folder_upload_list if mark_by_path[path] == "追加"),
                              modified_count=sum(1 for path in folder_upload_list if mark_by_path[path] == "変更"),
                              deleted_count=len(folder_delete_list),

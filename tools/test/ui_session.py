@@ -29,7 +29,13 @@ REQUEST_FORM = {"action": "create", "kind": "improvement", "urgency": "normal", 
 PROBE_JS = """
 (function () {
   var realSetInterval = window.setInterval;
-  window.setInterval = function (callback, delay) { return realSetInterval(callback, delay === 60000 ? 1200 : delay); };
+  // 自動保存（60 秒）は 1.2 秒に、予告の様子見（20 秒。K-095）は 0.8 秒にする。
+  // localStorage の __slowAutosave が 1 なら自動保存は 60 秒のまま（予告による保存だと見分けるため）
+  var keepAutosave = false;
+  try { keepAutosave = localStorage.getItem('__slowAutosave') === '1'; } catch (storageError) { keepAutosave = false; }
+  window.setInterval = function (callback, delay) {
+    return realSetInterval(callback, delay === 60000 ? (keepAutosave ? 60000 : 1200) : delay === 20000 ? 800 : delay);
+  };
   window.__requests = [];
   var realFetch = window.fetch;
   window.fetch = function (url, options) {
@@ -140,6 +146,36 @@ def main():
         check("通信が切れたまま保存を押すと、送らずに知らせる", wait_notice("通信できないため、送信していません"), notice_text())
         b.eval("window.__offline = false; true")
         check("通信が戻ると自動保存される", wait_status("自動保存しました"), status_text())
+
+        section("G-04", "強制ログアウト・メンテナンスの予告で、入力をすぐ下書きに保存する（K-095）")
+        writable_db = sqlite3.connect(a.db, timeout=10, isolation_level=None)
+        b.eval("localStorage.setItem('__slowAutosave', '1'); true")
+        for notice_kind, expected_text in (("logout", "まもなくログインが切られます"), ("maintenance", "まもなくメンテナンスのため保存できなくなります")):
+            b.goto(edit_url)
+            typed_text = "予告の確かめ_" + notice_kind
+            b.fill(duties, typed_text)
+            time.sleep(1.5)
+            check("準備（%s）: 予告の前は、まだ保存されていない（自動保存は 60 秒のまま）" % notice_kind, "自動保存しました" not in status_text(), status_text())
+            if notice_kind == "logout":
+                writable_db.execute("INSERT INTO forced_logouts (user_id, actor_id, actor_name, actor_role, reason, created_at, logout_at) "
+                                    "VALUES (?, ?, '検証', 'システム管理者', '予告の確かめ', datetime('now', 'localtime'), datetime('now', 'localtime', '+60 seconds'))",
+                                    (users["ippan_a1"]["id"], users["admin01"]["id"]))
+            else:
+                start_time = time.time() + 120
+                writable_db.execute("INSERT OR REPLACE INTO app_state (name, value) VALUES ('maintenance', ?)", (json.dumps({
+                    "until": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(start_time + 3600)), "message": "", "started_by": users["admin01"]["id"],
+                    "started_at": time.strftime("%Y-%m-%d %H:%M:%S"), "starts_at": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(start_time)),
+                    "export_pending": False}, ensure_ascii=False),))
+            check("予告が出ると、自動保存の欄に知らせが出る（%s）" % notice_kind, wait_status(expected_text), status_text())
+            check("予告を見て、すぐに下書きに保存する（%s）" % notice_kind, wait_status("自動保存しました"), status_text())
+            requests = b.eval("window.__requests") or []
+            check("様子見は session_check.php?peek=1 に送る（%s）" % notice_kind, any("session_check.php?peek=1" in r[0] and r[1] == 200 for r in requests), requests[-5:])
+            writable_db.execute("DELETE FROM forced_logouts WHERE user_id = ? AND applied_at IS NULL", (users["ippan_a1"]["id"],))
+            writable_db.execute("DELETE FROM app_state WHERE name = 'maintenance'")
+            b.goto(edit_url)
+            check("開き直すと、予告で保存した入力が残る（%s）" % notice_kind, b.eval("document.querySelector('%s').value" % duties) == typed_text)
+        b.eval("localStorage.removeItem('__slowAutosave'); true")
+        writable_db.close()
 
         section("共通", "ログインが切れたまま送っても、入力が失われない")
         b.fill(duties, "切れたまま保存")
