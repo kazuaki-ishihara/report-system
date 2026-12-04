@@ -3,7 +3,7 @@
 | 項目 | 内容 |
 |---|---|
 | 最終更新 | 2026-12-04 |
-| ブランチ | **本筋は `dev_ono_check8_3_tanka`**（`dev_ono_check8_3` の `891b9e6` から派生。業務の振り返り（G-29）を含む）。`dev_ono_check8_3`（PHP 8.3 が前提）と `dev_ono_check`（PHP 7.4 の書き方）は参照用 |
+| ブランチ | **本筋は `dev_ono_check8_3_tanka`**（`dev_ono_check8_3` の `891b9e6` から派生。業務の振り返り（G-29）を含む）。`dev_ono_check8_3`（PHP 8.3 が前提）は参照用。`dev_ono_check`（PHP 7.4 の書き方）は廃止し、最後の版をタグ `archive/dev_ono_check`（`19c2cdb`）で残してある |
 | 内容 | 月次報告システムの見直し版（設計書・実装・検証） |
 
 > Claude Code で再開する場合は「dev_ono_check8_3_tanka の docs/work_resume.md を読んで作業を再開して」と伝える。
@@ -13,7 +13,7 @@
 ## 1. 守るルール
 
 - **`main` は参照のみ。絶対に変更しない**（編集・コミット・マージ・push・main 向けのプルリクエストをしない）。
-- 作業・コミットは `dev_ono_check`（`C:\ReportSystem\dev`）と `dev_ono_check8_3`（`C:\ReportSystem\dev8_3`）だけ。PHP 8.3 の書き方（match 式など）を使う直しは `dev_ono_check8_3` に入れる。PHP のバージョンに関係しない直しをどちらに入れるか迷ったら確かめる。**push は指示があったときだけ**行う。
+- 作業・コミットは本筋の `dev_ono_check8_3_tanka`（`C:\ReportSystem\dev8_3_tanka`）で行う。`dev_ono_check8_3` に別に直しを入れるかは、迷ったら確かめる。`dev_ono_check` は廃止したので、作り直さず、push もしない。**push は指示があったときだけ**行う。
 - コミットメッセージと文書に、会話の内容や経緯（「○日決定」など）を書かない。細かいコミットは push の前にまとめる。
 - パスワード・秘密情報・実データの DB・暗号化の鍵をリポジトリに入れない（`.gitignore` で除外済み）。
 - ソフトウェアのインストールは上長の了解を得てから。
@@ -23,7 +23,7 @@
 
 ```text
 C:\ReportSystem\
-├── dev\     リポジトリ本体（dev_ono_check）
+├── dev\     リポジトリ本体（.git がある。ブランチは無く、`archive/dev_ono_check` の版を出したまま。ここではコミットしない）
 ├── dev8_3\  dev_ono_check8_3 の作業ツリー（git worktree。PHP 8.3 対応。DB・鍵・config.local.php は dev から写した）
 ├── dev8_3_tanka\  dev_ono_check8_3_tanka の作業ツリー（git worktree。本筋。DB・鍵・config.local.php は dev8_3 から写した）
 ├── php-8.3.36-x86\  32 ビット版の PHP（ローカル検証環境の一式 --x86 が同梱する）

@@ -2,7 +2,7 @@
 
 | 項目 | 内容 |
 |---|---|
-| ブランチ | `dev_ono_check`（`main` の `9ffe3e5` から派生） |
+| ブランチ | `dev_ono_check`（`main` の `9ffe3e5` から派生）で始めた。今の本筋は `dev_ono_check8_3_tanka`（`dev_ono_check` は廃止。タグ `archive/dev_ono_check`） |
 | 版 | 0.1（たたき台） |
 | 作成日 | 2026-11-12 |
 | 状態 | 検討中。石原課長への共有前 |

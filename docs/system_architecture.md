@@ -189,11 +189,11 @@ flowchart LR
     subgraph GH[GitHub（リポジトリ）]
         MAIN["main<br/>（依頼元の課長が管理）"]
         FEAT["feature/dynamic-report-fields<br/>（課長が開発中）"]
-        DEV["dev_ono_check<br/>（見直し版の開発）"]
+        DEV["dev_ono_check8_3_tanka<br/>（見直し版の開発。本筋）"]
     end
 
     subgraph WIN[開発用の Windows PC]
-        WD["作業フォルダ<br/>（dev_ono_check）"]
+        WD["作業フォルダ<br/>（dev_ono_check8_3_tanka）"]
         WM["main の参照用<br/>（読み取り専用）"]
         WC["ローカル検証環境<br/>PHP 組み込みサーバー<br/>127.0.0.1:8000<br/>DB はコピー"]
     end
