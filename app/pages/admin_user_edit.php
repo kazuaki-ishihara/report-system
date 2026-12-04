@@ -232,7 +232,7 @@ if (is_post()) {
         }
         rk_cancel();
     } elseif ($target !== null && $action === 'codes_issue') {
-        // 予備のコードの発行（2 段階認証が未設定の人。補佐（開発担当）だけ。本人への知らせと記録を残す。2026-11-26）
+        // 予備のコードの発行（2 段階認証が未設定の人。補佐（開発担当）だけ。本人への知らせと記録を残す）
         $tid = (int) $target['id'];
         if (!is_admin_deputy_lead($user)) {
             error_page(403);

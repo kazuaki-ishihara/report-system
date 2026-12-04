@@ -252,8 +252,6 @@ def capture_all(camera, php_path, environment, database_path):
     today = datetime.date.today()
     previous_month = (today.replace(day=1) - datetime.timedelta(days=1)).strftime("%Y-%m")
     current_month = today.strftime("%Y-%m")
-    month_before_previous = (today.replace(day=1) - datetime.timedelta(days=1)).replace(day=1) - datetime.timedelta(days=1)
-    older_month = month_before_previous.strftime("%Y-%m")
     database = sqlite3.connect("file:%s?mode=ro" % database_path, uri=True)
     sample_report_id = database.execute("SELECT id FROM report_records WHERE user_id = ? AND period = ?",
                                         (users["ippan_a1"]["id"], previous_month)).fetchone()[0]
@@ -339,6 +337,8 @@ def capture_all(camera, php_path, environment, database_path):
         camera.login("ippan_a1")
         camera.shoot("m03_01_home_member", [mark("h2", text="の報告", label=1, up="section"), mark("h2", text="回答待ちのコメント", label=2, up="section"),
                                             mark(".app-menu summary", label=3)], scroll="top")
+        # ホームの画面の入口（K-096）: まとまりごとのカード
+        camera.shoot("m03_05_home_cards", [mark(".menu-card", label=1, nth=0), mark(".menu-card-links a", label=2, nth=0)])
         browser.click(".app-menu summary")
         time.sleep(0.2)
         camera.shoot("m03_02_menu_open", [mark(".app-menu summary", label=1), mark(".app-menu > :not(summary)", label=2)], scroll="top")

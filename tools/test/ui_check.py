@@ -280,13 +280,17 @@ def main():
         # ---- 管理画面（管理者） ----
         section("G-21", "管理画面（管理者）")
         check("管理者がログインできる", login("admin01"))
-        check("課のない管理者のホームには、報告の欄の代わりに管理画面への入口が出る",
-              "今月の報告を作る" not in b.text() and "所属の課が設定されていません" not in b.text() and b.exists(".shortcut-list"))
+        check("課のない管理者のホームには、報告の欄の代わりに画面の入口のカードが出る（K-096）",
+              "今月の報告を作る" not in b.text() and "所属の課が設定されていません" not in b.text() and b.exists(".menu-card-list .menu-card"))
         b.click(".app-menu summary")
         time.sleep(0.2)
         shot("menu_admin")
-        check("メニューが見出し（報告・確認・管理・目標管理・精算）で分かれる",
-              b.eval("Array.prototype.map.call(document.querySelectorAll('.app-menu .menu-group'), function (groupLabel) { return groupLabel.textContent; }).join(',')") == "報告,確認,管理,目標管理,精算,アカウント")
+        adminMenuGroupText = b.eval("Array.prototype.map.call(document.querySelectorAll('.app-menu .menu-group'), function (groupLabel) { return groupLabel.textContent; }).join(',')")
+        check("課のない管理者のメニューは、まとまり（ホーム・確認・課の設定・システムの管理・ヘルプ・アカウント）で分かれ、報告・目標と精算は出ない（K-096）",
+              adminMenuGroupText == "ホーム,確認,課の設定,システムの管理,ヘルプ・アカウント", adminMenuGroupText)
+        check("システムの管理の中は、受け付け・知らせ／組織とアカウント／保守に分かれる（K-096）",
+              b.eval("Array.prototype.map.call(document.querySelectorAll('.app-menu .menu-subgroup'), function (subgroupLabel) { return subgroupLabel.textContent; }).join(',')")
+              == "受け付け・知らせ,組織とアカウント,保守")
         b.goto(a.base + "/admin/org.php?tab=departments&edit=1")
         shot("org_department_edit")
         check("課の編集の欄が、課の一覧より上に出る",
@@ -410,7 +414,7 @@ def main():
             answer_shown = b.wait_until("Array.prototype.some.call(document.querySelectorAll('#faq-chat .chat-choices button'), function (choiceButton) { return choiceButton.textContent === '解決した' && !choiceButton.disabled; })")
             check("「もう一度送る」で、入れ直さずに答えが出る（%s）" % failure_mode, answer_shown, b.eval(last_bot_text_js))
 
-        # ---- 分野を聞き返したあと「解決した」で戻しても、分野のボタンの並びが重ならない（他の端末の指摘。2026-11-18） ----
+        # ---- 分野を聞き返したあと「解決した」で戻しても、分野のボタンの並びが重ならない ----
         section("G-25", "「解決した」で戻しても、分野のボタンの並びが重ならない")
         b.goto(a.base + "/faq.php")
         category_row_count_js = "document.querySelectorAll('#faq-chat .faq-chat-log > .chat-choices:not([hidden])').length"
@@ -429,7 +433,7 @@ def main():
         check("前提: 分野を聞き返すと、分野のボタンの並びが増える", (rows_after_vague or 0) >= 3, rows_after_vague)
         check("「解決した」で戻すと、分野のボタンの並びは最初の 1 つだけになる", rows_after_reset == 1, rows_after_reset)
 
-        # ---- 「質問として送る」の入力の誤りで、チャットのやり取りが消えない（G-25 §2.2。他の端末の指摘。2026-11-18） ----
+        # ---- 「質問として送る」の入力の誤りで、チャットのやり取りが消えない（G-25 §2.2） ----
         section("G-25", "「質問として送る」の入力の誤りで、チャットのやり取りが消えない")
         check("確認者がログインできる（質問として送る）", login("leader_a"))
         b.goto(a.base + "/faq.php")

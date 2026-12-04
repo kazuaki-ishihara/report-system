@@ -4,7 +4,7 @@
 |---|---|
 | URL | `/faq.php`（GET・POST）、`/admin/faq_logs.php`（GET・POST。よくある質問の記録。§2.7。`?csv=log`・`?csv=maintenance` で CSV を出す、POST `action=faq_csv_preview`・`faq_csv_apply` で CSV を取り込む。§2.19）。`?q=<知りたいこと>` で探す（`&format=json` でチャットの答え）、`?category=<分野>` で分野の質問（`&format=json` も）、`?screen=<画面の番号>&from=<開いていた画面>`（「この画面の使い方」から来たとき）、`?edit=<ID>` で直す、`?request=<要望ID>` で要望・依頼の質問から載せる |
 | ファイル | `app/pages/faq.php`、`app/views/faq.php`、`app/pages/admin_faq_logs.php`、`app/views/admin_faq_logs.php`、`app/lib/faq_chat_log.php`（チャットの記録）、`app/lib/faq_csv.php`（CSV。§2.19）、`app/lib/faq_standard.php`（標準のよくある質問）、`app/lib/notice.php`（探す: `faq_search()`）、`app/lib/support_request.php`（送る: `support_request_validate()`・`support_request_create()`） |
-| 利用者 | 見る・探す: 全員（メニューの見出し「アカウント」に「よくある質問」）。見つからない質問を送る: 課長・確認者（G-22 で出せる人）。書く・直す・消す・並べ替える: システム管理者・補佐 |
+| 利用者 | 見る・探す: 全員（メニューの「ヘルプ・アカウント」に「よくある質問」）。見つからない質問を送る: 課長・確認者（G-22 で出せる人）。書く・直す・消す・並べ替える: システム管理者・補佐 |
 | 段階 | 3 |
 
 ---
@@ -170,7 +170,7 @@ JavaScript が無いときは、入れて「送る」で `?q=` の画面を開�
 | 表が無い DB | 画面を開いたときに無ければ作る（`faq_chat_log_ensure_table()`。`schema.php` にも載せる） |
 | 操作の記録 | 質問の文は `access_logs` に残さない。記録の画面を見たことは `admin faq_chat_logs:view;days=<日数>` |
 
-**よくある質問の記録の画面（`/admin/faq_logs.php`）**: システム管理者・補佐（メニューの見出し「管理」に「よくある質問の記録」。管理のトップにカード。7 日の答えられなかった質問の数、不適切な表現があれば目立つ札）。部下・確認者・課長は 403。
+**よくある質問の記録の画面（`/admin/faq_logs.php`）**: システム管理者・補佐（メニューの「システムの管理」の「受け付け・知らせ」に「よくある質問の記録」。管理のトップにカード。7 日の答えられなかった質問の数、不適切な表現があれば目立つ札）。部下・確認者・課長は 403。
 
 | 欄 | 内容 |
 |---|---|

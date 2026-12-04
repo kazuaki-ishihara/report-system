@@ -720,6 +720,8 @@ DOC_CATALOG = [
         ("basic_design.md", "基本設計書。機能の一覧・画面の一覧・組織と利用の範囲・暗号化・保管期限"),
         ("system_architecture.md", "システムの構成。サーバーの配置・PHP・DB・鍵・バックアップ・反映のしかた"),
         ("redesign_plan.md", "見直しの計画（記録。今の実装と違ってよい）"),
+        ("file_map.md", "ファイルマップ。リポジトリの各ファイルが何をするものか（tools/lib/doc_maps.py で作る）"),
+        ("python_commands.md", "Python のコマンドの一覧。道具ごとの動かし方と引数（tools/lib/doc_maps.py で作る）"),
     ]),
     ("詳細設計", [
         ("detailed_design/README.md", "詳細設計書の目次"),

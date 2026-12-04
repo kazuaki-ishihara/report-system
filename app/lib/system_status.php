@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 // ====================================================================
-// 本番のデータの保守 第 1 段: 調べる入口（G-28・K-079。2026-12-01）
+// 本番のデータの保守 第 1 段: 調べる入口（G-28・K-079）
 //   - エラーの記録（error_events）: エラーごとにお問い合わせ番号を付け、画面の場所・利用者・種類・場所・呼び出しの経路を残す
 //   - システムの状態: 上げてある版・PHP の版と拡張・DB の大きさ・バックアップ・セッションの置き場所・定期実行・管理する人の最後のログイン
 // 見られるのは、システム管理者と補佐（開発担当）だけ（has_admin_authority()）。ふつうのログインで、スマホ・タブレットでも見られる。
@@ -113,15 +113,15 @@ function system_build_info(): ?array
 
 /**
  * 運用中の版の表示（管理のトップ・DB の保守・システムの状態で同じ文にする）。
- * $withBranch: ブランチの名前も出すか（管理のトップ・DB の保守・システムの状態では、管理者と補佐全員に出す。K-086）。
+ * ブランチの名前も、管理者と補佐全員に出す（K-086）。記録にブランチが無ければ、日時だけ。
  */
-function system_build_label(bool $withBranch): string
+function system_build_label(): string
 {
     $buildInfo = system_build_info();
     if ($buildInfo === null) {
         return '記録なし（一式の道具で上げた版ではありません。開発・検証の環境）';
     }
-    $branchText = $withBranch && (string) ($buildInfo['branch'] ?? '') !== '' ? (string) $buildInfo['branch'] . '。' : '';
+    $branchText = (string) ($buildInfo['branch'] ?? '') !== '' ? (string) $buildInfo['branch'] . '。' : '';
     return (string) ($buildInfo['commit'] ?? '?') . '（' . $branchText . '一式を作った日時 ' . (string) ($buildInfo['built_at'] ?? '?') . '）';
 }
 
@@ -136,7 +136,7 @@ function system_status_rows(): array
     $add = function (string $label, string $value, bool $isProblem = false) use (&$rowList): void {
         $rowList[] = ['label' => $label, 'value' => $value, 'is_problem' => $isProblem];
     };
-    $add('上げてある版', system_build_label(true));
+    $add('上げてある版', system_build_label());
     $add('PHP の版', PHP_VERSION . (version_compare(PHP_VERSION, '8.3.0', '<') ? '（8.3 より古い。このシステムは 8.3 が前提）' : ''), version_compare(PHP_VERSION, '8.3.0', '<'));
     // 使っている拡張だけを出す（sodium は使わない。保守用の鍵の暗号と署名は openssl で行う。K-084）
     foreach (['pdo_sqlite' => 'DB（SQLite）', 'openssl' => '暗号化・保守用の鍵の暗号と署名', 'mbstring' => '日本語の文字', 'zip' => 'Excel の出力'] as $extensionName => $usage) {

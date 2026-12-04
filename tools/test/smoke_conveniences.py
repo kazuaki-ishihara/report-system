@@ -139,7 +139,7 @@ def main():
     check("J: もう一度取り込んでも重ならない（載っていない質問だけ足す）", database.execute("SELECT COUNT(*) FROM faq_entries").fetchone()[0] == faq_count_after)
     check("J: 取り込んだ質問に分野が入る", database.execute("SELECT COUNT(*) FROM faq_entries WHERE category = 'login'").fetchone()[0] >= 10)
     check("J: 取り込みを記録に残す", database.execute("SELECT COUNT(*) FROM access_logs WHERE target LIKE 'faq:import_standard;added=%'").fetchone()[0] == 2)
-    # 質問の文を変えた標準の質問（FAQ_STANDARD_RENAMED_QUESTIONS）: 前の文のまま載っている行は、取り込みで今の文に書き換え、二重に足さない（2026-11-26）
+    # 質問の文を変えた標準の質問（FAQ_STANDARD_RENAMED_QUESTIONS）: 前の文のまま載っている行は、取り込みで今の文に書き換え、二重に足さない
     renamed_pair_list = re.findall(r"^    '([^']*)' => '([^']*)',$", standard_source.split("FAQ_STANDARD_RENAMED_QUESTIONS")[-1], re.M)
     check("J: 質問の文の対応表がある", len(renamed_pair_list) >= 1, len(renamed_pair_list))
     if renamed_pair_list:
@@ -157,7 +157,7 @@ def main():
               and database.execute("SELECT COUNT(*) FROM faq_entries WHERE question IN (?, ?)", (new_question_a, new_question_b)).fetchone()[0] == 2)
         check("J: 管理者が直していない行は、答えも標準の今の答えになる", database.execute("SELECT answer <> '前の版の答え' AND created_at = updated_at FROM faq_entries WHERE question = ?", (new_question_a,)).fetchone()[0] == 1)
         check("J: 管理者が直した行は、質問の文だけ今の文にし、答えは変えない", database.execute("SELECT answer FROM faq_entries WHERE question = ?", (new_question_b,)).fetchone()[0] == "管理者が直した答え")
-        # 改行の形（CRLF）だけが違う答えは、「答えの直し」に数えない（Windows で取り出したファイルから取り込んだ答え。2026-11-26）
+        # 改行の形（CRLF）だけが違う答えは、「答えの直し」に数えない（Windows で取り出したファイルから取り込んだ答え）
         crlf_question = database.execute("SELECT question FROM faq_entries WHERE created_at = updated_at AND answer LIKE '%' || char(10) || '%' ORDER BY id LIMIT 1").fetchone()[0]
         database.execute("UPDATE faq_entries SET answer = replace(answer, char(10), char(13) || char(10)) WHERE question = ?", (crlf_question,))
         _status_code, _location, faq_admin_html = admin_client.get("/faq.php")
@@ -189,7 +189,7 @@ def main():
     check("CSS・JavaScript の読み込みに更新日時が付く（app.css?v=・app.js?v=）",
           re.search(r'href="[^"]*/css/app\.css\?v=\d+"', faq_page_html) is not None and re.search(r'src="[^"]*/js/app\.js\?v=\d+"', faq_page_html) is not None)
     # 呼びかけだけ（「大変です。」）は「どういったご用件でしょうか。」と聞き返す。断らず、断った回数にも数えない
-    for opener_index in range(6):
+    for _ in range(6):
         _status_code, _location, json_text = member_client.get("/faq.php?format=json&q=" + urllib.parse.quote("大変です。"))
     opener_answer = json.loads(json_text)
     check("J: 「大変です。」は呼びかけとして聞き返し、6 回続けても断らない（返事をしなくならない）",
@@ -210,7 +210,7 @@ def main():
     check("J: 会話: 会話を選ぶと、その会話の発言を古い順に出す",
           "締め日を過ぎてしまった" in conversation_part and "どうすればいい？" in conversation_part
           and conversation_part.index("締め日を過ぎてしまった") < conversation_part.index("どうすればいい？"))
-    _status_code, _location, unrelated_json_text = member_client.get("/faq.php?format=json&q=" + urllib.parse.quote("今日の天気は？"))
+    member_client.get("/faq.php?format=json&q=" + urllib.parse.quote("今日の天気は？"))
     _status_code, _location, follow_json_text = member_client.get("/faq.php?format=json&q=" + urllib.parse.quote("どうすればいい？"))
     check("J: 会話: 関係のない質問のあとは、前の話題を補わない（分野を聞き返す）",
           json.loads(follow_json_text)["vague"] is True and json.loads(follow_json_text)["context"] == "", follow_json_text[:160])
@@ -225,7 +225,7 @@ def main():
               'data-category="admin"' not in other_faq_html and 'id="faq-category-admin"' not in other_faq_html and "システム管理者の引き継ぎ" not in other_faq_html)
         _status_code, _location, json_text = other_client.get("/faq.php?format=json&q=" + urllib.parse.quote("システム管理者が交代する"))
         check("J: %sのチャットでも、管理者・補佐だけの答えを出さない" % other_name, all(not entry["question"].startswith("システム管理者の引き継ぎ") for entry in json.loads(json_text)["matches"]))
-    # J 分野「課の管理・項目（課長）」は、課長・項目管理者・管理者・補佐にだけ見せる（一般の利用者には出さない。2026-11-26 指示）
+    # J 分野「課の管理・項目（課長）」は、課長・項目管理者・管理者・補佐にだけ見せる（一般の利用者には出さない）
     department_question = database.execute("SELECT question FROM faq_entries WHERE category = 'department' ORDER BY sort_order, id LIMIT 1").fetchone()[0]
     for viewer_client, viewer_name, can_see in [(member_client, "部下", False), (leader_client, "主任（確認者）", False), (kacho_client, "課長", True), (admin_client, "管理者", True)]:
         _status_code, _location, json_text = viewer_client.get("/faq.php?format=json&category=department")
@@ -270,7 +270,7 @@ def main():
     for credential_row_id in database.execute("SELECT id FROM faq_chat_logs WHERE distress_level = 'credential' AND handled_at IS NULL").fetchall():
         post_form(deputy_notice_client, "/admin/faq_logs.php", {"action": "distress_handled", "log_id": str(credential_row_id[0])})
     check("J: すべて対応すると、補佐のホームの知らせが消える", "ID・パスワードを求める質問があります" not in deputy_notice_client.get("/index.php")[2])
-    # J 人への暴力を書いた文は、断って、システム管理者と補佐の両方に知らせる（2026-11-17 指示）
+    # J 人への暴力を書いた文は、断って、システム管理者と補佐の両方に知らせる
     violence_result = ask_chat_for_notice(member_client, "管理者を殴りたい")
     violence_row = database.execute("SELECT result, distress_level FROM faq_chat_logs WHERE id = ?", (violence_result["log_id"],)).fetchone()
     check("J: 人への暴力を書いた文には答えを出さず、カウンセリングをすすめる返事にする（断らない）",
@@ -312,7 +312,7 @@ def main():
     gone_matches = json.loads(json_text)["matches"]
     check("J: いなくなっただけの質問には、お悔やみを添えない", gone_matches[:1] and "お悔やみ" not in gone_matches[0]["answer"], gone_matches[:1])
     check("J: 標準の答えに、亡くなったと決めつけたお悔やみを書かない", "亡くなられたときは" not in standard_source)
-    # J 他の端末の確かめで見つかった、緊急の見落とし・取り違え（2026-11-16）
+    # J 他の端末の確かめで見つかった、緊急の見落とし・取り違え
     def ask_alone(client, question_text):
         """1 文だけで聞いたときの答え（聞いたあとに「解決した」を送って会話を終え、次の文に会話の文脈を持ち越さない）"""
         _status_code, _location, alone_json_text = client.get("/faq.php?format=json&q=" + urllib.parse.quote(question_text))
@@ -443,7 +443,7 @@ def main():
           not (set(related_id_list) & {related_row["id"] for related_row in json.loads(related_excluded_json_text).get("matches", [])}))
     check("J: 解決しない: 関係がありそうな質問を出しても、チャットの記録は増やさない",
           database.execute("SELECT COUNT(*) FROM faq_chat_logs").fetchone()[0] == log_count_before_related)
-    # 関係がありそうな質問は、同じ分野を先に出す（言葉 1 つだけで関係の薄い分野へずれない。2026-11-26 の不適当な答えの直し）
+    # 関係がありそうな質問は、同じ分野を先に出す（言葉 1 つだけで関係の薄い分野へずれない）
     smartphone_faq_row = database.execute("SELECT id, category FROM faq_entries WHERE question = 'スマホで 1 問ずつ出る（一覧で見たい）'").fetchone()
     if smartphone_faq_row is not None:
         _status_code, _location, smartphone_related_json_text = leader_client.get("/faq.php?format=json&related=%d&exclude=%d" % (smartphone_faq_row[0], smartphone_faq_row[0]))
@@ -695,7 +695,7 @@ def main():
     until_text = (datetime.datetime.now() + datetime.timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M")
     status_code, _location, _page_html = post_form(admin_client, "/admin/index.php", {"action": "maintenance_start", "until": until_text, "message": "新しい版に入れ替えています"})
     check("F: 管理者がメンテナンス中にできる", database.execute("SELECT COUNT(*) FROM app_state WHERE name = 'maintenance'").fetchone()[0] == 1, status_code)
-    # メンテナンス中は、管理者・補佐のほかの人を追い出し、ログインもさせない（2026-11-26 指示）
+    # メンテナンス中は、管理者・補佐のほかの人を追い出し、ログインもさせない
     status_code, location, _page_html = member_client.get("/index.php")
     check("F: ログインしている部下は、次に画面を開くと追い出される（ログインの画面へ）", status_code in (302, 303) and "/login.php" in (location or ""), (status_code, location))
     check("F: 追い出したあとは、元のセッションでは開けない", member_client.get("/account.php")[0] in (302, 303))

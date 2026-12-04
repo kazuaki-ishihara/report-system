@@ -212,7 +212,6 @@ if (function_exists('zip_read_entries')) {
     $check('G-26', '格納だけの zip も読める', zip_read_entries(zip_store(['a.txt' => '中身'])) === ['a.txt' => '中身']);
     $store = zip_store(['a.txt' => 'abc']);
     $centralAt = strpos($store, "PK\x01\x02");
-    $endAt = strrpos($store, "PK\x05\x06");
     $broken = [
         '終わりの印がない' => 'not a zip',
         '一覧が壊れている' => substr_replace($store, 'XXXX', $centralAt, 4),

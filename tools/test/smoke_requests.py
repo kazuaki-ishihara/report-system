@@ -147,7 +147,7 @@ def main():
     check("出した人が対応の内容（返信）を読める", STAFF_ANSWER in kacho_view_html and "システム管理者" in kacho_view_html)
     _status_code, _location, kacho_home_html = kacho_client.get("/index.php")
     check("開いたあとはホームの「回答あり」が消える", "回答があります" not in kacho_home_html)
-    # 閉じたあとのコメント（不具合 #3。リリース済み・完了・見送りで閉じたあとも、出した人がコメントでき、管理者側の「返信待ち」に数える）
+    # 閉じたあとのコメント（リリース済み・完了・見送りで閉じたあとも、出した人がコメントでき、管理者側の「返信待ち」に数える）
     check("閉じたあとはコメントの欄（閉じたあとのコメント）と「完了」のボタンを出す", "閉じたあとのコメント" in kacho_view_html and 'value="reply"' in kacho_view_html
           and re.search(r'value="ack"[^>]*>\s*完了\s*</button>', kacho_view_html) is not None)
     waiting_before = support_waiting_count(admin_client)
@@ -191,7 +191,7 @@ def main():
     check("取り下げたものには、閉じたあともコメントできない", database.execute(
         "SELECT COUNT(*) FROM support_request_messages WHERE request_id = ?", (withdraw_request_id,)).fetchone()[0] == message_count_before, status_code)
 
-    # ---- 関係する画面（不具合 #4。その人が開ける画面だけを選択肢に出し、ほかの番号は断る） ----
+    # ---- 関係する画面（その人が開ける画面だけを選択肢に出し、ほかの番号は断る） ----
     section("G-22", "関係する画面は、その人が開ける画面だけ")
     _status_code, _location, kacho_form_html = kacho_client.get("/requests/index.php")
     check("課長の選択肢に、開ける画面（提出状況・課の管理）が出る", 'value="G-08"' in kacho_form_html and 'value="G-23"' in kacho_form_html)
@@ -207,17 +207,21 @@ def main():
     check("リンクで開けない画面の番号が来ても、選んだ状態にしない", 'value="G-14"' not in linked_html)
     _status_code, _location, admin_form_html = deputy_client.get("/requests/index.php")
     check("補佐の選択肢には、管理の画面（組織・ユーザー）も出る", 'value="G-14"' in admin_form_html)
+    check("補佐の選択肢には、メニューに無い提出状況（G-08）は出さない（K-096）", 'value="G-08"' not in admin_form_html)
 
     # ---- 補佐が出す（K-087。課の確認者でなくても出せる。システム管理者は受ける側のまま） ----
     section("G-22", "補佐が出す")
     hosa_id = user_info_by_login_id["hosa01"]["id"]
     check("前提: 補佐はどの課の確認者でもない", database.execute(
         "SELECT COUNT(*) FROM department_reviewers WHERE user_id = ?", (hosa_id,)).fetchone()[0] == 0)
+    # 補佐のメニューには提出状況（G-08）が無い（K-096）ので、関係する画面は補佐が開ける組織・ユーザー（G-14）にする
+    deputy_screen = {"screen_code": "G-14"}
     saved_lead_flag = database.execute("SELECT is_admin_deputy_lead FROM users WHERE id = ?", (hosa_id,)).fetchone()[0]
     database.execute("UPDATE users SET is_admin_deputy_lead = 1 WHERE id = ?", (hosa_id,))   # ここから補佐（開発担当）として確かめる
     _status_code, _location, deputy_list_html = deputy_client.get("/requests/index.php")
     check("補佐の一覧に新しく出す欄と、「自分が出したもの」のタブ", 'class="support-request-new"' in deputy_list_html and "自分が出したもの" in deputy_list_html)
-    status_code, deputy_request_id, _page_html = create_request(deputy_client, "補佐からの改善要望", "管理の画面の並びを変えてほしい。")
+    status_code, deputy_request_id, _page_html = create_request(deputy_client, "補佐からの改善要望", "管理の画面の並びを変えてほしい。",
+                                                                 extra_form_values=deputy_screen)
     deputy_row = database.execute("SELECT user_id, department_id, status FROM support_requests WHERE id = ?", (deputy_request_id,)).fetchone()
     check("補佐（開発担当）が出せる（課は空のまま）", status_code in (302, 303) and deputy_row is not None
           and tuple(deputy_row) == (hosa_id, None, "open"), (status_code, deputy_row))
@@ -234,7 +238,7 @@ def main():
     _status_code, _location, kacho_list_html = kacho_client.get("/requests/index.php")
     check("課長の出す欄には「もとの依頼者」を出さない", 'name="origin_user_id"' not in kacho_list_html)
     status_code, origin_request_id, _page_html = create_request(deputy_client, "一般職から受けた要望", "報告の画面の文字を大きくしてほしい（一般職から口頭で）。",
-                                                                extra_form_values={"origin_user_id": str(member_id)})
+                                                                extra_form_values=dict(deputy_screen, origin_user_id=str(member_id)))
     check("もとの依頼者を選んで出せる（DB に残る）", status_code in (302, 303) and database.execute(
         "SELECT origin_user_id FROM support_requests WHERE id = ?", (origin_request_id,)).fetchone()[0] == member_id, status_code)
     _status_code, _location, origin_view_html = admin_client.get("/requests/view.php?id=%d" % origin_request_id)
@@ -247,7 +251,7 @@ def main():
     check("もとの依頼者が無い要望には出さない", "もとの依頼者" not in plain_view_html)
     request_count_before = database.execute("SELECT COUNT(*) FROM support_requests").fetchone()[0]
     status_code, refused_request_id, refused_html = create_request(deputy_client, "選べない人を入れた要望", "管理者を入れる。",
-                                                                   extra_form_values={"origin_user_id": str(user_info_by_login_id["admin01"]["id"])})
+                                                                   extra_form_values=dict(deputy_screen, origin_user_id=str(user_info_by_login_id["admin01"]["id"])))
     check("一覧に無い人（管理者）は、もとの依頼者にできない", refused_request_id == 0 and "もとの依頼者は、一覧から選んでください" in refused_html
           and database.execute("SELECT COUNT(*) FROM support_requests").fetchone()[0] == request_count_before, status_code)
     status_code, kacho_origin_request_id, _page_html = create_request(kacho_client, "課長が送ったもとの依頼者", "選べないはず。",
@@ -257,7 +261,7 @@ def main():
     database.execute("UPDATE users SET is_admin_deputy_lead = 0 WHERE id = ?", (hosa_id,))
     try:
         status_code, ordinary_request_id, _page_html = create_request(deputy_client, "ふつうの補佐からの質問", "記録の画面の見方を教えてほしい。", kind="question",
-                                                                      extra_form_values={"origin_user_id": str(member_id)})
+                                                                      extra_form_values=dict(deputy_screen, origin_user_id=str(member_id)))
         check("ふつうの補佐も出せる", status_code in (302, 303) and ordinary_request_id > 0, status_code)
         check("ふつうの補佐（監査役）は、もとの依頼者を選べない（送っても残らない・欄も出ない）", database.execute(
             "SELECT origin_user_id FROM support_requests WHERE id = ?", (ordinary_request_id,)).fetchone()[0] is None

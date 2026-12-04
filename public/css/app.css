@@ -42,6 +42,11 @@ body {
   font-family: var(--font-body);
   font-size: 16px;
   line-height: 1.6;
+  /* 画面全体を文節で折り返す（「対応依 / 頼」のように語の途中で折れない。Chrome・Edge 119 以降。ほかのブラウザーは今までどおり）。
+     行頭に「、」「。」などを置かない。長い英数字（URL など）は枠からはみ出さないよう途中でも折り返す */
+  word-break: auto-phrase;
+  line-break: strict;
+  overflow-wrap: break-word;
 }
 a { color: var(--primary); }
 .app-header {
@@ -212,6 +217,36 @@ details summary { cursor: pointer; color: var(--primary); }
 /* ---- メニューの見出し・管理画面の見た目 ---- */
 .app-menu nav .menu-group { padding: 8px 16px 2px; font-size: 0.75rem; color: var(--muted); font-weight: 700; letter-spacing: 0.05em; border-top: 1px solid var(--line); }
 .app-menu nav .menu-group:first-child { border-top: none; }
+.app-menu nav .menu-subgroup { padding: 6px 16px 0 24px; font-size: 0.72rem; color: var(--muted); }
+/* 管理画面どうしの切り替え: 小分けごとにまとめる（K-096） */
+.admin-section-tabs .admin-tab-group { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0 12px 4px 0; }
+.admin-section-tabs .admin-tab-group-label { font-size: 0.72rem; color: var(--muted); font-weight: 700; margin-right: 2px; }
+.admin-card-group { font-size: 1.05rem; margin: 20px 0 8px; padding-left: 8px; border-left: 4px solid var(--primary); }
+/* ホームの画面の入口（K-096）: まとまりごとのカード */
+.menu-card-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.menu-card { border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; background: var(--card-bg, var(--bg)); }
+.menu-card h3 { margin: 0 0 4px; font-size: 1.05rem; color: var(--primary); }
+.menu-card .note { margin: 0 0 8px; }
+.menu-card-subgroup { margin: 8px 0 4px; font-size: 0.8rem; font-weight: 700; color: var(--muted); }
+.menu-card-links { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; }
+.menu-card-links a { display: block; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--button-bg); color: var(--text); text-decoration: none; font-weight: 700; }
+.menu-card-links a:hover { border-color: var(--primary); background: var(--row-hover-bg); }
+.menu-card > summary { list-style: none; }
+.menu-card > summary::-webkit-details-marker { display: none; }
+@media (min-width: 721px) {
+  .menu-card > summary { pointer-events: none; }   /* PC はたたまない */
+}
+@media (max-width: 720px) {
+  /* スマートフォン: まとまりの名前だけを並べ、押すと開く（ホームが長くなりすぎないように） */
+  .menu-card-list { gap: 8px; }
+  .menu-card { padding: 0; }
+  .menu-card > summary { cursor: pointer; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; }
+  .menu-card > summary h3 { margin: 0; }
+  .menu-card > summary::after { content: "＋"; color: var(--primary); font-weight: 700; }
+  .menu-card[open] > summary::after { content: "－"; }
+  .menu-card[open] { padding-bottom: 12px; }
+  .menu-card > :not(summary) { margin-left: 14px; margin-right: 14px; }
+}
 .card.wide h1 { margin-top: 0; }
 .table thead th { position: sticky; top: 0; z-index: 1; }
 .table tbody tr:nth-child(even) td { background: var(--row-alt-bg); }

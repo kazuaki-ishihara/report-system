@@ -65,7 +65,7 @@ def main():
     department_manage_path_a = "/admin/department.php?dept=%d" % department_a_id
 
     def post_with(client, path, form_values):
-        status_code, _location, page_html = client.get(path)
+        _status_code, _location, page_html = client.get(path)
         form_values = dict(form_values, csrf_token=csrf(page_html), request_key=os.urandom(16).hex())
         return client.post(path, form_values)
 
@@ -307,7 +307,7 @@ def main():
         return ("\ufeff" + output_buffer.getvalue()).encode("utf-8")
 
     def upload_csv(csv_bytes):
-        status_code, _location, bulk_html = admin_client.get("/admin/org.php?tab=bulk")
+        _status_code, _location, bulk_html = admin_client.get("/admin/org.php?tab=bulk")
         return admin_client.post_file("/admin/org.php?tab=bulk", {"csrf_token": csrf(bulk_html), "action": "bulk_preview"}, "org_csv", "org.csv", csv_bytes)
 
     # 列の番号: 0 ログイン ID、2 所属の課、3 ライン、4 役割、5 担当のライン、6 項目管理者、7 有効
@@ -414,7 +414,7 @@ def main():
     _status_code, _location, org_html = admin_client.get("/admin/org.php?tab=departments&new=1")
     check("並び順の入力欄に max=\"999999\" がある", 'name="sort_order" type="number" min="0" max="999999"' in org_html)
 
-    # 無効の課は、課の一覧にふだんは出さない（2026-12-01 指示）
+    # 無効の課は、課の一覧にふだんは出さない
     post_org("/admin/org.php?tab=departments&new=1", {"action": "dept_save", "name": "無効の確かめの課", "sort_order": "10"})
     inactive_department_id = database.execute("SELECT id FROM departments WHERE name = '無効の確かめの課'").fetchone()
     inactive_department_id = inactive_department_id[0] if inactive_department_id else 0

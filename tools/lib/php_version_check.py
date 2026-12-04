@@ -61,7 +61,7 @@ HTTP_USER_AGENT = "php-version-check/1.0"
 HTTP_TIMEOUT_SECONDS = 30
 APPLY_BACKUP_FILE_NAME = "php_apply_backup.json"
 
-# さくらのレンタルサーバーで選べる PHP（系列 => 提供の版）。さくらのお知らせ n-2700（2026-11-09 更新。PHP2Shell の対応後）による。
+# さくらのレンタルサーバーで選べる PHP（系列 => 提供の版）。さくらのお知らせ n-2700（PHP2Shell の対応後）による。
 # 8.4 以降は選べない。さくらが新しい系列を出したら、ここを直す
 SAKURA_PROVIDED_VERSION_BY_BRANCH = {"8.3": "8.3.36", "8.2": "8.2.35", "8.1": "8.1.34", "8.0": "8.0.30", "7.4": "7.4.33"}
 SAKURA_NOTICE_URL = "https://help.sakura.ad.jp/notification/n-2700/"

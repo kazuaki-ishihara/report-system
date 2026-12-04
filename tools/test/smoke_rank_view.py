@@ -136,7 +136,7 @@ def main():
     for login_id in ("kacho_a", "leader_a"):
         clients.pop(login_id, None)
 
-    # ---- 課の管理の仕方とライン（K-090。不具合 #1） ----
+    # ---- 課の管理の仕方とライン（K-090） ----
     seed_team_id = database.execute("SELECT team_id FROM department_reviewers WHERE department_id = ? AND user_id = ?", (department_id, uid("leader_a"))).fetchone()[0]
     check("前提: テストデータで、主任 leader_a は A 課のラインの担当", seed_team_id is not None)
     # ippan_a2 を 2 人目の課長代理（確認者）にして、課長代理どうし・ライン・主任を確かめる
@@ -176,7 +176,7 @@ def main():
     expect("ラインごとの課の課長代理（ライン 1）", "dairi_a", {"ippan_a1"})
     expect("ラインごとの課の課長代理（ライン 2）", "ippan_a2", {"leader_a"})
     expect("ラインごとの課の課長", "kacho_a", {"ippan_a1", "leader_a", "dairi_a", "ippan_a2"})
-    # ラインごとの課で、担当のラインが決まっていない課長代理は、ラインに入っていない人だけ（隣のラインは見ない。不具合 #1 の ②）
+    # ラインごとの課で、担当のラインが決まっていない課長代理は、ラインに入っていない人だけ（隣のラインは見ない）
     database.execute("UPDATE department_reviewers SET team_id = NULL WHERE department_id = ? AND user_id = ?", (department_id, uid("ippan_a2")))
     clients.pop("ippan_a2", None)
     expect("ラインごとの課の、担当のラインが無い課長代理（ライン 1・2 の人も、同じ課長代理も見ない）", "ippan_a2", set())

@@ -22,8 +22,10 @@ $flashes = take_flashes();
   <details class="app-menu">
     <summary>メニュー</summary>
     <nav>
-      <?php $previousMenuGroupName = ''; foreach (menu_items($user) as $menuItem): ?>
-        <?php if ($menuItem[2] !== $previousMenuGroupName): $previousMenuGroupName = $menuItem[2]; ?><span class="menu-group"><?= h($menuItem[2]) ?></span><?php endif; ?>
+      <?php // まとまりの見出しと、まとまりの中の小分け（K-096）
+      $previousMenuGroupName = ''; $previousMenuSubgroupName = ''; foreach (menu_items($user) as $menuItem): ?>
+        <?php if ($menuItem[2] !== $previousMenuGroupName): $previousMenuGroupName = $menuItem[2]; $previousMenuSubgroupName = ''; ?><span class="menu-group"><?= h($menuItem[2]) ?></span><?php endif; ?>
+        <?php if ($menuItem[3] !== '' && $menuItem[3] !== $previousMenuSubgroupName): $previousMenuSubgroupName = $menuItem[3]; ?><span class="menu-subgroup"><?= h($menuItem[3]) ?></span><?php endif; ?>
         <a href="<?= h(url($menuItem[0])) ?>"><?= h($menuItem[1]) ?></a>
       <?php endforeach; ?>
       <form method="post" action="<?= h(url('/logout.php')) ?>">
@@ -38,7 +40,7 @@ $flashes = take_flashes();
 <main class="app-main<?= ($adminSectionPath ?? null) !== null ? ' admin-main' : '' ?>">
   <?php if (($adminSectionPath ?? null) !== null && $user !== null):
       // 管理画面の道しるべ（G-21）: 「管理 › 区分 › この画面」と、管理画面どうしの切り替え
-      $adminMenuItemList = array_values(array_filter(menu_items($user), function (array $menuItem): bool { return $menuItem[2] === '管理'; }));
+      $adminMenuItemList = admin_menu_items($user);   // 課の設定・システムの管理（K-096）
       $adminSectionLabel = '';
       foreach ($adminMenuItemList as $adminMenuItem) {
           if ($adminMenuItem[0] === $adminSectionPath) {
@@ -52,9 +54,16 @@ $flashes = take_flashes();
         <?php if ($title !== $adminSectionLabel && $adminSectionPath !== '/admin/index.php'): ?> › <span><?= h($title) ?></span><?php endif; ?>
       </p>
       <div class="admin-section-tabs">
-        <?php foreach ($adminMenuItemList as $adminMenuItem): ?>
+        <?php $previousAdminTabGroupName = null; foreach ($adminMenuItemList as $adminMenuItem):
+            // 管理のトップは、どの小分けにも入れず先頭に単独で出す（K-096）
+            $adminTabGroupName = $adminMenuItem[0] === '/admin/index.php' ? '' : ($adminMenuItem[3] !== '' ? $adminMenuItem[3] : $adminMenuItem[2]); ?>
+          <?php if ($adminTabGroupName !== $previousAdminTabGroupName): ?>
+            <?php if ($previousAdminTabGroupName !== null): ?></span><?php endif; $previousAdminTabGroupName = $adminTabGroupName; ?>
+            <span class="admin-tab-group"><?php if ($adminTabGroupName !== ''): ?><span class="admin-tab-group-label"><?= h($adminTabGroupName) ?></span><?php endif; ?>
+          <?php endif; ?>
           <a href="<?= h(url($adminMenuItem[0])) ?>" class="<?= $adminMenuItem[0] === $adminSectionPath ? 'active' : '' ?>"><?= h($adminMenuItem[1]) ?></a>
         <?php endforeach; ?>
+        <?php if ($previousAdminTabGroupName !== null): ?></span><?php endif; ?>
       </div>
     </nav>
   <?php endif; ?>

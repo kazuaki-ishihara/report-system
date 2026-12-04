@@ -32,7 +32,7 @@ $eventLabels = ['key_add' => '鍵の登録', 'key_revoke' => '鍵の取り消し
 ?>
 <section class="card">
   <h1><?= h($title) ?></h1>
-  <p class="note">運用中の版: <?= h(system_build_label(true)) ?></p>
+  <p class="note">運用中の版: <?= h(system_build_label()) ?></p>
   <?php if ($dbMaintMode === 'deputy'): ?>
     <p class="note"><?= h_phrases('補佐（開発担当）が DB の保守をするための承認を出す画面です。補佐（開発担当）の鍵の承認と、保守の承認（14 日）を出す・取り消すことができます。手順はシステム運用のマニュアル §9.13 にあります。') ?></p>
   <?php else: ?>

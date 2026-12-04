@@ -325,7 +325,6 @@ def main():
     check("課を足し、管理担当にできる", new_dept is not None and one("SELECT value FROM app_state WHERE name = 'management_department_id'") == str(new_dept))
     post("admin01", org, "dept_save", {"id": new_dept, "name": "管理担当の課", "sort_order": "5", "is_active": "1"})
     check("管理担当を外せる", one("SELECT value FROM app_state WHERE name = 'management_department_id'") is None)
-    bulk = "/admin/org.php?tab=bulk"
     form = {"display_name": "断る人", "role_title": "一般", "department_id": "", "login_id": "refuse01", "is_active": "1"}
     new_user = "/admin/user_edit.php"
     opened("無い利用者", "admin01", new_user + "?id=99999", 404)
@@ -424,7 +423,7 @@ def main():
     post("admin01", "/requests/view.php?id=%d" % ids[1], "merge", {"merge_into": str(ids[2])})
     refused("まとめ済みの要望へのまとめ", "admin01", view, "merge", {"merge_into": str(ids[1])}, "ほかの要望にまとめられています")
     refused("閉じた要望のまとめ", "admin01", "/requests/view.php?id=%d" % ids[1], "merge", {"merge_into": str(ids[0])}, "閉じた要望")
-    # まとめて閉じた要望には、閉じたあとのコメントもできない（リリース済み・完了・見送りで閉じたものはコメントできる。不具合 #3）
+    # まとめて閉じた要望には、閉じたあとのコメントもできない（リリース済み・完了・見送りで閉じたものはコメントできる）
     refused("まとめて閉じた要望への返信", "kacho_a", "/requests/view.php?id=%d" % ids[1], "reply", {"body": "x"}, "この要望・依頼には返信できません")
     post("admin01", view, "staff_reply", {"status": "reviewing", "body": ""})
     refused("受付後の取り下げ", "kacho_a", view, "withdraw", {}, "未受付のときだけ")

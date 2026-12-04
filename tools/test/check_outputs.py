@@ -30,7 +30,6 @@ import re
 import sqlite3
 import sys
 import tempfile
-import time
 import urllib.parse
 import zipfile
 from xml.etree import ElementTree

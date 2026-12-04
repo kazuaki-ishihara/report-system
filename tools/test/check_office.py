@@ -106,7 +106,7 @@ def main():
                 check_cell_lines("Excel", file_label, cell_line_list)
         libreoffice_path = find_libreoffice()
         if libreoffice_path:
-            convert_result = subprocess.run([libreoffice_path, "--headless", "--convert-to", "csv:Text - txt - csv (StarCalc):9,34,76", "--outdir", os.path.join(work_dir, "libreoffice"),
+            subprocess.run([libreoffice_path, "--headless", "--convert-to", "csv:Text - txt - csv (StarCalc):9,34,76", "--outdir", os.path.join(work_dir, "libreoffice"),
                                              os.path.join(work_dir, "office_check.xlsx")], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=180)
             converted_path = os.path.join(work_dir, "libreoffice", "office_check.csv")
             converted_text = open(converted_path, encoding="utf-8", errors="replace").read() if os.path.isfile(converted_path) else ""

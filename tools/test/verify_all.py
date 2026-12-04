@@ -493,14 +493,16 @@ def main():
         # 操作マニュアル 3 冊（全員・課長と課長代理と主任・システム運用）の HTML（docs/manual/<名前>.html。画像は隣の images/）が、docs/<名前>.md から作り直したものと同じ
         for manual_name in ("operation_manual", "manager_manual", "admin_manual"):
             r.run("操作マニュアルの HTML が最新（%s）" % manual_name, [sys.executable, "-I", os.path.join(ROOT, "tools", "lib", "mdview.py"), os.path.join(ROOT, "docs", manual_name + ".md"), "-o", os.path.join(ROOT, "docs", "manual", manual_name + ".html"), "--check"], default_screen="共通")
+        # ファイルマップ（docs/file_map.md）と Python のコマンドの一覧（docs/python_commands.md）が、各ファイルの頭の説明から作り直したものと同じ
+        r.run("ファイルマップとコマンドの一覧が最新", [sys.executable, "-I", os.path.join(ROOT, "tools", "lib", "doc_maps.py"), "--check"], default_screen="共通")
         # よくある質問のチャットの判定（システムに寄る・グレーゾーン・明確にアウトの入力。tools/test/faq_input_cases.tsv）。サーバー・DB は使わない
         r.run("よくある質問の自動入力検証", [php, os.path.join("tools", "test", "faq_input_check.php")], default_screen="G-25")
         # 部品（前置き・たとえ・中心の言葉・語尾）のすべての組み合わせ（tools/test/faq_combo_cases.txt）。言い方を変えても判定が崩れないか
         r.run("よくある質問の組み合わせ入力検証", [php, os.path.join("tools", "test", "faq_combo_check.php")], default_screen="G-25")
-        # 標準のよくある質問に、見直す前の言い方（部下・（管理者）・班など）が戻っていないか。対応表の行き先が標準にあるか（2026-11-26）
+        # 標準のよくある質問に、見直す前の言い方（部下・（管理者）・班など）が戻っていないか。対応表の行き先が標準にあるか
         r.run("標準のよくある質問の文言", [php, os.path.join("tools", "test", "check_faq_wording.php")], default_screen="G-25")
         if "faq_derived" not in skip and (not only or only & {"faq_derived", "G-25"}):
-            # 標準の質問の文・自動入力検証の入力・ほかの端末の記録（他端末検証/。あれば）を種に、意味を変えない書き換え（表記ゆれ）で判定が変わらないか。
+            # 標準の質問の文・自動入力検証の入力・ほかの端末の記録（他端末検証/ にあれば）を種に、意味を変えない書き換え（表記ゆれ）で判定が変わらないか。
             # 種が多く数分かかるので、全工程か、工程 faq_derived・画面 G-25 を選んだときだけ流す
             r.run("よくある質問の派生入力検証", [php, os.path.join("tools", "test", "faq_derived_check.php")], default_screen="G-25")
         # ライブラリの関数の誤り・異常系（鍵がない・壊れた暗号文・組織の CSV の誤りなど）。使い捨ての DB と鍵

@@ -95,7 +95,7 @@ function security_notice_text(array $notice): string
     }
 }
 
-// ---- 予備のコードの発行（補佐（開発担当）。2026-11-26） ----
+// ---- 予備のコードの発行（補佐（開発担当）） ----
 
 /** 知らせの表が codes_issue を受け付ける形か（migrate.php の前は false） */
 function security_supports_codes_issue(): bool

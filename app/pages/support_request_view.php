@@ -35,7 +35,7 @@ if (is_post()) {
     $typedReplyText = trim(str_replace(["\r\n", "\r"], "\n", post_str('body', false)));
 
     if ($action === 'reply') {
-        // 出した人の返信（続いている間と、リリース済み・完了・見送りで閉じたあと。不具合 #3）
+        // 出した人の返信（続いている間と、リリース済み・完了・見送りで閉じたあと）
         if (!$isRequester) {
             error_page(403);
         }
@@ -52,7 +52,7 @@ if (is_post()) {
         validate_text($typedReplyText, msg('返信'), SUPPORT_REQUEST_BODY_MAX_LENGTH, true, $errorTextList, true);
         conduct_guard($typedReplyText, CONDUCT_UP, 'support_request', $errorTextList);   // 困った書き込み（K-083）
         if (!$errorTextList) {
-            // 閉じたあとのコメントは、自動で「対応検討中」に戻す（K-089。不具合 #3）。「確認しました。」だけの返信は閉じたまま
+            // 閉じたあとのコメントは、自動で「対応検討中」に戻す（K-089）。「確認しました。」だけの返信は閉じたまま
             $isReopening = !$isActive && !support_request_is_ack_text($typedReplyText);
             tx(function () use ($requestId, $userId, $typedReplyText, $isReopening): void {
                 support_request_add_message($requestId, $userId, false, $typedReplyText, $isReopening ? 'reviewing' : null);
@@ -212,7 +212,7 @@ render('support_request_view', [
     'isStaff'        => $isStaff,
     'isRequester'    => $isRequester,
     'isActive'       => $isActive,
-    'canRequesterReply' => support_request_requester_can_reply($requestRow),   // 閉じたあとのコメント（不具合 #3）
+    'canRequesterReply' => support_request_requester_can_reply($requestRow),   // 閉じたあとのコメント
     'errorTextList'  => $errorTextList,
     'typedReplyText' => $typedReplyText,
     'typedStatusCode' => $typedStatusCode,

@@ -13,7 +13,7 @@ const ORG_CSV_COLUMNS = ['ログイン ID', '表示名', '所属の課', 'ライ
 /** 「兼務」の列が無い CSV（2026-11-26 より前に出力したもの）の列。取り込むと、兼務はそのまま */
 const ORG_CSV_COLUMNS_WITHOUT_CONCURRENT = ['ログイン ID', '表示名', '所属の課', 'ライン', '役割', '担当のライン', '項目管理者', '有効'];
 const ORG_CSV_ROLE_LABELS = ['' => '', 'reviewer' => '確認者', 'final' => '課長'];
-/** 前の見出しの名前（「班」を「ライン」に変える前に出力した CSV も取り込めるように、今の名前に読み替える。2026-11-24） */
+/** 前の見出しの名前（「班」を「ライン」に変える前に出力した CSV も取り込めるように、今の名前に読み替える） */
 const ORG_CSV_OLD_COLUMN_NAMES = ['班' => 'ライン', '担当の班' => '担当のライン'];
 
 /**
@@ -301,7 +301,7 @@ function org_csv_plan(string $csvText, int $operatorUserId): array
         }
     }
 
-    // CSV に載っていない有効な人（この人たちは変わらない。行を消しても課から外れないことに気づけるよう、変わる内容と一緒に出す。2026-11-26 指示）
+    // CSV に載っていない有効な人（この人たちは変わらない。行を消しても課から外れないことに気づけるよう、変わる内容と一緒に出す）
     $plan['notInCsvList'] = [];
     foreach (db_all(
         'SELECT u.login_id, u.display_name, d.name AS department_name FROM users u LEFT JOIN departments d ON d.id = u.department_id

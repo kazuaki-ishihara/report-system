@@ -438,7 +438,7 @@ def main():
         b.clear_cookies()
         set_session(maintenance_member_client)
         b.goto(edit_url)
-        check("メンテナンス中: 管理者・補佐でない人は追い出され、ログインの画面にメンテナンス中の知らせが出る（2026-11-26 指示）",
+        check("メンテナンス中: 管理者・補佐でない人は追い出され、ログインの画面にメンテナンス中の知らせが出る",
               "/login.php" in b.eval("location.pathname") and b.eval("!!document.getElementById('maintenance-login-notice')") is True)
         login_as("admin01")
         b.goto(a.base + "/admin/index.php")

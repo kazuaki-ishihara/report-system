@@ -26,7 +26,7 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from lib_http import Client, check, csrf, login, next_login_code, rkey, section, summary  # noqa: E402
+from lib_http import Client, check, csrf, login, rkey, section, summary  # noqa: E402
 
 
 def month_shift(period_text, month_count):
@@ -141,7 +141,7 @@ def main():
     database.execute("UPDATE report_fields SET is_required = 1 WHERE code = 'progress_note'")   # 「進捗の補足」を必須に（「遅延」「その他」のときだけ出る欄）
     submit_status, submit_location, _page = submit("dairi_a", current_period, [full_block("P-0001", "代理の作業", progress="on_track")])
     check("隠れた欄（表示の条件が合わない）は、必須でも空のまま提出できる", report_row("dairi_a", current_period) is not None and report_row("dairi_a", current_period)[1] == "submitted", (submit_status, submit_location))
-    _status_code, _location, required_html = submit("kacho_a", current_period, [full_block("P-0001", "課長の作業", progress="delayed")])
+    submit("kacho_a", current_period, [full_block("P-0001", "課長の作業", progress="delayed")])
     check("表示の条件が合って見えている必須の欄は、空なら提出できない（上の確かめが空振りでないこと）",
           (report_row("kacho_a", current_period) is None or report_row("kacho_a", current_period)[1] == "draft"), report_row("kacho_a", current_period))
     database.execute("UPDATE report_fields SET is_required = 0 WHERE code = 'progress_note'")
@@ -290,7 +290,7 @@ def main():
     manager_client.post("/surveys/survey_edit.php?id=%d" % template_id, {"csrf_token": csrf(survey_html), "request_key": rkey(survey_html), "action": "add_source", "field_id": field_id_by_code["phase"]})
     database.execute("UPDATE adhoc_requests SET is_template = 1 WHERE id = ?", (template_id,))
     _status_code, _location, survey_html = manager_client.get("/surveys/survey_edit.php?id=%d" % template_id)
-    template_status, _location, template_html = manager_client.post("/surveys/survey_edit.php?id=%d" % template_id, {"csrf_token": csrf(survey_html), "request_key": rkey(survey_html), "action": "publish"})
+    template_status, _location, _ = manager_client.post("/surveys/survey_edit.php?id=%d" % template_id, {"csrf_token": csrf(survey_html), "request_key": rkey(survey_html), "action": "publish"})
     check("ひな形は公開できない（400）", template_status == 400 and database.execute("SELECT status FROM adhoc_requests WHERE id = ?", (template_id,)).fetchone()[0] == "draft", template_status)
 
     # ================================================================ G-12

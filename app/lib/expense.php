@@ -19,8 +19,6 @@ const EXPENSE_MAX_AMOUNT = 9999999;
 
 const EXPENSE_PAYMENT_METHODS = ['transfer' => '振込', 'cash' => '現金'];
 const EXPENSE_OFFICES = ['大阪', '東京'];
-/** 様式の種別（様式の選択肢と同じ）。このシステムで受け付けるのは EXPENSE_ACCEPTED_KIND だけ */
-const EXPENSE_KINDS = ['通勤定期', '通勤実費', '業務交通費', 'その他'];
 /** 受け付ける種別（通勤定期だけ。ほかの種別は別のシステムで受け付ける） */
 const EXPENSE_ACCEPTED_KIND = '通勤定期';
 const EXPENSE_TRANSPORTS = ['ＪＲ', '私鉄・地下鉄', 'バス', 'タクシー', 'その他'];

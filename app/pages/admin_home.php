@@ -8,8 +8,8 @@ declare(strict_types=1);
 // ====================================================================
 
 $user = page_start();
-$adminMenuItemList = array_values(array_filter(menu_items($user), function (array $menuItem): bool {
-    return $menuItem[2] === '管理' && $menuItem[0] !== '/admin/index.php';
+$adminMenuItemList = array_values(array_filter(admin_menu_items($user), function (array $menuItem): bool {
+    return $menuItem[0] !== '/admin/index.php';
 }));
 if (!$adminMenuItemList) {
     error_page(403);
@@ -85,6 +85,7 @@ if (is_post()) {
 $cardList = [];
 foreach ($adminMenuItemList as $adminMenuItem) {
     [$sectionPath, $sectionLabel] = $adminMenuItem;
+    $cardGroupLabel = $adminMenuItem[3] !== '' ? $adminMenuItem[3] : $adminMenuItem[2];   // カードを分ける見出し（K-096）
     $statusList = [];
     $descriptionText = '';
     if ($sectionPath === '/admin/fields.php') {
@@ -196,7 +197,7 @@ foreach ($adminMenuItemList as $adminMenuItem) {
             $statusList[] = ['text' => '無い ID でのログイン（未確認） ' . $unknownLoginCount . ' 件', 'isAttention' => true];
         }
     }
-    $cardList[] = ['path' => $sectionPath, 'label' => $sectionLabel, 'description' => $descriptionText, 'statusList' => $statusList];
+    $cardList[] = ['path' => $sectionPath, 'label' => $sectionLabel, 'description' => $descriptionText, 'statusList' => $statusList, 'groupLabel' => $cardGroupLabel];
 }
 
 render('admin_home', [
@@ -205,7 +206,7 @@ render('admin_home', [
     'cardList'                 => $cardList,
     'canManageSystem'          => $canManageSystem,
     'backupStatus'             => $canManageSystem ? backup_status() : null,
-    'buildLabelText'           => $canManageSystem ? system_build_label(true) : '',   // 運用中の版（管理者と補佐全員に、ブランチの名前も出す。K-086）
+    'buildLabelText'           => $canManageSystem ? system_build_label() : '',   // 運用中の版（管理者と補佐全員に、ブランチの名前も出す。K-086）
     'maintenanceState'         => maintenance_state(),
     'maintenancePendingState'  => maintenance_pending_state(),   // 猶予の間（K-095）
     'maintenanceGraceMinutes'  => (int) ceil(maintenance_grace_seconds() / 60),

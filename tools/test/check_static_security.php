@@ -49,11 +49,11 @@ const SQL_METHOD_NAMES = ['query', 'exec', 'prepare'];
 
 /**
  * HTML を組み立てて返す関数（呼ぶ側では安全とし、その代わり定義の return の式を点検する）。
- * 名前が _html・_svg で終わる関数もこれに入る。app/lib を grep して決めた（2026-11-26）:
+ * 名前が _html・_svg で終わる関数もこれに入る。app/lib を grep して決めた:
  *   form_hidden（app/lib/html.php。CSRF の鍵などの hidden の input）、form_badges（app/lib/form.php。決まった文の札）、
  *   h_lines・h_phrases（app/lib/html.php。h() で書き出してから <br> などでつなぐ）
  */
-const HTML_BUILDER_FUNCTION_NAMES = ['form_hidden', 'form_badges', 'h_lines', 'h_phrases'];
+const HTML_BUILDER_FUNCTION_NAMES = ['form_hidden', 'form_badges', 'h_lines', 'h_phrases', 'h_phrases_chunk'];
 
 /** 結果が数・真偽・決まった文字だけになる関数（引数が何でも、SQL・HTML の文字として安全） */
 const ALWAYS_SAFE_FUNCTION_NAMES = [

@@ -103,7 +103,7 @@ const SUPPORT_REQUEST_SCREEN_LABELS = [
 /**
  * 関係する画面のうち、開くのにメニューの入口が要る画面 => その入口（menu_items() のパス）。
  * ここに無い画面（指定しない・全体・ログイン・ホーム・報告・アカウント設定・要望・依頼・よくある質問・そのほか）は、だれでも選べる。
- * 不具合 #4（onion。2026-12-03）: その人の権限では開けない画面を、選択肢に出していた
+ * 開けない画面は選択肢に出さない。
  */
 const SUPPORT_REQUEST_SCREEN_ENTRY_PATHS = [
     'G-07' => '/surveys/manage.php', 'G-08' => '/status/index.php', 'G-09' => '/status/index.php', 'G-10' => '/export/index.php', 'G-11' => '/surveys/manage.php',
@@ -209,7 +209,7 @@ const SUPPORT_REQUEST_BODY_MAX_LENGTH = 2000;
 const SUPPORT_REQUEST_ACTIVE_MAX_COUNT = 30;
 
 /**
- * 閉じたあとも、出した人がコメントできる状態（不具合 #3。2026-12-03）。直しがリリースされたあとに「直っていない」「ありがとう」などを書ける。
+ * 閉じたあとも、出した人がコメントできる状態。直しがリリースされたあとに「直っていない」「ありがとう」などを書ける。
  * 取り下げ・まとめて閉じたもの（merged_into_id がある）は除く。コメントすると管理者側の「返信待ち」に数え、管理者が状態のボタンで戻せる
  */
 const SUPPORT_REQUEST_COMMENTABLE_CLOSED_STATUSES = ['released', 'done', 'declined'];
@@ -247,7 +247,7 @@ function support_request_validate(int $userId, array $requestValueByName): array
     if (!isset(SUPPORT_REQUEST_URGENCY_LABELS[$requestValueByName['urgency']])) {
         $errorTextList[] = msg('急ぎかどうかを選んでください');
     }
-    // その人が開ける画面だけ（不具合 #4。画面に出していない画面の番号を送ってきたときも断る）
+    // その人が開ける画面だけ（画面に出していない画面の番号を送ってきたときも断る）
     $requesterRow = db_one('SELECT * FROM users WHERE id = ?', [$userId]);
     if ($requesterRow === null || !array_key_exists($requestValueByName['screen_code'], support_request_screen_choices($requesterRow))) {
         $errorTextList[] = msg('関係する画面が正しくありません');

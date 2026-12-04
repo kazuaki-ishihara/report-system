@@ -21,7 +21,6 @@ import tempfile
 import urllib.parse
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import lib_http  # noqa: E402
 from lib_http import Client, check, csrf, login, section, summary  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -385,7 +384,7 @@ def main():
     def password_step(login_id, password):
         client = Client(a.base)
         _, _, body = client.get("/login.php")
-        status, location, text = client.post("/login.php", {"csrf_token": csrf(body), "action": "password", "login_id": login_id, "password": password})
+        _, location, text = client.post("/login.php", {"csrf_token": csrf(body), "action": "password", "login_id": login_id, "password": password})
         return client, location, text
 
     client, location, _ = password_step("ippan_b1", users["ippan_b1"]["password"])

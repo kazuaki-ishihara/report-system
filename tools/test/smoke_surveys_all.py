@@ -197,8 +197,8 @@ def main():
     writable_database.execute("UPDATE users SET department_id = NULL, team_id = NULL WHERE id = ?", (executive_user_id,))
     writable_database.close()
     _, _, executive_home_html = executive_client.get("/index.php")
-    check("課のない部長以上のホームは、エラーではなく「見られるもの」と「調査の結果」の入口",
-          "所属の課が設定されていません" not in executive_home_html and "見られるもの" in executive_home_html and "/surveys/results.php" in executive_home_html)
+    check("課のない部長以上のホームは、エラーではなく「画面の入口」と「調査の結果」の入口",
+          "所属の課が設定されていません" not in executive_home_html and "画面の入口" in executive_home_html and "/surveys/results.php" in executive_home_html)
 
     # ---- 人財管理者（K-071）: 全課共通の調査を作り、結果（集計）を見られる。ほかの管理・課の調査・個人の回答は見られない ----
     section("G-11", "人財管理者（全課共通の調査を作り、結果を見る。K-071）")
@@ -312,7 +312,7 @@ def main():
     hr_writable_database.execute("UPDATE users SET department_id = NULL, team_id = NULL WHERE id = ?", (hr_user_id,))
     _, _, hr_home_html = hr_client.get("/index.php")
     check("課のない人財管理者のホームは、エラーではなく「臨時の調査」の入口",
-          "所属の課が設定されていません" not in hr_home_html and "見られるもの" in hr_home_html and hr_home_html.count("/surveys/manage.php") >= 2)
+          "所属の課が設定されていません" not in hr_home_html and "画面の入口" in hr_home_html and hr_home_html.count("/surveys/manage.php") >= 2)
     hr_writable_database.execute("UPDATE users SET department_id = ? WHERE id = ?", (seed["dept_b"], hr_user_id))
     hr_writable_database.close()
     status_code, flag_row = save_hr_flag(False)

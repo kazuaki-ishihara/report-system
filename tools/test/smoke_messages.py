@@ -35,7 +35,7 @@ def main():
 
     def post_message(client, action, default_text, new_text=None, path="/admin/messages.php"):
         """メッセージの画面から送る。戻り値: (HTTP の状態, 転送先, 本文)"""
-        status_code, _location, page_html = client.get(path)
+        _status_code, _location, page_html = client.get(path)
         form_values = {"csrf_token": csrf(page_html), "request_key": os.urandom(16).hex(), "action": action, "msg_key": default_text}
         if new_text is not None:
             form_values["body"] = new_text

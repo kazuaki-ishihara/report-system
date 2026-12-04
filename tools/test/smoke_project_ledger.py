@@ -68,7 +68,7 @@ def main():
         section("道具", "台帳の道具")
         exit_code, tool_output = run_ledger_tool("check")
         check("台帳がないときは誤りにする（終了コード 2）", exit_code == 2 and "init" in tool_output, (exit_code, tool_output))
-        inside_repo_exit_code, inside_repo_output = subprocess.run(
+        inside_repo_exit_code, _ = subprocess.run(
             [sys.executable, "-I", "-X", "utf8", LEDGER_TOOL_PATH, "--ledger", os.path.join(REPO_ROOT, "app", "data", "ledger.sqlite"), "init"],
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=dict(os.environ, PYTHONIOENCODING="utf-8")).returncode, ""
         check("台帳をリポジトリの中には作らない", inside_repo_exit_code == 2 and not os.path.exists(os.path.join(REPO_ROOT, "app", "data", "ledger.sqlite")))

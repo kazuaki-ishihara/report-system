@@ -3,12 +3,10 @@
 
     python tools/deploy/build_diff_package.py --base <上げてある版のコミット> [--ref HEAD] [--site report-system]
 
-    例: デモ用のサイト（~/www/report-system_onion/。dev_ono_check8_3 の b4c8a5c を上げてある）に今の版を上げる
-        python tools/deploy/build_diff_package.py --base b4c8a5c --site report-system_onion
-
     app/ がサイトのフォルダーの外にあるサーバー（_boot.php をサーバーに合わせて直してある）では、--app-dir に
     サーバーの app の場所を書く。手順書・差分公開範囲に「app/ の中身はそこに上げる」と書く（一式の中の形は同じ）。
-        python tools/deploy/build_diff_package.py --base 15922fa --site report-system_onion --no-ssh --app-dir ~/www/onion_app
+    例: デモ用のサイト（公開側 ~/www/report-system_onion/・app ~/report-system/onion/app）
+        python tools/deploy/build_diff_package.py --base <上げてある版> --site report-system_onion --no-ssh --app-dir ~/report-system/onion/app
 
 出力: tools/deploy/output/diff_<日時>_<base>_<ref>/
     <site>/            ← 追加・変更したファイルだけ。この中身を、サーバーの ~/www/<site>/ に上書きで上げる
@@ -238,7 +236,7 @@ def main():
     argument_parser.add_argument("--site", default="report-system", help="サーバーのフォルダー名（~/www/<site>/。既定: report-system）")
     argument_parser.add_argument("--no-ssh", action="store_true",
                                  help="SSH の無いサーバー（さくらのライトプラン）向けの手順にする。控えと DB の形は、画面のボタンで行う（K-084）")
-    argument_parser.add_argument("--app-dir", help="サーバーの app の場所（サイトのフォルダーの外に置いているとき。例: ~/www/onion_app）。"
+    argument_parser.add_argument("--app-dir", help="サーバーの app の場所（サイトのフォルダーの外に置いているとき。例: ~/report-system/onion/app）。"
                                                          "手順書・差分公開範囲に、app/ の中身をそこに上げると書く。無ければ ~/www/<site>/app")
     argument_parser.add_argument("--notice", help="反映のときに出す更新のお知らせの文（app/bin/post_notice.php の形）。一式に「お知らせ.txt」として入れ、手順に 5 を足す")
     arguments = argument_parser.parse_args()

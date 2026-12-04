@@ -187,15 +187,9 @@ $editUrl = url('/reports/edit.php?period=' . rawurlencode($period));
 
 <?php if ($user['department_id'] === null && (survey_can_manage_all_departments($user) || survey_has_result_viewing_menu($user))): ?>
 <?php // 課のない管理者・補佐と、課のない部長以上・依頼元の担当（全課共通の調査の結果を見る人。K-067）は、エラーではなく入口を出す ?>
-<section class="card">
-  <h2><?= can_manage_system($user) ? '管理' : '見られるもの' ?></h2>
-  <p class="note"><?= h_phrases('所属の課がないため、報告の欄は出していません。') ?></p>
-  <ul class="shortcut-list">
-    <?php foreach (menu_items($user) as $menuItem): if (!in_array($menuItem[2], ['確認', '管理'], true)) { continue; } ?>
-      <li><a href="<?= h(url($menuItem[0])) ?>"><?= h($menuItem[1]) ?></a></li>
-    <?php endforeach; ?>
-  </ul>
-</section>
+<p class="note"><?= h_phrases(can_manage_system($user) && !reviewer_departments((int) $user['id'])
+    ? '管理の仕事は、下の画面の入口から開いてください。'   // 管理だけをするアカウント（K-096）
+    : '所属の課がないため、報告の欄は出していません。下のカードから開いてください。') ?></p>
 <?php elseif ($user['department_id'] === null): ?>
   <div class="flash flash-error"><?= h_phrases(msg('所属の課が設定されていません。管理者に連絡してください。')) ?></div>
 <?php else: ?>
@@ -263,3 +257,25 @@ $editUrl = url('/reports/edit.php?period=' . rawurlencode($period));
 <?php if ($mine !== null && $mine['status'] !== 'draft' && !$openComments && !$surveys && !$reviewSections): ?>
   <p class="note">いま対応が必要なものはありません。</p>
 <?php endif; ?>
+
+<?php // メニューを開かなくても、権限にあった画面をまとまりごとのカードから開ける（K-096） ?>
+<section class="card wide menu-card-section" aria-label="画面の入口">
+  <h2>画面の入口</h2>
+  <div class="menu-card-list">
+    <?php foreach (menu_cards($user) as $menuCard): ?>
+      <?php // スマートフォンではたたんで出し、まとまりの名前を押すと開く。PC はいつも開いたまま（app.js・app.css） ?>
+      <details class="menu-card" open>
+        <summary><h3><?= h($menuCard['label']) ?></h3></summary>
+        <?php if ($menuCard['description'] !== ''): ?><p class="note"><?= h_phrases($menuCard['description']) ?></p><?php endif; ?>
+        <?php foreach ($menuCard['sectionList'] as $menuSection): ?>
+          <?php if ($menuSection['label'] !== ''): ?><p class="menu-card-subgroup"><?= h($menuSection['label']) ?></p><?php endif; ?>
+          <ul class="menu-card-links">
+            <?php foreach ($menuSection['itemList'] as $menuLink): ?>
+              <li><a href="<?= h(url($menuLink['path'])) ?>"><?= h($menuLink['label']) ?></a></li>
+            <?php endforeach; ?>
+          </ul>
+        <?php endforeach; ?>
+      </details>
+    <?php endforeach; ?>
+  </div>
+</section>

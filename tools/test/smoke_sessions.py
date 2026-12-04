@@ -178,6 +178,58 @@ def main():
     client_of("admin01").post("/admin/index.php", {"csrf_token": csrf(top_html), "request_key": os.urandom(16).hex(), "action": "maintenance_end"})
     check("予告の間に取りやめると、メンテナンスにならない", one("SELECT COUNT(*) FROM app_state WHERE name = 'maintenance'") == 0 and page("ippan_b1", "/index.php")[0] == 200)
 
+    section("共通", "メニューのまとまりとホームの画面の入口（K-096）")
+    def menu_groups(page_html):
+        return re.findall(r'<span class="menu-group">([^<]+)</span>', page_html)
+    def menu_card_titles(page_html):
+        return re.findall(r'<details class="menu-card" open>\s*<summary><h3>([^<]+)</h3>', page_html)
+    member_home_html = page("ippan_a2", "/index.php")[1]
+    check("一般職のメニュー: ホーム・報告・目標・精算・ヘルプ・アカウント", menu_groups(member_home_html) == ["ホーム", "報告・目標", "精算", "ヘルプ・アカウント"],
+          menu_groups(member_home_html))
+    check("一般職のホームに、同じまとまりのカード（ホームを除く）と入口", menu_card_titles(member_home_html) == ["報告・目標", "精算", "ヘルプ・アカウント"]
+          and all(path in member_home_html for path in ("/reports/mine.php", "/goals/index.php", "/reflection/index.php", "/expenses/index.php", "/faq.php", "/account.php")),
+          menu_card_titles(member_home_html))
+    check("精算は、報告・目標とは別のまとまり（承認は要らない）", "承認は要りません" in member_home_html)
+    manager_home_html = page("kacho_b", "/index.php")[1]
+    check("課長のメニュー: 確認・課の設定が足され、要望・依頼は出す側としてヘルプ・アカウントに", menu_groups(manager_home_html)
+          == ["ホーム", "報告・目標", "精算", "確認", "課の設定", "ヘルプ・アカウント"] and "システムの管理" not in menu_groups(manager_home_html), menu_groups(manager_home_html))
+    admin_home_html = page("admin01", "/index.php")[1]
+    check("システム管理者のメニュー: システムの管理が足され、受け付け・知らせ／組織とアカウント／保守に分かれる",
+          "システムの管理" in menu_groups(admin_home_html)
+          and re.findall(r'<span class="menu-subgroup">([^<]+)</span>', admin_home_html) == ["受け付け・知らせ", "組織とアカウント", "保守"])
+    check("DB の保守のメニューの名前は、役割によらず「DB の保守」", ">DB の保守<" in admin_home_html and ">DB の保守<" in page("hosa01", "/index.php")[1]
+          and "DB の保守（" not in re.sub(r"<title>.*?</title>", "", page("hosa01", "/index.php")[1]))
+    deputy_home_html = page("hosa01", "/index.php")[1]
+    deputy_menu_html = deputy_home_html.split('class="app-menu"', 1)[-1]
+    check("補佐には、報告の画面・目標管理シート・業務の振り返り・精算・提出状況を出さず、ヘルプ・アカウントは出す",
+          all(path not in deputy_menu_html for path in ("/reports/mine.php", "/reports/comments.php", "/reports/search.php",
+                                                       "/goals/index.php", "/reflection/index.php", "/expenses/index.php", "/status/index.php"))
+          and all(path in deputy_menu_html for path in ("/faq.php", "/account.php"))
+          and "ヘルプ・アカウント" in menu_card_titles(deputy_home_html), menu_card_titles(deputy_home_html))
+    check("要望・依頼がシステムの管理にある補佐は、ヘルプ・アカウントの説明に要望・依頼を出さない。出す側の課長には出す",
+          "よくある質問・パスワードと 2 段階認証の設定" in deputy_home_html and "よくある質問・要望・依頼・" not in deputy_home_html
+          and "よくある質問・要望・依頼・パスワードと 2 段階認証の設定" in manager_home_html)
+    admin_menu_html = admin_home_html.split('class="app-menu"', 1)[-1]
+    check("課のないシステム管理者にも、報告の画面・目標管理シート・業務の振り返り・精算・提出状況を出さない",
+          all(path not in admin_menu_html for path in ("/reports/mine.php", "/goals/index.php", "/reflection/index.php", "/expenses/index.php", "/status/index.php"))
+          and menu_groups(admin_home_html)[:2] == ["ホーム", "確認"], menu_groups(admin_home_html))
+    check("カードの説明は、その人に出るボタンから作る（補佐の確認は臨時の調査だけ）",
+          '<p class="note">臨時の調査</p>' in deputy_home_html and "課の報告の提出状況" not in deputy_home_html)
+    check("課のない管理者のホームの案内は、管理の仕事の入口の案内（報告の欄の説明は出さない）",
+          "管理の仕事は、下の画面の入口から開いてください。" in admin_home_html and "所属の課がないため" not in admin_home_html)
+    leader_home_html = page("leader_a", "/index.php")[1]
+    check("管理の画面が 1 つだけの人（主任）には、管理のトップを出さず、その画面を直に出す",
+          "/admin/index.php" not in leader_home_html.split('class="app-menu"', 1)[-1] and "/admin/comment_templates.php" in leader_home_html)
+    message_manager_home_html = page("kacho_a", "/index.php")[1]
+    check("システムの管理の権限のない人（システムの管理担当の課長）には「システムの管理」を出さず、メッセージは「課の設定」に出す",
+          "システムの管理" not in menu_card_titles(message_manager_home_html) and "システムの管理" not in menu_groups(message_manager_home_html)
+          and "/admin/messages.php" in message_manager_home_html.split('class="app-menu"', 1)[-1], menu_card_titles(message_manager_home_html))
+    admin_top_html = page("admin01", "/admin/index.php")[1]
+    check("管理のトップのカードと、管理画面どうしの切り替えも、同じ小分けで分かれる",
+          all(label in admin_top_html for label in ('admin-card-group">課の設定', 'admin-card-group">受け付け・知らせ', 'admin-card-group">組織とアカウント', 'admin-card-group">保守'))
+          and 'admin-tab-group-label">保守' in admin_top_html
+          and re.search(r'<span class="admin-tab-group">\s*<a href="[^"]*/admin/index\.php"', admin_top_html) is not None)
+
     section("G-28", "ログアウトで記録が消える（K-093）")
     page("ippan_a2", "/index.php")
     check("前提: ippan_a2 のアクセス中の記録がある", one("SELECT COUNT(*) FROM active_sessions WHERE user_id = ?", users["ippan_a2"]["id"]) >= 1)

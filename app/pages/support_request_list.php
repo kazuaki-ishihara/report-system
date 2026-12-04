@@ -179,7 +179,7 @@ render('support_request_list', [
     'errorTextList'    => $errorTextList,
     'typedValueByName' => $typedValueByName,
     'originChoiceList' => $canSetOrigin ? support_request_origin_choices($userId) : [],
-    'screenChoiceList' => support_request_screen_choices($user),   // その人が開ける画面だけ（不具合 #4）
+    'screenChoiceList' => support_request_screen_choices($user),   // その人が開ける画面だけ
     'isNewFormOpen'    => $errorTextList !== [] || $linkedScreenCode !== '',
     'staffCounts'      => $isStaff ? support_request_staff_counts() : null,
     'replyTemplateList' => $isStaff ? support_reply_templates() : [],

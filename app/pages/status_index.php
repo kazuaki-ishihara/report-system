@@ -29,7 +29,7 @@ $hiddenSpecialistIdSet = array_fill_keys(specialist_unviewable_user_id_list(true
 $isFinalOfDept = is_final_reviewer_of($uid, $deptId);
 $unlistedSpecialistIdSet = $isReviewerOfDept && !$isFinalOfDept ? array_fill_keys(specialist_unviewable_user_id_list(false), true) : $hiddenSpecialistIdSet;
 // 確認者には、見られない人（横並び・上長の人。担当のラインだけを見る確認者には、ほかのラインの人）の行を出さず、提出も促さない
-// （件数には入れる。K-085・K-090。不具合 #1 の ②）
+// （件数には入れる。K-085・K-090）
 if ($isReviewerOfDept) {
     foreach (db_all('SELECT id FROM users WHERE department_id = ? AND is_active = 1 AND id <> ?', [$deptId, $uid]) as $memberRow) {
         if (!reviewer_can_list_member($uid, $deptId, (int) $memberRow['id'])) {

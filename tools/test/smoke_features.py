@@ -62,7 +62,7 @@ def main():
 
     def submit_report(client, period, phase_code="build_unit"):
         """案件 P-0001 の報告を提出する。戻り値: HTTP の状態"""
-        status_code, _location, edit_html = client.get("/reports/edit.php?period=" + period)
+        _status_code, _location, edit_html = client.get("/reports/edit.php?period=" + period)
         form_values = {"csrf_token": csrf(edit_html), "request_key": rkey(edit_html), "period": period, "action": "submit",
                        "b[0][project]": str(project_id_by_code["P-0001"]),
                        "b[0][f][%d]" % field_id_by_code["phase"]: phase_code,
@@ -72,7 +72,7 @@ def main():
         return client.post("/reports/save.php", form_values)[0]
 
     def submit_unchanged(client, period):
-        status_code, _location, edit_html = client.get("/reports/edit.php?period=" + period)
+        _status_code, _location, edit_html = client.get("/reports/edit.php?period=" + period)
         return client.post("/reports/save.php", {"csrf_token": csrf(edit_html), "request_key": rkey(edit_html), "period": period, "action": "unchanged"})[0]
 
     # ================================================================
@@ -107,7 +107,7 @@ def main():
     check("提出後に直した報告には、選ぶ欄が出ない", 'name="report_ids[]" value="%d"' % report_a2_id not in status_html)
 
     def post_bulk_check(client, report_id_list):
-        status_code, _location, page_html = client.get(status_path)
+        _status_code, _location, page_html = client.get(status_path)
         return client.post(status_path, {"csrf_token": csrf(page_html), "request_key": os.urandom(16).hex(), "action": "bulk_check",
                                          "report_ids[]": [str(report_id) for report_id in report_id_list]})
 
@@ -244,7 +244,7 @@ def main():
     templates_path = "/admin/comment_templates.php?scope=department&dept=%d" % department_a_id
 
     def post_template(client, action, body_text=None, template_id=None):
-        status_code, _location, page_html = client.get(templates_path)
+        _status_code, _location, page_html = client.get(templates_path)
         form_values = {"csrf_token": csrf(page_html) or csrf(client.get("/index.php")[2]), "request_key": os.urandom(16).hex(), "action": action}
         if body_text is not None:
             form_values["body"] = body_text
@@ -402,7 +402,7 @@ def main():
     check("項目マスタの一覧に「この課の選択肢」が出る", field_options_path.replace("&", "&amp;") in fields_html)
 
     def save_department_options(shown_code_list, override_label_by_code, new_label_list):
-        status_code, _location, page_html = kacho_b_client.get(field_options_path)
+        _status_code, _location, page_html = kacho_b_client.get(field_options_path)
         form_values = {"csrf_token": csrf(page_html), "request_key": os.urandom(16).hex(), "action": "save", "new_label[]": new_label_list}
         for shown_code in shown_code_list:
             form_values["shown[%s]" % shown_code] = "1"
@@ -455,7 +455,7 @@ def main():
 
     def post_system_type_options(delete_code):
         field_edit_url = "/admin/field_edit.php?id=%d" % system_type_field_id
-        status_code, _location, page_html = kacho_a_client.get(field_edit_url)
+        _status_code, _location, page_html = kacho_a_client.get(field_edit_url)
         field_row = database.execute("SELECT label, field_type, field_scope, confidentiality FROM report_fields WHERE id = ?", (system_type_field_id,)).fetchone()
         form_values = {"csrf_token": csrf(page_html), "request_key": rkey(page_html), "label": field_row[0], "field_type": field_row[1],
                        "field_scope": field_row[2], "confidentiality": field_row[3], "carry_over": "1", "include_in_export": "1"}
@@ -482,7 +482,7 @@ def main():
     # ================================================================
     section("G-16", "G-16 画面のテーマ")
     def save_theme(client, theme_name):
-        status_code, _location, account_html = client.get("/account.php?tab=theme")
+        _status_code, _location, account_html = client.get("/account.php?tab=theme")
         return client.post("/account.php?tab=theme", {"csrf_token": csrf(account_html), "action": "theme_save", "ui_theme": theme_name})
 
     status_code, _location, account_html = member_a1_client.get("/account.php?tab=theme")
@@ -560,7 +560,7 @@ def main():
     org_edit_path_b = "/admin/org.php?tab=departments&edit=%d" % department_b_id
 
     def save_succession(successor_edit_path, successor_department_id, predecessor_department_id_list):
-        status_code, _location, page_html = admin_client.get(successor_edit_path)
+        _status_code, _location, page_html = admin_client.get(successor_edit_path)
         return admin_client.post(successor_edit_path, {"csrf_token": csrf(page_html), "request_key": os.urandom(16).hex(), "action": "succession_save",
                                                        "dept_id": str(successor_department_id),
                                                        "predecessor_ids[]": [str(department_id) for department_id in predecessor_department_id_list]})

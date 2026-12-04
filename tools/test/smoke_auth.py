@@ -69,11 +69,10 @@ class Client:
         return self.req("POST", path, data)
 
     def follow(self, path, data=None, limit=5):
-        status, loc, text, headers = self.req("POST" if data is not None else "GET", path, data)
+        status, loc, text, _headers = self.req("POST" if data is not None else "GET", path, data)
         n = 0
         while status in (301, 302, 303) and loc and n < limit:
-            status, loc2, text, headers = self.get(loc)
-            last = loc
+            status, loc2, text, _headers = self.get(loc)
             loc = loc2
             n += 1
         return status, text

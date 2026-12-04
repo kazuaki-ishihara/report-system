@@ -138,7 +138,6 @@ def main():
         with open(build_info_path, "w", encoding="utf-8", newline="\n") as build_info_file:
             build_info_file.write("<?php\nreturn ['commit' => 'abc1234', 'branch' => 'verify_branch', 'built_at' => '2026-12-03 10:00'];\n")
         expected_with_branch = "abc1234（verify_branch。一式を作った日時 2026-12-03 10:00）"
-        expected_without_branch = "abc1234（一式を作った日時 2026-12-03 10:00）"
         for login_id in ("admin01", "hosa01"):
             home_html = without_phrase_markup(page(login_id, "/admin/index.php")[1])
             check("管理のトップに版・ブランチ・作った日時が出る: " + login_id, "運用中の版</span><span>" + expected_with_branch in home_html)
@@ -153,6 +152,11 @@ def main():
         check("DB の保守の画面に版・ブランチ・作った日時が出る", "運用中の版: " + expected_with_branch in maint_html)
         system_html = without_phrase_markup(page("admin01", "/admin/system.php")[1])
         check("システムの状態の「上げてある版」も同じ文", "上げてある版</span><span>" + expected_with_branch in system_html)
+        with open(build_info_path, "w", encoding="utf-8", newline="\n") as build_info_file:
+            build_info_file.write("<?php\nreturn ['commit' => 'abc1234', 'built_at' => '2026-12-03 10:00'];\n")
+        home_html = without_phrase_markup(page("admin01", "/admin/index.php")[1])
+        check("記録にブランチが無い一式は、版と作った日時だけを出す",
+              "運用中の版</span><span>abc1234（一式を作った日時 2026-12-03 10:00）" in home_html)
     finally:
         database.execute("UPDATE users SET is_admin_deputy_lead = 1 WHERE id = ?", (users["hosa01"]["id"],))
         os.remove(build_info_path) if os.path.exists(build_info_path) else None

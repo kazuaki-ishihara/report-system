@@ -60,7 +60,7 @@ def main():
         return db.execute("SELECT last_insert_rowid()").fetchone()[0]
 
     def home_counts(c):
-        s, _, body = c.get("/index.php")
+        _, _, body = c.get("/index.php")
         m = re.search(r"未チェック <strong>(\d+)</strong>件.*?未提出 <strong>(\d+)</strong>人", body, re.S)
         return (int(m.group(1)), int(m.group(2))) if m else None
 
@@ -178,7 +178,7 @@ def main():
         data = {"csrf_token": csrf(body), "request_key": rkey(body), "code": code, "label": "条件の確認", "field_type": "multi_text",
                 "field_scope": scope, "confidentiality": "internal", "max_length": "200",
                 "show_when_field": sw_field, "show_when_values": sw_values}
-        s, loc, body = kacho.post("/admin/field_edit.php?dept=%d" % dept_a, data)
+        s, _, body = kacho.post("/admin/field_edit.php?dept=%d" % dept_a, data)
         made = db.execute("SELECT 1 FROM report_fields WHERE code = ?", (code,)).fetchone() is not None
         return s, made, body
 
@@ -199,8 +199,8 @@ def main():
     section("G-02", "APP-005 再設定の文言をそろえる")
     def reset(login_id, code):
         c = Client(a.base)
-        s, _, body = c.get("/password_reset.php")
-        s, _, body = c.post("/password_reset.php", {"csrf_token": csrf(body), "login_id": login_id, "code": code,
+        _, _, body = c.get("/password_reset.php")
+        _, _, body = c.post("/password_reset.php", {"csrf_token": csrf(body), "login_id": login_id, "code": code,
                                                     "new_password": "new-pass-5678-abcd", "new_password_confirm": "new-pass-5678-abcd"})
         return body
 
@@ -216,7 +216,7 @@ def main():
     # ---- APP-011 設定が済む前は端末の解除・すべての端末からのログアウトをしない ----
     section("G-16", "APP-011 設定が済む前は端末の解除・すべての端末からのログアウトをしない")
     def account_post(c, action, extra=None):
-        s, _, body = c.get("/account.php")
+        _, _, body = c.get("/account.php")
         data = {"csrf_token": csrf(body), "action": action}
         data.update(extra or {})
         return c.post("/account.php", data)[0]

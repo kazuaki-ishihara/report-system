@@ -58,7 +58,7 @@ def main():
 
     def post_field(c, fid, changes, dept_param=None):
         path = "/admin/field_edit.php?id=%d" % fid if fid else "/admin/field_edit.php?dept=%s" % dept_param
-        s, _, body = c.get(path)
+        _, _, body = c.get(path)
         data = field_form(fid) if fid else {}
         data.update(changes)
         data["csrf_token"] = csrf(body)
@@ -73,7 +73,7 @@ def main():
     form = {"csrf_token": csrf(body), "request_key": rkey(body), "period": prev, "action": "submit",
             "b[0][project]": str(P["P-0001"]), "b[0][f][%d]" % f["phase"]: "build_unit", "b[0][f][%d]" % f["progress"]: "on_track",
             "b[0][f][%d]" % f["continuation"]: "continuing", "b[0][f][%d]" % f["system_type"]: "inventory"}
-    s, loc, _ = a1.post("/reports/save.php", form)
+    s, _, _ = a1.post("/reports/save.php", form)
     rid = db.execute("SELECT id FROM report_records WHERE user_id = ? AND period = ?", (U["ippan_a1"]["id"], prev)).fetchone()[0]
     check("前提: 前月の報告を提出", s == 303)
 
@@ -86,7 +86,7 @@ def main():
            "opt_code[0]": "daily", "opt_label[0]": "毎日", "opt_active[0]": "1",
            "opt_code[1]": "sometimes", "opt_label[1]": "ときどき", "opt_active[1]": "1",
            "opt_code[2]": "never", "opt_label[2]": "使わない", "opt_active[2]": "1"}
-    s, loc, _ = post_field(kacho, None, new, dept_a)
+    s, _, _ = post_field(kacho, None, new, dept_a)
     row = db.execute("SELECT id, department_id, field_type, field_scope FROM report_fields WHERE code = 'ai_usage'").fetchone()
     check("課長が自分の課の項目を追加できる", s == 303 and row is not None and row[1] == dept_a and row[2] == "radio", (s, row))
     ai = row[0] if row else 0

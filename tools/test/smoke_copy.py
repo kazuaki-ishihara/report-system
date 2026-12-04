@@ -109,7 +109,7 @@ def main():
 
     # ---- 写せないもの ----
     other = login(a.base, "ippan_a2", U["ippan_a2"])
-    s, _, ob = other.get("/reports/edit.php?period=%s&copy_from=%d" % (prev, id_pm2))
+    s, _, _ = other.get("/reports/edit.php?period=%s&copy_from=%d" % (prev, id_pm2))
     check("ほかの人の報告は写せない（404）", s == 404, s)
     s, _, _ = other.post("/reports/save.php", {"csrf_token": csrf(other.get("/reports/edit.php?period=" + prev)[2]), "request_key": os.urandom(16).hex(),
                                                "period": prev, "action": "draft", "copy_from": str(id_pm2)})

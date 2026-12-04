@@ -19,7 +19,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from lib_http import Client, check, csrf, login, next_login_code, rkey, section, summary, totp  # noqa: E402
+from lib_http import Client, check, csrf, login, next_login_code, section, summary, totp  # noqa: E402
 
 
 def main():
@@ -110,7 +110,7 @@ def main():
     raw_rows = database.execute("SELECT code_hash, code_enc FROM user_backup_codes WHERE user_id = ?", (uid("ippan_a1"),)).fetchall()
     check("DB に予備のコードの平文がない（ハッシュと暗号文だけ）",
           all(row[1] and not any(code in text or code.replace("-", "") in text for code in own_codes for text in row) for row in raw_rows) and len(raw_rows) == 8)
-    # 予備のコードは何度でも使える（2026-11-26 指示）。使ったコードも暗号文を残し、管理者が確認できるまま
+    # 予備のコードは何度でも使える。使ったコードも暗号文を残し、管理者が確認できるまま
     for attempt_number in (1, 2):
         backup_login_client = Client(arguments.base)
         _, _, login_html = backup_login_client.get("/login.php")
@@ -143,7 +143,7 @@ def main():
     check("理由がないと見られない", "理由を入れてください" in page_html and notice_count("ippan_a1") == before)
     status_code, _, page_html = security_post("admin01", "view_backup_codes", "ippan_a1", reason="あ" * 101)
     check("理由は 100 文字まで（101 文字は断る）", "100 文字以内" in page_html and notice_count("ippan_a1") == before)
-    for wrong_count in range(10):
+    for _ in range(10):
         if one("SELECT locked_until FROM users WHERE id = ?", uid("hosa01")) is not None:
             break
         security_post("hosa01", "recovery_issue", "ippan_a1", password="wrong-password")

@@ -122,7 +122,7 @@ def main():
     after_status, after_location, _page = other_device_client.get("/index.php")
     check("再設定のあと、ほかの端末のセッションが切れる", after_status in (302, 303) and "login" in after_location, (after_status, after_location))
     _status_code, _location, reused_backup_html = reset_password(arguments.base, "ippan_b1", backup_code, "another-pass-9999-xyz")
-    check("再設定に使った予備のコードも、使えるまま（予備のコードは何度でも使える。2026-11-26 指示）",
+    check("再設定に使った予備のコードも、使えるまま（予備のコードは何度でも使える）",
           WRONG_CODE_MESSAGE not in reused_backup_html and database.execute(
               "SELECT COUNT(*) FROM user_backup_codes WHERE user_id = (SELECT id FROM users WHERE login_id = 'ippan_b1') AND used_at IS NOT NULL").fetchone()[0] >= 1)
     user_info_by_login_id["ippan_b1"]["password"] = "another-pass-9999-xyz"   # 2 回目の再設定で変わったパスワード
@@ -155,7 +155,7 @@ def main():
     _status_code, _location, edit_html = member_client.get("/reports/edit.php?period=" + current_period)
     empty_report_form = {"csrf_token": csrf(edit_html), "request_key": rkey(edit_html), "period": current_period, "action": "submit",
                          "r[%d]" % field_id_by_code["trouble_note"]: "特になし"}
-    submit_status, submit_location, submit_html = member_client.post("/reports/save.php", empty_report_form)
+    submit_status, _, submit_html = member_client.post("/reports/save.php", empty_report_form)
     check("案件 0 件では提出できない（「案件なし」を選ぶよう知らせる）", submit_status == 200 and "「案件なし」を選んでください" in submit_html, submit_status)
     # 決まりを足す前に提出された案件 0 件の報告が残っていても、画面が崩れないことを見る（下書きで保存し、DB で提出済みにする）
     _status_code, _location, edit_html = member_client.get("/reports/edit.php?period=" + current_period)

@@ -163,14 +163,26 @@ function h_phrases(string $text): string
 {
     $lineHtmlList = [];
     foreach (preg_split('/\R/u', $text) ?: [] as $lineText) {
-        $phraseList = preg_split('/(?<=[、。・〜：）」を])(?![、。，．）」])|(?=[（「])/u', $lineText, -1, PREG_SPLIT_NO_EMPTY) ?: [];
-        $phraseHtmlList = [];
-        foreach ($phraseList as $phraseText) {
-            $phraseHtmlList[] = '<span class="phrase">' . h($phraseText) . '</span>';
+        // 数字の前の空白（「パスワードと 2 段階」）で区切り、空白は文節の外に出す（「2」と「段階」の間で折れないように）
+        $chunkHtmlList = [];
+        foreach (preg_split('/ (?=\d)/u', $lineText) ?: [] as $chunkText) {
+            $chunkHtmlList[] = h_phrases_chunk($chunkText);
         }
-        $lineHtmlList[] = implode('<wbr>', $phraseHtmlList);
+        $lineHtmlList[] = implode(' ', $chunkHtmlList);
     }
     return implode('<br>', $lineHtmlList);
+}
+
+/** h_phrases の 1 かたまり（数字の前の空白で分けたもの）を、文節の印で包む */
+function h_phrases_chunk(string $lineText): string
+{
+    // 「・」では区切らない（「要望・依頼」のような語の途中で折れるため。長いときは CSS の文節の折り返しに任せる）
+    $phraseList = preg_split('/(?<=[、。〜：）」を])(?![、。，．）」])|(?=[（「])/u', $lineText, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+    $phraseHtmlList = [];
+    foreach ($phraseList as $phraseText) {
+        $phraseHtmlList[] = '<span class="phrase">' . h($phraseText) . '</span>';
+    }
+    return implode('<wbr>', $phraseHtmlList);
 }
 
 /** 共通のエラー画面（詳細設計書 共通編 §11.2） */

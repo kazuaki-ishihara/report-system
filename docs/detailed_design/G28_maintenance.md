@@ -23,7 +23,7 @@
 
 ## 2. 表示の条件と権限
 
-- 管理者と補佐（開発担当）だけ。ほかの人（ふつうの補佐を含む）は 403。メニューの「管理」に「システムの状態」「エラーの記録」を出す。
+- 管理者と補佐（開発担当）だけ。ほかの人（ふつうの補佐を含む）は 403。メニューの「システムの管理」の「保守」に「システムの状態」「エラーの記録」を出す。
 - ふつうのログインで使う（保守用の鍵は要らない）。スマホ・タブレットでも見られる。CSV の出力はスマホでは 403（G-10 と同じ）。
 - `error_events` の表が無い DB（migrate.php の前）では、エラーの記録の画面は 400「この画面は、migrate.php を流したあとで使えます。」。エラーは app.log にだけ残る。
 
@@ -133,7 +133,7 @@ CSV の出力だけを access_logs に残す（`export:error_events;days=<日数
 |---|---|
 | URL | `/admin/db_maint.php`（システム管理者）・`/admin/db_maint_lead.php`（補佐（開発担当））・`/admin/db_maint_deputy.php`（ふつうの補佐）（GET: 画面。POST: `action` = `key_add`・`key_revoke`・`export`・`backup`・`migrate`・`import_check`・`import_apply`・`revert`・`key_approve`・`approval_grant`・`approval_revoke`。§10.8） |
 | ファイル | `app/lib/db_maint.php`・`db_maint_format.php`、`app/pages/admin_db_maint.php`（3 つの入口で共通。入口のファイルが `$dbMaintMode` を決める）、`app/views/admin_db_maint.php`、端末の道具 `tools/lib/db_maint.php` |
-| 利用者 | 「DB の保守」はシステム管理者（`is_admin`）、「DB の保守（補佐（開発担当））」は補佐（開発担当）、「DB の保守（補佐）」はふつうの補佐。ほかの人・ほかの画面は 403。メニューの「管理」にそれぞれ 1 つ（K-091。§10.8） |
+| 利用者 | 「DB の保守」はシステム管理者（`is_admin`）、「DB の保守（補佐（開発担当））」は補佐（開発担当）、「DB の保守（補佐）」はふつうの補佐。ほかの人・ほかの画面は 403。メニューの「管理」にそれぞれ 1 つ（K-091。§10.8）。画面の題名は役割ごとに違うが、メニューの名前はどれも「DB の保守」（一人に見えるのは 1 つ。K-096） |
 | 置き場所 | 写し・取り込みのファイルは `app/maintenance/`（Web からは `.htaccess` で拒否。FTP で取る・上げる）。サーバーの鍵は `app/keys/maint_server.pem`。どちらもリポジトリに入れない |
 
 ### 10.1 暗号と鍵
@@ -223,7 +223,7 @@ CSV の出力だけを access_logs に残す（`export:error_events;days=<日数
 |---|---|
 | URL | `/admin/sessions.php`（GET: 一覧。POST: `action` = `force_logout`） |
 | ファイル | `app/lib/active_session.php`、`app/pages/admin_sessions.php`、`app/views/admin_sessions.php`。記録は `app/lib/session.php` の `session_user()`（最後の操作）と `session_logout()`（消す） |
-| 利用者 | システム管理者と補佐の全員（`can_manage_system()`）。ほかの人は 403。メニューの「管理」に「アクセス中の利用者」 |
+| 利用者 | システム管理者と補佐の全員（`can_manage_system()`）。ほかの人は 403。メニューの「システムの管理」の「組織とアカウント」に「アクセス中の利用者」 |
 
 - **記録**（`active_sessions`）: ログインし終えた人（2 段階認証まで済んだ人）が画面を開くたびに、ログインごとに 1 行（鍵はセッションの ID の SHA-256。ID そのものは残さない）。ログインした日時・最後の操作の日時・端末の種類（PC／スマートフォンと、ブラウザー・OS の名前。版は残さない）。同じログインは 1 分に 1 回だけ書く（`ACTIVE_SESSION_TOUCH_SECONDS`）。ログアウトで消す。1 日より古いものは一覧を開いたときに片付ける。IP アドレス・開いている画面・報告の中身は残さない。
 - **一覧**: 最後の操作から 15 分以内（`ACTIVE_SESSION_WINDOW_MINUTES`）の有効な利用者を、最後の操作の新しい順に、名前・課・役割（役職とシステムの役割）・最後の操作・ログインした日時・端末の種類で出す。1 人が複数の端末でログインしていれば、行も複数。

@@ -100,7 +100,7 @@ function faq_answer_chat(array $user, array $faqList, string $searchQueryText, ?
     $isRefused = $resultCode === 'abusive' || $resultCode === 'unrelated';
     $refusedCount = faq_count_unrelated($isRefused);   // 関係のある質問・分野を選んだときは 0 に戻る
     $isIgnored = $isRefused && $refusedCount >= FAQ_UNRELATED_IGNORE_COUNT;
-    // 要配慮個人情報に触れる文・命や体の緊急の状態も、文は記録する（暗号化）。画面には出さない（faq_chat_log_display_text()。K-053・K-055。2026-11-16 指示）
+    // 要配慮個人情報に触れる文・命や体の緊急の状態も、文は記録する（暗号化）。画面には出さない（faq_chat_log_display_text()。K-053・K-055）
     $loggedQuestionText = $selectedCategory !== null ? '' : $searchQueryText;
     // 記録の表の結果の種類は変えない: 呼びかけだけの文は「あいまい」、人への暴力を書いた文は「不適切な表現」（知らせる理由 violence で見分ける）
     // システム・データを壊すと書いた文は「関係のない質問」（知らせる理由 sabotage で見分ける）
@@ -191,7 +191,7 @@ if (is_post() && post_str('action') === 'ask') {
     $askedQuestionText = trim(str_replace(["\r\n", "\r"], "\n", post_str('question', false)));
     $linkedScreenCode = post_str('screen_code');
     if (!isset(support_request_screen_choices($user)[$linkedScreenCode])) {
-        $linkedScreenCode = '';   // 開けない画面の番号は付けない（不具合 #4。要望・依頼の「関係する画面」と同じ決まり）
+        $linkedScreenCode = '';   // 開けない画面の番号は付けない（要望・依頼の「関係する画面」と同じ決まり）
     }
     $sourcePathText = support_request_clean_source_path(post_str('source_path'));
     $searchQueryText = faq_question_title($askedQuestionText);
@@ -220,7 +220,7 @@ if (is_post() && post_str('action') === 'ask') {
     }
     rk_cancel();
     if (is_json_request()) {
-        // 入力の誤り: 画面を作り直さずに返す（作り直すと、チャットのやり取りが消える。2026-11-18。他の端末の指摘）
+        // 入力の誤り: 画面を作り直さずに返す（作り直すと、チャットのやり取りが消える）
         json_response(['ok' => false, 'reason' => 'invalid', 'errors' => array_values($askErrorTextList)]);
     }
 }

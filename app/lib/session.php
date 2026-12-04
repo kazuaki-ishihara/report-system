@@ -175,7 +175,7 @@ function page_start(array $opt = []): ?array
         $q = is_safe_local_path($next) && !is_post() ? '?next=' . rawurlencode($next) : '';
         redirect('/login.php' . $q);
     }
-    // メンテナンス中は、管理者・補佐のほかの人をログアウトさせる（ログインの画面にメンテナンス中の知らせが出る。2026-11-26 指示）
+    // メンテナンス中は、管理者・補佐のほかの人をログアウトさせる（ログインの画面にメンテナンス中の知らせが出る）
     maintenance_run_deferred_tasks($user);   // 猶予のあとの DB の写し（管理者・補佐の画面を開いたときに 1 回。K-095）
     if (maintenance_blocks($user)) {
         audit_log('auth', 'logout:maintenance', (int) $user['id']);

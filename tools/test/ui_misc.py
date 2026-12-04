@@ -161,7 +161,6 @@ def main():
         check("GET のフォームは、確かめずに送る", b.wait_until("window.__get.dataset.submitting === '1' || window.__get.dataset.submitting === '0'", 4))
 
         section("G-09", "横並びのセルの通信エラー")
-        kacho = lib_http.login(a.base, "kacho_a", users["kacho_a"])
         member = lib_http.login(a.base, "ippan_a1", users["ippan_a1"])
         _, _, body = member.get("/reports/edit.php?period=" + period)
         member.post("/reports/save.php", {"csrf_token": lib_http.csrf(body), "request_key": lib_http.rkey(body), "action": "submit", "period": period, "b[0][project]": project,

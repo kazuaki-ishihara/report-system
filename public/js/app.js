@@ -2,6 +2,11 @@
 (function () {
   'use strict';
 
+  // ホームの画面の入口（K-096）: スマートフォンの幅では、まとまりのカードをたたんで出す（PC は開いたまま）
+  if (window.matchMedia && window.matchMedia('(max-width: 720px)').matches) {
+    Array.prototype.forEach.call(document.querySelectorAll('details.menu-card'), function (menuCard) { menuCard.open = false; });
+  }
+
   // ---- 文言（課長が画面で変えられる。layout.php が body の data-msgs で渡す。G17_messages.md） ----
   var displayTextByDefaultText = {};
   try {
@@ -1041,7 +1046,7 @@
     var askRole = chatPanel.getAttribute('data-ask-role');
     var askBlock = document.getElementById('faq-ask');
     if (askBlock && !askBlock.hasAttribute('data-has-error')) { askBlock.hidden = true; }
-    // 「質問として送る」は、画面を読み込み直さずに送る（入力の誤りで画面を作り直すと、チャットのやり取りが消えるため。2026-11-18）。
+    // 「質問として送る」は、画面を読み込み直さずに送る（入力の誤りで画面を作り直すと、チャットのやり取りが消えるため）。
     // 送れたら要望・依頼の画面へ移る。誤りは欄の上に出し、入れた文とやり取りは残す
     var askForm = askBlock ? askBlock.querySelector('form') : null;
     if (askForm) {
@@ -1126,7 +1131,7 @@
     function addCategoryChoices() {
       if (!categoryRowTemplate) { return; }
       var categoryRow = categoryRowTemplate.cloneNode(true);
-      // 写した並びは「開いたときからあるもの」ではない（印を外さないと、「解決した」で戻すときに消えずに重なって残る。2026-11-18。他の端末の指摘）
+      // 写した並びは「開いたときからあるもの」ではない（印を外さないと、「解決した」で戻すときに消えずに重なって残る）
       categoryRow.classList.remove('chat-initial');
       categoryRow.classList.remove('chat-choices-done');
       Array.prototype.forEach.call(categoryRow.querySelectorAll('.chosen'), function (choiceLink) { choiceLink.classList.remove('chosen'); choiceLink.removeAttribute('aria-current'); });
@@ -1187,7 +1192,7 @@
       questionInput.focus();
     }
     // rootFaqId: 関係がありそうな質問を探す元（最初に出した答えの質問）。関係がありそうな質問から選んだ答えで「解決しない」を押しても、
-    //   選んだ質問ではなく最初の質問を元に探す（選ぶたびに元が変わると、関係の薄い分野へずれていくため。2026-11-26）
+    //   選んだ質問ではなく最初の質問を元に探す（選ぶたびに元が変わると、関係の薄い分野へずれていくため）
     function askSolved(logId, faqId, rootFaqId) {
       var relatedBaseFaqId = rootFaqId || faqId;
       addChoices([

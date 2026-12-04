@@ -55,7 +55,7 @@ $readFormComment = function (bool $isOwnerSide, array $retryContext) use ($id, $
     $composed = report_comment_compose($formName, $postedPartByCode);
     $conduct = $composed['errors'] ? null : conduct_check_all(array_values($composed['parts']), $isOwnerSide ? CONDUCT_UP : CONDUCT_DOWN, true, $isScopeChecked);
     // 月次報告のコメントは、報告に書かれた内容の確認に使う。上司から部下への文で、人事に関わる話題（評価・処遇・職務の範囲・服装・身なり・
-    // 要配慮個人情報）は、警告の道を設けず、すべて送れない（2026-11-30 指示。月次報告のシステムで扱う話ではないため）
+    // 要配慮個人情報）は、警告の道を設けず、すべて送れない（月次報告のシステムで扱う話ではないため）
     $offTopicCategory = null;
     if ($conduct !== null && $conduct['verdict'] === 'gray') {
         $offTopicCategory = (string) $conduct['category'];
@@ -73,7 +73,7 @@ $readFormComment = function (bool $isOwnerSide, array $retryContext) use ($id, $
         $retry = ['verdict' => 'block', 'messages' => conduct_off_topic_explanation()];
     }
     // 法律の説明で止める言葉から漏れた文でも、報告の内容と関係のない話は送れない（上司の「指摘・依頼」「ヒアリング」だけ。
-    // 確認・お礼は決まった文、本人の返信は被害の訴えを止めないため見ない。2026-12-01 指示）
+    // 確認・お礼は決まった文、本人の返信は被害の訴えを止めないため見ない）
     if ($retry === null && !$isOwnerSide && in_array($formName, ['instruction', 'hearing'], true)
         && conduct_is_unrelated_to_report(implode("\n", $composed['parts']), $id)) {
         conduct_count('report_comment', 'unrelated', 'block');

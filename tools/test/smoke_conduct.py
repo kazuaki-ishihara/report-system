@@ -153,7 +153,7 @@ def main():
     check("止めた回数を、話題ごとに数える", count_of("report_comment", "evaluation", "block") == 2 and count_of("report_comment", "scope", "block") == 1
           and count_of("report_comment", "appearance", "block") == 1 and count_of("report_comment", "personal", "block") == 1)
 
-    section("G-05", "報告の内容と関係のない話は、月次報告のコメントでは送れない（2026-12-01）")
+    section("G-05", "報告の内容と関係のない話は、月次報告のコメントでは送れない")
     before_count = comment_count()
     for unrelated_name, unrelated_values in (
             ("指摘・依頼", instruction("今度の週末、みんなでゴルフに行きませんか", reason="親睦を深めたいので", request="参加か不参加を教えてください")),

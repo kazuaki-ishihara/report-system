@@ -227,7 +227,7 @@ def main():
     s, _, lb = admin.get("/admin/faq_logs.php")
     check("記録の画面に「システム・データを壊すと書いた文」と出る", "システム・データを壊すと書いた文" in lb, s)
 
-    # ---- 標準のよくある質問の答えの直しを取り込む（管理者が直していない答えだけ。2026-11-18） ----
+    # ---- 標準のよくある質問の答えの直しを取り込む（管理者が直していない答えだけ） ----
     section("G-25", "標準のよくある質問の答えの直しを取り込む（管理者が直した答えは変えない）")
     untouched = db.execute("SELECT id, answer FROM faq_entries WHERE question = '出したコメントを直したい'").fetchone()
     edited = db.execute("SELECT id, answer FROM faq_entries WHERE question = 'パスワードを忘れたときは'").fetchone()

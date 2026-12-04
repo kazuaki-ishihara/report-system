@@ -272,7 +272,7 @@ if (is_post() && post_str('action') === 'bulk_preview') {
 $vars = ['title' => '組織・ユーザー', 'user' => $user, 'tab' => $tab, 'errors' => $errors];
 
 if ($tab === 'departments') {
-    // 無効の課（組織の改訂で無くした課・お試しの課など）は、ふだんは一覧に出さない。「無効の課も見る」で出す（2026-12-01 指示）
+    // 無効の課（組織の改訂で無くした課・お試しの課など）は、ふだんは一覧に出さない。「無効の課も見る」で出す
     $vars['showInactiveDepartments'] = get_str('dept_state') === 'all';
     $vars['departments'] = departments_all(!$vars['showInactiveDepartments']);
     $vars['inactiveDepartmentCount'] = (int) db_val('SELECT COUNT(*) FROM departments WHERE is_active = 0');
@@ -280,7 +280,7 @@ if ($tab === 'departments') {
     foreach (db_all('SELECT r.department_id, r.is_final, u.id AS user_id, u.display_name, u.role_title FROM department_reviewers r JOIN users u ON u.id = r.user_id AND u.is_active = 1 ORDER BY r.is_final DESC, r.sort_order') as $r) {
         $vars['reviewers'][(int) $r['department_id']][] = $r;
     }
-    // 課員（課 ID => 有効な課員の行）と、兼務でその課の課長・確認者をしている人（課 ID => 行）。だれがいるのかを一覧と課の編集で見るため（2026-11-26 指示）
+    // 課員（課 ID => 有効な課員の行）と、兼務でその課の課長・確認者をしている人（課 ID => 行）。だれがいるのかを一覧と課の編集で見るため
     $vars['memberRowListByDepartmentId'] = [];
     foreach (db_all(
         'SELECT u.id, u.login_id, u.display_name, u.role_title, u.department_id, t.name AS team_name, r.is_final, (r.user_id IS NOT NULL) AS is_reviewer, rt.name AS reviewer_team_name

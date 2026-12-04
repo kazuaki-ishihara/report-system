@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""兼務（G-23・G-14 §6.8。2026-11-26 指示）の確認（ローカル検証環境専用。dev_seed.php の直後に実行する）。
+"""兼務（G-23・G-14 §6.8）の確認（ローカル検証環境専用。dev_seed.php の直後に実行する）。
 
 - 課長が「課の管理」で、ほかの課の人を兼務の確認者に足せる（この課の人・もう確認者の人・専門職は足せない）。表で外せる
 - 組織の CSV に「兼務」の列（「課の名前:役割[:担当のライン]」を「; 」でつなぐ）を出し、直して取り込むと兼務が変わる
@@ -87,7 +87,7 @@ def main():
     check("足した人は、確認者と課員の表に「ほかの課」の札つきで出て、候補からは消える",
           "B一般1" in member_table_html and '<span class="tag">ほかの課</span>' in member_table_html
           and 'value="%d"' % user_id_of("ippan_b1") not in (re.search(r'<select id="concurrent_user_id".*?</select>', manage_html, re.S) or re.search("$^", "")).group(0))
-    # 組織・ユーザー: 課の一覧と課の編集に、課員（所属の人）と兼務の人を出す（だれがいるのか分かるように。2026-11-26 指示）
+    # 組織・ユーザー: 課の一覧と課の編集に、課員（所属の人）と兼務の人を出す（だれがいるのか分かるように）
     _status_code, _location, department_list_html = admin_client.get("/admin/org.php?tab=departments")
     a_row_html = next((row_html for row_html in re.findall(r"<tr>.*?</tr>", department_list_html, re.S) if "<td>A課</td>" in row_html), "")
     a_member_count = database.execute("SELECT COUNT(*) FROM users WHERE department_id = ? AND is_active = 1", (department_a_id,)).fetchone()[0]
@@ -202,7 +202,7 @@ def main():
           "A一般1 さんの役職は「一般」です（課長・部長ではありません）" in preview_html and 'value="bulk_apply"' in preview_html, preview_messages(preview_html))
     status_code, _location, preview_html = upload(build_csv(row_list, header_index, {"kacho_a": {"兼務": "B課：課長"}}))
     check("全角の「：」「；」でも読む", "B課 の課長が" not in preview_html and "兼務は「課の名前" not in preview_html and "変わる人はいません" in preview_html, status_code)
-    # CSV に載っていない人を知らせる（行を消しても変わらないことに気づけるように。2026-11-26 指示）
+    # CSV に載っていない人を知らせる（行を消しても変わらないことに気づけるように）
     only_kacho_rows = row_list[:header_index + 1] + [csv_row for csv_row in row_list[header_index + 1:] if csv_row and csv_row[0] == "kacho_a"]
     status_code, _location, preview_html = upload(build_csv(only_kacho_rows, header_index, {}))
     active_user_count = database.execute("SELECT COUNT(*) FROM users WHERE is_active = 1 AND login_id IS NOT NULL").fetchone()[0]

@@ -39,20 +39,20 @@ def main():
     check("テーマに「自分の色」がある", 'value="custom"' in theme_html and 'id="custom_accent"' in theme_html and 'id="custom_background"' in theme_html)
 
     # 読みにくい組み合わせ（明るい土台に、黒に近い背景）は、保存したうえで注意を出す（K-046 決定）
-    status_code, location, _page_html = save_theme(member_client, {"ui_theme": "custom", "custom_base": "light", "custom_accent": "#1f6feb", "custom_background": "#111111"})
+    status_code, _location, _page_html = save_theme(member_client, {"ui_theme": "custom", "custom_base": "light", "custom_accent": "#1f6feb", "custom_background": "#111111"})
     user_row = database.execute("SELECT ui_theme, ui_custom_colors FROM users WHERE login_id = 'ippan_a1'").fetchone()
     check("読みにくい組み合わせでも保存できる", user_row[0] == "custom" and json.loads(user_row[1] or "{}").get("background") == "#111111", user_row)
     _status_code, _location, theme_html = member_client.get("/account.php?tab=theme")
     check("読みにくい組み合わせのときは注意を出す", "保存しましたが、読みにくい組み合わせです。" in theme_html and "文字が読みにくくなります" in theme_html)
     # 色の形が違うものは保存しない
     save_theme(member_client, {"ui_theme": "light"})
-    status_code, location, _page_html = save_theme(member_client, {"ui_theme": "custom", "custom_base": "light", "custom_accent": "javascript:alert(1)", "custom_background": "#ffffff"})
+    status_code, _location, _page_html = save_theme(member_client, {"ui_theme": "custom", "custom_base": "light", "custom_accent": "javascript:alert(1)", "custom_background": "#ffffff"})
     check("色の形が違えば保存しない", database.execute("SELECT ui_theme FROM users WHERE login_id = 'ippan_a1'").fetchone()[0] == "light")
     _status_code, _location, theme_html = member_client.get("/account.php?tab=theme")
     check("色の形が違うときは理由を出す", "強調の色が正しくありません" in theme_html)
 
     # 読める組み合わせは保存できる
-    status_code, location, _page_html = save_theme(member_client, {"ui_theme": "custom", "custom_base": "dark", "custom_accent": "#58a6ff", "custom_background": "#0b1d2a"})
+    status_code, _location, _page_html = save_theme(member_client, {"ui_theme": "custom", "custom_base": "dark", "custom_accent": "#58a6ff", "custom_background": "#0b1d2a"})
     user_row = database.execute("SELECT ui_theme, ui_custom_colors FROM users WHERE login_id = 'ippan_a1'").fetchone()
     stored_colors = json.loads(user_row[1] or "{}")
     check("自分の色を保存できる（暗い土台・強調・背景）", user_row[0] == "custom" and stored_colors == {"base": "dark", "accent": "#58a6ff", "background": "#0b1d2a"}, user_row)

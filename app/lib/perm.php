@@ -93,7 +93,7 @@ function display_role_title(int $userId, string $roleTitle): string
 }
 
 /**
- * 課長・確認者の役割を、役職の名前で出す（「確認者」ではなく「課長代理」「主任」など。2026-11-26 指示）。
+ * 課長・確認者の役割を、役職の名前で出す（「確認者」ではなく「課長代理」「主任」など）。
  * 課長は「課長」。確認者は役職（専門職なら専門職の名前）。役職が空・「一般」の確認者だけ「確認者」と出す。
  */
 function reviewer_role_label(int $userId, string $roleTitle, bool $isFinal): string
@@ -301,7 +301,7 @@ function report_view_grants(int $userId): array
             'departmentId'           => (int) $reviewerRow['department_id'],
             'isFinal'                => $isFinal,
             'teamId'                 => $teamId,
-            // 「ラインごと」の課では、課長でない確認者はラインで絞る（隣のラインは見ない。不具合 #1 の ②）。課全体の課では、主任の順位の確認者だけ（K-090）
+            // 「ラインごと」の課では、課長でない確認者はラインで絞る（隣のラインは見ない）。課全体の課では、主任の順位の確認者だけ（K-090）
             'isTeamScoped'           => !$isFinal && ($reviewerRow['review_scope'] === 'team' || $isChiefRank),
             'reviewScope'            => (string) $reviewerRow['review_scope'],
             'coveredDepartmentIdSet' => array_fill_keys(department_with_predecessor_ids((int) $reviewerRow['department_id']), true),
@@ -401,7 +401,7 @@ function reviewer_grant_allows_rank(int $viewerUserId, array $grant, int $ownerU
 
 /**
  * 提出状況などで、その課の人の行を確認者に出すか（報告を開ける範囲と同じ決まり。人の今の課・ラインで判定する）。
- * 担当のラインだけを見る確認者には、ほかのラインの人を出さない（K-025・K-090。不具合 #1 の ②）。順位の決まりは reviewer_grant_allows_rank()
+ * 担当のラインだけを見る確認者には、ほかのラインの人を出さない（K-025・K-090）。順位の決まりは reviewer_grant_allows_rank()
  */
 function reviewer_can_list_member(int $viewerUserId, int $departmentId, int $memberUserId): bool
 {
@@ -535,11 +535,33 @@ function status_departments(array $user): array
     return $departmentById;
 }
 
-/** メニューに出す項目 */
 /**
- * メニューの項目。見出し（報告・確認・管理・アカウント）ごとにまとめる。
+ * メニューのまとまり（K-096。上から順に出す）。
+ * 「課の設定」「システムの管理」は管理の画面（G-21。管理のトップのカードと、管理画面どうしの切り替え）
+ */
+const MENU_GROUPS = ['ホーム', '報告・目標', '精算', '確認', '課の設定', 'システムの管理', 'ヘルプ・アカウント'];
+
+/**
+ * ホームのカードの説明に使う、画面ごとの短い言葉（K-096）。説明は、その人に出るボタンの言葉をつないで作る（人によって食い違わないように）。
+ * システムの管理は、小分けごとの言葉（MENU_SUBGROUP_PHRASES）でつなぐ。管理のトップは説明に入れない
+ */
+const MENU_ITEM_PHRASES = [
+    '/reports/mine.php' => '月次報告', '/reports/comments.php' => 'コメント', '/reports/search.php' => '検索',
+    '/goals/index.php' => '目標管理シート', '/reflection/index.php' => '業務の振り返り',
+    '/expenses/index.php' => '通勤定期代の精算書（承認は要りません）',
+    '/status/index.php' => '課の報告の提出状況', '/export/index.php' => '報告の出力', '/surveys/manage.php' => '臨時の調査', '/surveys/results.php' => '調査の結果',
+    '/admin/department.php' => '課の締め日・確認者', '/admin/fields.php' => '報告の項目', '/admin/comment_templates.php' => 'コメントの定型文', '/admin/messages.php' => '画面の文言',
+    '/faq.php' => 'よくある質問', '/requests/index.php' => '要望・依頼', '/account.php' => 'パスワードと 2 段階認証の設定',
+];
+const MENU_SUBGROUP_PHRASES = ['受け付け・知らせ' => '要望・お知らせ', '組織とアカウント' => '組織とアカウント', '保守' => 'システムの保守'];
+/** 管理の画面のまとまり（G-21） */
+const ADMIN_MENU_GROUPS = ['課の設定', 'システムの管理'];
+
+/**
+ * メニュー（K-096）。要素は [パス, 名前, まとまり, まとまりの中の小分け（無ければ ''）]。並びは MENU_GROUPS の順。
+ * 権限で出すものを決める。管理の画面が 2 つ以上あれば、管理のトップ（G-21）を管理のまとまりの先頭に置く
  *
- * @return array<int, array{0: string, 1: string, 2: string}> [パス, 表示名, 見出し]
+ * @return array<int, array{0: string, 1: string, 2: string, 3: string}>
  */
 function menu_items(array $user): array
 {
@@ -548,76 +570,140 @@ function menu_items(array $user): array
     $isFinalByReviewerDepartmentId = reviewer_departments($userId);   // 課 ID => 課長か
     $isReviewer = (bool) $isFinalByReviewerDepartmentId;
     $isFinalReviewer = in_array(true, $isFinalByReviewerDepartmentId, true);
-    $items = [
-        ['/index.php', 'ホーム', '報告'],
-        ['/reports/mine.php', '自分の報告', '報告'],
-        ['/reports/comments.php', 'コメント', '報告'],
-        ['/reports/search.php', '検索', '報告'],
-    ];
-    if ($isReviewer || $isAdmin) {
-        $items[] = ['/status/index.php', '提出状況', '確認'];
+    // 報告の画面（自分の報告・コメント・検索）は、所属の課があるか、確認者か、前に出した報告がある人だけ（K-096）
+    // システムの管理だけをするアカウント（管理者・補佐で、所属の課がなく確認者でもない人）には、報告・目標・精算・提出状況を出さない（K-096）。
+    // 課に属する管理者（課長などを兼ねる人）は、ふつうの社員として報告などを使うので出す
+    $isSystemOnlyAccount = $isAdmin && $user['department_id'] === null && !$isReviewer;
+    $hasReportScreens = !$isSystemOnlyAccount && ($user['department_id'] !== null || $isReviewer
+        || db_val('SELECT 1 FROM report_records WHERE user_id = ? LIMIT 1', [$userId]) !== null);
+    $items = [['/index.php', 'ホーム', 'ホーム', '']];
+    if ($hasReportScreens) {
+        $items[] = ['/reports/mine.php', '自分の報告', '報告・目標', ''];
+        $items[] = ['/reports/comments.php', 'コメント', '報告・目標', ''];
+        $items[] = ['/reports/search.php', '検索', '報告・目標', ''];
+    }
+    if (!$isSystemOnlyAccount) {
+        $items = array_merge($items, [
+            ['/goals/index.php', '目標管理シート', '報告・目標', ''],      // G-27（全員。本人・課長・課長代理だけが見る。K-064）
+            ['/reflection/index.php', '業務の振り返り', '報告・目標', ''],  // G-29（全員。本人・課長・課長代理だけが見る）
+            ['/expenses/index.php', '通勤定期代の精算', '精算', ''],       // G-26（全員。月次報告とは別。自分の精算書だけ。承認は要らない。K-063）
+        ]);
+    }
+    if ($isReviewer) {
+        $items[] = ['/status/index.php', '提出状況', '確認', ''];
+    }
+    if ($isFinalReviewer) {
+        $items[] = ['/export/index.php', '出力', '確認', ''];
     }
     if ($isFinalReviewer || survey_can_manage_all_departments($user)) {
-        $items[] = ['/surveys/manage.php', '臨時の調査', '確認'];   // 管理者・補佐・人財管理者は全課共通の調査（K-066）
-    }
-    if ($isFinalReviewer) {
-        $items[] = ['/export/index.php', '出力', '確認'];
+        $items[] = ['/surveys/manage.php', '臨時の調査', '確認', ''];   // 管理者・補佐・人財管理者は全課共通の調査（K-066）
     }
     if (survey_has_result_viewing_menu($user)) {
-        $items[] = ['/surveys/results.php', '調査の結果', '確認'];   // 部長以上・依頼元の担当が、全課共通の調査の集計を見る（K-067）
+        $items[] = ['/surveys/results.php', '調査の結果', '確認', ''];   // 部長以上・依頼元の担当が、全課共通の調査の集計を見る（K-067）
     }
     if ($isFinalReviewer) {
-        $items[] = ['/admin/department.php', '課の管理', '管理'];   // 課長が自分の課を管理する（G-23。K-042）
+        $items[] = ['/admin/department.php', '課の管理', '課の設定', ''];   // 課長が自分の課を管理する（G-23。K-042）
     }
     if ($isAdmin || $isFinalReviewer || db_val('SELECT 1 FROM department_admins WHERE user_id = ?', [$userId]) !== null) {
-        $items[] = ['/admin/fields.php', '項目マスタ', '管理'];
+        $items[] = ['/admin/fields.php', '項目マスタ', '課の設定', ''];
     }
     if ($isReviewer || comment_template_manageable_departments($user)) {
-        $items[] = ['/admin/comment_templates.php', 'コメントの定型文', '管理'];
+        $items[] = ['/admin/comment_templates.php', 'コメントの定型文', '課の設定', ''];
+    }
+    if ($isAdmin) {
+        $items[] = ['/requests/index.php', '要望・依頼', 'システムの管理', '受け付け・知らせ'];   // 管理者・補佐: 受けて対応する（G-22）
+        $items[] = ['/admin/notices.php', '更新のお知らせ', 'システムの管理', '受け付け・知らせ'];   // 便利機能 A
+        $items[] = ['/admin/faq_logs.php', 'よくある質問の記録', 'システムの管理', '受け付け・知らせ'];   // G-25 §2.7
     }
     if (msg_can_edit($user)) {
-        $items[] = ['/admin/messages.php', 'メッセージ', '管理'];
+        // 画面に出す文言（全体で 1 つ）。システムの管理の権限のない人（システムの管理担当の課長）は「課の設定」に出す（K-096）
+        $items[] = $isAdmin ? ['/admin/messages.php', 'メッセージ', 'システムの管理', '受け付け・知らせ'] : ['/admin/messages.php', 'メッセージ', '課の設定', ''];
     }
     if ($isAdmin) {
-        $items[] = ['/requests/index.php', '要望・依頼', '管理'];   // 管理者・補佐: 受けて対応する（G-22）
-    } elseif ($isReviewer) {
-        $items[] = ['/requests/index.php', '要望・依頼', '確認'];   // 課長・確認者: システム管理者へ出す（G-22）
-    }
-    if ($isAdmin) {
-        $items[] = ['/admin/notices.php', '更新のお知らせ', '管理'];   // 便利機能 A
-        $items[] = ['/admin/faq_logs.php', 'よくある質問の記録', '管理'];   // G-25 §2.7
-        $items[] = ['/admin/projects.php', '案件の管理', '管理'];
-        $items[] = ['/admin/org.php', '組織・ユーザー', '管理'];
-        $items[] = ['/admin/logs.php', '記録・削除データ', '管理'];
-        $items[] = ['/admin/sessions.php', 'アクセス中の利用者', '管理'];   // G-28 §11（システム管理者と補佐の全員。K-093）
+        $items[] = ['/admin/org.php', '組織・ユーザー', 'システムの管理', '組織とアカウント'];
+        $items[] = ['/admin/projects.php', '案件の管理', 'システムの管理', '組織とアカウント'];
+        $items[] = ['/admin/sessions.php', 'アクセス中の利用者', 'システムの管理', '組織とアカウント'];   // G-28 §11（システム管理者と補佐の全員。K-093）
         if (has_admin_authority($user)) {
-            $items[] = ['/admin/security.php', 'アカウントの凍結', '管理'];   // G-14 §6.11（管理者・補佐（開発担当）。K-075）
-            $items[] = ['/admin/system.php', 'システムの状態', '管理'];      // G-28（管理者・補佐（開発担当）。K-079 の第 1 段）
-            $items[] = ['/admin/errors.php', 'エラーの記録', '管理'];        // G-28
-            if (is_admin($user)) {
-                $items[] = ['/admin/db_maint.php', 'DB の保守', '管理'];   // G-28 §10（システム管理者だけ。K-084）。補佐（開発担当）の承認も出す（K-091）
-            } else {
-                $items[] = ['/admin/db_maint_lead.php', 'DB の保守（補佐（開発担当））', '管理'];   // 補佐（開発担当）。承認があるときだけ作業（K-091）
-            }
+            $items[] = ['/admin/security.php', 'アカウントの凍結', 'システムの管理', '組織とアカウント'];   // G-14 §6.11（管理者・補佐（開発担当）。K-075）
+            $items[] = ['/admin/system.php', 'システムの状態', 'システムの管理', '保守'];      // G-28（管理者・補佐（開発担当）。K-079 の第 1 段）
+            $items[] = ['/admin/errors.php', 'エラーの記録', 'システムの管理', '保守'];        // G-28
+        }
+        $items[] = ['/admin/logs.php', '記録・削除データ', 'システムの管理', '保守'];
+        // DB の保守（G-28 §10。K-084・K-091）: 役割ごとに画面が違う。一人に見えるのは 1 つなので、名前はどれも「DB の保守」
+        if (is_admin($user)) {
+            $items[] = ['/admin/db_maint.php', 'DB の保守', 'システムの管理', '保守'];   // システム管理者。補佐（開発担当）の承認も出す
+        } elseif (has_admin_authority($user)) {
+            $items[] = ['/admin/db_maint_lead.php', 'DB の保守', 'システムの管理', '保守'];   // 補佐（開発担当）。承認があるときだけ作業
         } elseif (is_admin_deputy($user)) {
-            $items[] = ['/admin/db_maint_deputy.php', 'DB の保守（補佐）', '管理'];   // ふつうの補佐。補佐（開発担当）の鍵と保守の承認を出す（K-091）
+            $items[] = ['/admin/db_maint_deputy.php', 'DB の保守', 'システムの管理', '保守'];   // ふつうの補佐。補佐（開発担当）の鍵と保守の承認を出す
         }
     }
-    // 管理の画面が 1 つでもあれば、管理のトップ（G-21）を管理の先頭に置く
-    $firstAdminItemIndex = null;
-    foreach ($items as $itemIndex => $menuItem) {
-        if ($menuItem[2] === '管理') {
-            $firstAdminItemIndex = $itemIndex;
+    $items[] = ['/faq.php', 'よくある質問', 'ヘルプ・アカウント', ''];   // 便利機能 J（全員）
+    if (!$isAdmin && $isReviewer) {
+        $items[] = ['/requests/index.php', '要望・依頼', 'ヘルプ・アカウント', ''];   // 課長・確認者: システム管理者へ出す（G-22）
+    }
+    $items[] = ['/account.php', 'アカウント設定', 'ヘルプ・アカウント', ''];
+    // 管理の画面が 2 つ以上あれば、管理のトップ（G-21）を管理のまとまりの先頭に置く（1 つだけの人は、その画面を直に開く。K-096）
+    $adminItemCount = count(array_filter($items, function (array $menuItem): bool { return in_array($menuItem[2], ADMIN_MENU_GROUPS, true); }));
+    foreach ($adminItemCount >= 2 ? $items : [] as $itemIndex => $menuItem) {
+        if (in_array($menuItem[2], ADMIN_MENU_GROUPS, true)) {
+            array_splice($items, $itemIndex, 0, [['/admin/index.php', '管理のトップ', $menuItem[2], '']]);
             break;
         }
     }
-    if ($firstAdminItemIndex !== null) {
-        array_splice($items, $firstAdminItemIndex, 0, [['/admin/index.php', '管理のトップ', '管理']]);
+    // MENU_GROUPS の順に並べる（同じまとまりの中は、上で足した順）
+    $groupOrder = array_flip(MENU_GROUPS);
+    $positionByIndex = array_keys($items);
+    usort($positionByIndex, function (int $leftIndex, int $rightIndex) use ($items, $groupOrder): int {
+        return [$groupOrder[$items[$leftIndex][2]], $leftIndex] <=> [$groupOrder[$items[$rightIndex][2]], $rightIndex];
+    });
+    return array_map(function (int $itemIndex) use ($items): array { return $items[$itemIndex]; }, $positionByIndex);
+}
+
+/** 管理の画面（課の設定・システムの管理）のメニュー（G-21） */
+function admin_menu_items(array $user): array
+{
+    return array_values(array_filter(menu_items($user), function (array $menuItem): bool {
+        return in_array($menuItem[2], ADMIN_MENU_GROUPS, true);
+    }));
+}
+
+/**
+ * ホームのカード（K-096）: まとまりごとに、説明と、小分けごとの入口。ホームのまとまりは出さない
+ *
+ * @return array<int, array{label: string, description: string, sectionList: array<int, array{label: string, itemList: array}>}>
+ */
+function menu_cards(array $user): array
+{
+    $cardByGroup = [];
+    foreach (menu_items($user) as $menuItem) {
+        [$path, $label, $groupName, $subgroupName] = $menuItem;
+        if ($groupName === 'ホーム') {
+            continue;
+        }
+        $cardByGroup[$groupName] = $cardByGroup[$groupName] ?? ['label' => $groupName, 'description' => '', 'sectionList' => []];
+        $sectionList = &$cardByGroup[$groupName]['sectionList'];
+        if (!$sectionList || end($sectionList)['label'] !== $subgroupName) {
+            $sectionList[] = ['label' => $subgroupName, 'itemList' => []];
+        }
+        $sectionList[count($sectionList) - 1]['itemList'][] = ['path' => $path, 'label' => $label];
+        unset($sectionList);
     }
-    $items[] = ['/goals/index.php', '目標管理シート', '目標管理'];   // G-27（全員。本人・課長・課長代理だけが見る。K-064）
-    $items[] = ['/reflection/index.php', '業務の振り返り', '目標管理'];   // G-29（全員。本人・課長・課長代理だけが見る。一般職の画面に「単価」を出さない。試作）
-    $items[] = ['/expenses/index.php', '通勤定期代の精算', '精算'];   // G-26（全員。月次報告とは別。自分の精算書だけ。通勤定期だけ。K-063）
-    $items[] = ['/faq.php', 'よくある質問', 'アカウント'];   // 便利機能 J（全員）
-    $items[] = ['/account.php', 'アカウント設定', 'アカウント'];
-    return $items;
+    // 説明は、その人に出るボタンの言葉から作る（システムの管理は小分けの言葉。同じ言葉は 1 回だけ）
+    foreach ($cardByGroup as $groupName => $menuCard) {
+        $phraseList = [];
+        foreach ($menuCard['sectionList'] as $menuSection) {
+            if ($menuSection['label'] !== '' && isset(MENU_SUBGROUP_PHRASES[$menuSection['label']])) {
+                $phraseList[] = MENU_SUBGROUP_PHRASES[$menuSection['label']];
+                continue;
+            }
+            foreach ($menuSection['itemList'] as $menuLink) {
+                if (isset(MENU_ITEM_PHRASES[$menuLink['path']])) {
+                    $phraseList[] = MENU_ITEM_PHRASES[$menuLink['path']];
+                }
+            }
+        }
+        $cardByGroup[$groupName]['description'] = implode($groupName === 'システムの管理' ? '、' : '・', array_values(array_unique($phraseList)));
+    }
+    return array_values($cardByGroup);
 }

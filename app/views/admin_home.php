@@ -1,5 +1,5 @@
 <?php
-/** @var array<int, array{path: string, label: string, description: string, statusList: array<int, array{text: string, isAttention: bool}>}> $cardList */
+/** @var array<int, array{path: string, label: string, description: string, statusList: array<int, array{text: string, isAttention: bool}>, groupLabel: string}> $cardList */
 /** @var bool $canManageSystem 管理者・補佐か（システムの状態を出す） */
 /** @var string $buildLabelText 運用中の版（app/build_info.php。system_build_label()） */
 /** @var array{databaseBytes: int, latestBackupAt: ?string, latestBackupName: ?string, backupCount: int, isStale: bool}|null $backupStatus */
@@ -60,8 +60,12 @@
     <?php endif; ?>
   </section>
   <?php endif; ?>
-  <div class="admin-card-list">
-    <?php foreach ($cardList as $adminCard): ?>
+  <?php $previousCardGroupLabel = null; foreach ($cardList as $adminCard): ?>
+    <?php if ($adminCard['groupLabel'] !== $previousCardGroupLabel): ?>
+      <?php if ($previousCardGroupLabel !== null): ?></div><?php endif; $previousCardGroupLabel = $adminCard['groupLabel']; ?>
+      <h2 class="admin-card-group"><?= h($adminCard['groupLabel']) ?></h2>
+      <div class="admin-card-list">
+    <?php endif; ?>
       <a class="admin-card" href="<?= h(url($adminCard['path'])) ?>">
         <span class="admin-card-title"><?= h($adminCard['label']) ?></span>
         <span class="note"><?= h($adminCard['description']) ?></span>
@@ -71,6 +75,6 @@
           <?php endforeach; ?>
         </span>
       </a>
-    <?php endforeach; ?>
-  </div>
+  <?php endforeach; ?>
+  <?php if ($previousCardGroupLabel !== null): ?></div><?php endif; ?>
 </section>
