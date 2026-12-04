@@ -380,7 +380,7 @@ def main():
     section("G-28", "補佐（開発担当）の保守: 3 つの画面と、使える人")
     lead_id, deputy_id = users["hosa01"]["id"], users["ippan_b1"]["id"]
     database().execute("UPDATE users SET is_admin_deputy_lead = 1 WHERE id = ?", (lead_id,))   # hosa01 を補佐（開発担当）に
-    database().execute("UPDATE users SET is_admin_deputy = 1 WHERE id = ?", (deputy_id,))       # ippan_b1 をふつうの補佐に（承認する人）
+    database().execute("UPDATE users SET department_id = NULL, team_id = NULL, is_admin_deputy = 1 WHERE id = ?", (deputy_id,))   # ippan_b1 をふつうの補佐に（承認する人。補佐は課を持たない。K-096）
     for login_id in ("hosa01", "ippan_b1"):
         clients.pop(login_id, None)
     lead_path, deputy_path = "/admin/db_maint_lead.php", "/admin/db_maint_deputy.php"

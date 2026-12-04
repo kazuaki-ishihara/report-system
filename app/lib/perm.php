@@ -55,6 +55,14 @@ function can_manage_system(array $user): bool
     return is_admin($user) || is_admin_deputy($user);
 }
 
+/**
+ * システム管理者・補佐のアカウントか。システムの管理のための権限で、運用の役割（所属の課・確認者・項目管理者）は持たない（K-096。DB でも止める）
+ */
+function is_system_account_id(int $userId): bool
+{
+    return db_val('SELECT 1 FROM users WHERE id = ? AND (is_admin = 1 OR is_admin_deputy = 1)', [$userId]) !== null;
+}
+
 /** 専門職（K-074）。ラインを管理せず、ラインや課に属する。下位の人のものを見られず、課長・確認者・項目管理者になれない */
 const SPECIALIST_TITLE_LIST = ['技師', '担当課長', '担当部長'];
 
@@ -571,9 +579,8 @@ function menu_items(array $user): array
     $isReviewer = (bool) $isFinalByReviewerDepartmentId;
     $isFinalReviewer = in_array(true, $isFinalByReviewerDepartmentId, true);
     // 報告の画面（自分の報告・コメント・検索）は、所属の課があるか、確認者か、前に出した報告がある人だけ（K-096）
-    // システムの管理だけをするアカウント（管理者・補佐で、所属の課がなく確認者でもない人）には、報告・目標・精算・提出状況を出さない（K-096）。
-    // 課に属する管理者（課長などを兼ねる人）は、ふつうの社員として報告などを使うので出す
-    $isSystemOnlyAccount = $isAdmin && $user['department_id'] === null && !$isReviewer;
+    // 管理者・補佐はシステムの管理のためのアカウントで、運用の役割は別のアカウントで持つ。報告・目標・精算・確認を出さない（K-096）
+    $isSystemOnlyAccount = $isAdmin;
     $hasReportScreens = !$isSystemOnlyAccount && ($user['department_id'] !== null || $isReviewer
         || db_val('SELECT 1 FROM report_records WHERE user_id = ? LIMIT 1', [$userId]) !== null);
     $items = [['/index.php', 'ホーム', 'ホーム', '']];
@@ -589,10 +596,10 @@ function menu_items(array $user): array
             ['/expenses/index.php', '通勤定期代の精算', '精算', ''],       // G-26（全員。月次報告とは別。自分の精算書だけ。承認は要らない。K-063）
         ]);
     }
-    if ($isReviewer) {
+    if ($isReviewer && !$isSystemOnlyAccount) {
         $items[] = ['/status/index.php', '提出状況', '確認', ''];
     }
-    if ($isFinalReviewer) {
+    if ($isFinalReviewer && !$isSystemOnlyAccount) {
         $items[] = ['/export/index.php', '出力', '確認', ''];
     }
     if ($isFinalReviewer || survey_can_manage_all_departments($user)) {

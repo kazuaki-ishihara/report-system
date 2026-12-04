@@ -9,6 +9,7 @@ declare(strict_types=1);
 // デモ用のサイト（report-system_onion）のお試しと同じ形を作る:
 //   - 課「お試し課1」: 小野 雄太（y.ono。役職は一般のまま、課の「課長」に設定）・課長代理 2 名（確認者）・課員 6 名
 //   - 臨時の調査「AI利用状況」（依頼元: 人財管理部。公開中。集計のみ）と、全員（9 人）の回答。答えはばらけるように作る
+//   - システム管理者補佐（開発担当）の hosa02（課を持たない。K-059・K-096。デモ用のサイトの開発担当の補佐と同じ役）
 // config.local.php に 'allow_dev_seed' => true があるときだけ動く。y.ono がもういれば何もしない。
 // パスワードは dev_seed.php と同じ決まり（pass-<ID>-1234）。乱数の種は決まっているので、何度作っても同じ答えになる。
 // ====================================================================
@@ -52,6 +53,9 @@ $trialIds = tx(function (): array {
     foreach (TRIAL_MEMBER_LIST as [$loginId, $displayName, $roleTitle, $reviewerRole]) {
         $userIdByLoginId[$loginId] = seed_create_user($loginId, $displayName, $roleTitle, $departmentId, null, $reviewerRole);
     }
+    // システム管理者補佐（開発担当）。管理者と同じ権限で、課・報告・確認の役割は持たない（K-059・K-096）
+    $leadDeputyUserId = seed_create_user('hosa02', 'システム補佐（開発担当）', '一般', null);
+    db_exec('UPDATE users SET is_admin_deputy = 1, is_admin_deputy_lead = 1 WHERE id = ?', [$leadDeputyUserId]);
     $requestId = seed_create_open_survey(
         $departmentId, 'AI利用状況', '人財管理部', 'AI の業務での利用状況を知るため',
         $userIdByLoginId['y.ono'], seed_ai_question_spec_list(), array_values($userIdByLoginId)

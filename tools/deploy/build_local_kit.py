@@ -54,10 +54,11 @@ FORBIDDEN_DIRECTORIES = ("app/data/", "app/keys/", "app/logs/", "app/backups/")
 # 同梱する PHP から外すもの（Web サーバーの部品・開発用の部品・WinGet の管理用のファイル）
 PHP_EXCLUDED_NAMES = {"dev", "extras", "php8apache2_4.dll", "phpdbg.exe", "php8phpdbg.dll", "deplister.exe"}
 PHP_EXCLUDED_SUFFIXES = (".db",)
-# テスト用の利用者（tools/test/dev_seed.php と同じ。パスワードは pass-<ID>-1234）
+# テスト用の利用者（tools/test/dev_seed.php・trial_seed.php と同じ。パスワードは pass-<ID>-1234）
 TEST_USERS = [
     ("admin01", "管理者", "システム管理者", "すべての管理の画面。報告の中身は見ない"),
     ("hosa01", "システム補佐", "システム管理者補佐", "管理の代行。個々の情報は見ない"),
+    ("hosa02", "システム補佐（開発担当）", "システム管理者補佐（開発担当）", "管理者と同じ管理の画面（心の不調・退職の知らせは見ない）"),
     ("kacho_a", "A課長", "A課の課長（最終確認者）", "確認を完了にする・課の管理・臨時の調査・出力・メッセージ"),
     ("dairi_a", "A代理", "A課の課長代理（確認者）", "報告を読んでコメント・チェック"),
     ("leader_a", "Aリーダー", "A課の主任（確認者）", "報告を読んでコメント・チェック"),

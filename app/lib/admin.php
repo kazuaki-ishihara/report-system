@@ -115,6 +115,7 @@ function department_manage_concurrent_candidates(int $departmentId): array
         'SELECT u.id, u.login_id, u.display_name, u.role_title, d.name AS dept_name
            FROM users u LEFT JOIN departments d ON d.id = u.department_id
           WHERE u.is_active = 1 AND u.login_id IS NOT NULL AND u.department_id IS NOT ?
+            AND u.is_admin = 0 AND u.is_admin_deputy = 0
             AND NOT EXISTS (SELECT 1 FROM department_reviewers r WHERE r.department_id = ? AND r.user_id = u.id)
           ORDER BY d.id IS NULL, d.sort_order, d.id, u.display_name',
         [$departmentId, $departmentId]

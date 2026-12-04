@@ -187,6 +187,12 @@ function org_csv_plan(string $csvText, int $operatorUserId): array
             $plan['errorTextList'][] = msg('{line} 行目: 所属の課がない人に、ライン・役割は付けられません', ['line' => $lineNumber]);
             continue;
         }
+        // 管理者・補佐はシステムの管理のためのアカウント。課・役割は別のアカウントで持つ（K-096）
+        $isSystemAccount = (int) $userRow['is_admin'] === 1 || (int) $userRow['is_admin_deputy'] === 1;
+        if ($isSystemAccount && $departmentId !== null) {
+            $plan['errorTextList'][] = msg('{line} 行目: システム管理者・補佐のアカウントには、所属の課・ライン・役割は付けられません。課の仕事をする人は、別のアカウントにしてください', ['line' => $lineNumber]);
+            continue;
+        }
         if (($roleCode !== '' || $cells['項目管理者'] === '1') && specialist_title_of($userId) !== '') {
             $plan['errorTextList'][] = msg('{line} 行目: 専門職の人は、課長・確認者・項目管理者にできません', ['line' => $lineNumber]);
             continue;
@@ -213,6 +219,10 @@ function org_csv_plan(string $csvText, int $operatorUserId): array
             $concurrentRoleList = $isActive ? $concurrentParse['roleList'] : [];
             if ($concurrentRoleList && specialist_title_of($userId) !== '') {
                 $plan['errorTextList'][] = msg('{line} 行目: 専門職の人は、課長・確認者・項目管理者にできません', ['line' => $lineNumber]);
+                continue;
+            }
+            if ($concurrentRoleList && $isSystemAccount) {
+                $plan['errorTextList'][] = msg('{line} 行目: システム管理者・補佐のアカウントは、課長・確認者・項目管理者にできません', ['line' => $lineNumber]);
                 continue;
             }
         }

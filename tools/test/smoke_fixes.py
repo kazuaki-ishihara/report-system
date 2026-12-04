@@ -98,7 +98,14 @@ def main():
     section("G-05", "APP-003 本人は管理者でも最初のコメントを付けない")
     kb = login(a.base, "kacho_b", U["kacho_b"])
     kid = submit(kb, prev, "P-0003")
-    db.execute("UPDATE users SET is_admin = 1 WHERE id = ?", (U["kacho_b"]["id"],))
+    # 管理者は課・確認者の役割を持たない（K-096）ので、課と役割を外してから管理者にする（あとで元に戻す）
+    kacho_b_id = U["kacho_b"]["id"]
+    kacho_b_placement = db.execute("SELECT department_id, team_id FROM users WHERE id = ?", (kacho_b_id,)).fetchone()
+    kacho_b_reviewer_rows = db.execute("SELECT department_id, is_final, sort_order, team_id, does_check FROM department_reviewers WHERE user_id = ?", (kacho_b_id,)).fetchall()
+    kacho_b_field_admin_rows = db.execute("SELECT department_id FROM department_admins WHERE user_id = ?", (kacho_b_id,)).fetchall()
+    db.execute("DELETE FROM department_reviewers WHERE user_id = ?", (kacho_b_id,))
+    db.execute("DELETE FROM department_admins WHERE user_id = ?", (kacho_b_id,))
+    db.execute("UPDATE users SET department_id = NULL, team_id = NULL, is_admin = 1 WHERE id = ?", (kacho_b_id,))
     s, _, vb = kb.get("/reports/view.php?id=%d" % kid)
     check("APP-003 管理者の自分の報告にコメントの欄が出ない", s == 200 and 'name="action" value="comment"' not in vb, s)
     s, _, _ = kb.post("/reports/act.php", {"csrf_token": csrf(vb), "request_key": os.urandom(16).hex(), "action": "comment", "report_id": kid,
@@ -109,7 +116,12 @@ def main():
     s, loc, _ = kb.post("/reports/act.php", {"csrf_token": csrf(kb.get("/index.php")[2]), "request_key": os.urandom(16).hex(), "action": "comment",
                                             "report_id": rid, "field_id": 0, "report_project_id": 0, "comment_form": "thanks", "parts[body]": "管理者から"})
     check("K-026 管理者でも、確認者でない課の報告にはコメントを付けられない", s in (403, 404), (s, loc))
-    db.execute("UPDATE users SET is_admin = 0 WHERE id = ?", (U["kacho_b"]["id"],))
+    db.execute("UPDATE users SET is_admin = 0, department_id = ?, team_id = ? WHERE id = ?", (kacho_b_placement[0], kacho_b_placement[1], kacho_b_id))
+    for reviewer_row in kacho_b_reviewer_rows:
+        db.execute("INSERT INTO department_reviewers (department_id, user_id, is_final, sort_order, team_id, does_check) VALUES (?, ?, ?, ?, ?, ?)",
+                   (reviewer_row[0], kacho_b_id, reviewer_row[1], reviewer_row[2], reviewer_row[3], reviewer_row[4]))
+    for field_admin_row in kacho_b_field_admin_rows:
+        db.execute("INSERT INTO department_admins (department_id, user_id) VALUES (?, ?)", (field_admin_row[0], kacho_b_id))
 
     # ---- APP-004 編集できる期間を過ぎた下書き ----
     section("G-04", "APP-004 編集できる期間を過ぎた下書き")

@@ -185,11 +185,12 @@ $editUrl = url('/reports/edit.php?period=' . rawurlencode($period));
 </section>
 <?php endif; ?>
 
-<?php if ($user['department_id'] === null && (survey_can_manage_all_departments($user) || survey_has_result_viewing_menu($user))): ?>
-<?php // 課のない管理者・補佐と、課のない部長以上・依頼元の担当（全課共通の調査の結果を見る人。K-067）は、エラーではなく入口を出す ?>
-<p class="note"><?= h_phrases(can_manage_system($user) && !reviewer_departments((int) $user['id'])
-    ? '管理の仕事は、下の画面の入口から開いてください。'   // 管理だけをするアカウント（K-096）
-    : '所属の課がないため、報告の欄は出していません。下のカードから開いてください。') ?></p>
+<?php if (can_manage_system($user)): ?>
+<?php // 管理者・補佐はシステムの管理のためのアカウントで、報告の欄を出さない（K-096） ?>
+<p class="note"><?= h_phrases('管理の仕事は、下の画面の入口から開いてください。') ?></p>
+<?php elseif ($user['department_id'] === null && (survey_can_manage_all_departments($user) || survey_has_result_viewing_menu($user))): ?>
+<?php // 課のない部長以上・依頼元の担当・人財管理者（全課共通の調査の結果を見る・作る人。K-067・K-071）は、エラーではなく入口を出す ?>
+<p class="note"><?= h_phrases('所属の課がないため、報告の欄は出していません。下のカードから開いてください。') ?></p>
 <?php elseif ($user['department_id'] === null): ?>
   <div class="flash flash-error"><?= h_phrases(msg('所属の課が設定されていません。管理者に連絡してください。')) ?></div>
 <?php else: ?>

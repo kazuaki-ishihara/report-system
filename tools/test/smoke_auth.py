@@ -179,8 +179,10 @@ def main():
                                                          "new_password": a.new_password, "new_password_confirm": a.new_password})
     check("パスワードを変更できる", s == 303 and "/index.php" in loc, (s, loc))
     s, _, body, _ = c.get("/index.php")
-    check("ホームが表示される", s == 200 and "さん" in body and "の報告" in body, s)
+    # 管理者はシステムの管理のためのアカウントで、所属の課も報告の欄も無い（K-096）
+    check("ホームが表示される", s == 200 and "さん" in body and (a.admin or "の報告" in body), s)
     if a.admin:
+        check("管理者のホームには、報告の欄の代わりに管理の画面の入口が出る", "管理の仕事は、下の画面の入口から開いてください。" in without_phrase_markup(body) and "/reports/mine.php" not in body)
         check("管理者のメニューが出る", "組織・ユーザー" in body)
         # 無い ID での失敗は、入れた ID も記録する。形に合わないものは伏せる（K-041）
         s, _, logs_html, _ = c.get("/admin/logs.php?kind=auth_fail")

@@ -99,16 +99,24 @@ function conduct_alert_create(array $alertValues): ?int
     return $alertId;
 }
 
-/** 補佐たちのうち、この知らせを判定する人（当事者の課の補佐・書いた人・受け取った人を除く） */
+/**
+ * 補佐たちのうち、この知らせを判定する人。当事者の課の人・書いた人・受け取った人・知らせた人を除く。
+ * 補佐のアカウントは課を持たない（K-096）ので、本人のふだんのアカウント（personal_user_id。K-080）の課と、その人かどうかで見分ける
+ */
 function conduct_alert_voter_ids(array $alert): array
 {
+    $partyUserIdList = [(int) $alert['subject_user_id'], (int) ($alert['counterpart_user_id'] ?? 0), (int) ($alert['reporter_id'] ?? 0)];
     $voterIdList = [];
-    foreach (db_all('SELECT id, department_id FROM users WHERE is_active = 1 AND is_admin_deputy = 1 AND frozen_at IS NULL ORDER BY id') as $deputyRow) {
+    $deputyRowList = db_all('SELECT u.id, u.personal_user_id, p.department_id AS personal_department_id
+                               FROM users u LEFT JOIN users p ON p.id = u.personal_user_id
+                              WHERE u.is_active = 1 AND u.is_admin_deputy = 1 AND u.frozen_at IS NULL ORDER BY u.id');
+    foreach ($deputyRowList as $deputyRow) {
         $deputyId = (int) $deputyRow['id'];
-        if ($alert['department_id'] !== null && (int) ($deputyRow['department_id'] ?? 0) === (int) $alert['department_id']) {
+        $personalUserId = (int) ($deputyRow['personal_user_id'] ?? 0);
+        if ($alert['department_id'] !== null && (int) ($deputyRow['personal_department_id'] ?? 0) === (int) $alert['department_id']) {
             continue;
         }
-        if (in_array($deputyId, [(int) $alert['subject_user_id'], (int) ($alert['counterpart_user_id'] ?? 0), (int) ($alert['reporter_id'] ?? 0)], true)) {
+        if (in_array($deputyId, $partyUserIdList, true) || ($personalUserId !== 0 && in_array($personalUserId, $partyUserIdList, true))) {
             continue;
         }
         $voterIdList[] = $deputyId;

@@ -29,7 +29,7 @@
 - [public/requests](#publicrequests)（2）
 - [public/status](#publicstatus)（2）
 - [public/surveys](#publicsurveys)（5）
-- [tools/2fa](#tools2fa)（22）
+- [tools/2fa](#tools2fa)（24）
 - [tools/deploy](#toolsdeploy)（6）
 - [tools/lib](#toolslib)（15）
 - [tools/test](#toolstest)（78）
@@ -484,6 +484,8 @@
 | `dev_code.ps1` | ローカル検証環境のテスト用利用者のログイン情報と、今の 2 段階認証のコード（6 桁）を表示する。 |
 | `hosa01.bat` | 2FA code for: hosa01 |
 | `hosa01.sh` | 2FA code for: hosa01 |
+| `hosa02.bat` | 2FA code for: hosa02 |
+| `hosa02.sh` | 2FA code for: hosa02 |
 | `ippan_a1.bat` | 2FA code for: ippan_a1 |
 | `ippan_a1.sh` | 2FA code for: ippan_a1 |
 | `ippan_a2.bat` | 2FA code for: ippan_a2 |

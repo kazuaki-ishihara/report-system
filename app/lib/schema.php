@@ -897,6 +897,33 @@ function schema_ensure(PDO $pdo): array
          DELETE FROM department_admins WHERE user_id = NEW.id;
        END");
 
+    // システム管理者・補佐（K-096）: システムの管理のためのアカウント。所属の課・課長・確認者・項目管理者を持たない
+    // （課の仕事をする人は別のアカウントにする。画面でも確かめるが、DB でも止める）
+    $systemAccountViolationCount = (int) $pdo->query('SELECT COUNT(*) FROM users u WHERE (u.is_admin = 1 OR u.is_admin_deputy = 1)
+        AND (u.department_id IS NOT NULL OR EXISTS (SELECT 1 FROM department_reviewers r WHERE r.user_id = u.id)
+             OR EXISTS (SELECT 1 FROM department_admins a WHERE a.user_id = u.id))')->fetchColumn();
+    if ($systemAccountViolationCount > 0) {
+        $log[] = "注意: 所属の課・課長・確認者・項目管理者を持つ管理者・補佐が {$systemAccountViolationCount} 人います。組織・ユーザーの画面で、課と役割を外してください（課の仕事は別のアカウントにする）";
+    }
+    foreach (['department_reviewers', 'department_admins'] as $roleTableName) {
+        foreach (['INSERT', 'UPDATE'] as $roleOperation) {
+            $pdo->exec("CREATE TRIGGER IF NOT EXISTS tr_{$roleTableName}_system_account_" . strtolower($roleOperation) . " BEFORE {$roleOperation} ON {$roleTableName}
+               WHEN (SELECT is_admin = 1 OR is_admin_deputy = 1 FROM users WHERE id = NEW.user_id)
+               BEGIN
+                 SELECT RAISE(ABORT, 'system account: no line role');
+               END");
+        }
+    }
+    foreach (['insert' => 'INSERT ON users', 'update' => 'UPDATE OF is_admin, is_admin_deputy, department_id ON users'] as $systemAccountEventName => $systemAccountEvent) {
+        $pdo->exec("CREATE TRIGGER IF NOT EXISTS tr_users_system_account_{$systemAccountEventName} AFTER {$systemAccountEvent}
+           WHEN NEW.is_admin = 1 OR NEW.is_admin_deputy = 1
+           BEGIN
+             SELECT RAISE(ABORT, 'system account: no department') WHERE NEW.department_id IS NOT NULL;
+             SELECT RAISE(ABORT, 'system account: no line role')
+              WHERE EXISTS (SELECT 1 FROM department_reviewers WHERE user_id = NEW.id) OR EXISTS (SELECT 1 FROM department_admins WHERE user_id = NEW.id);
+           END");
+    }
+
     foreach ([
         "CREATE TRIGGER IF NOT EXISTS tr_users_admin_deputy_insert AFTER INSERT ON users
            WHEN NEW.is_admin_deputy = 1

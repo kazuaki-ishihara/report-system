@@ -197,6 +197,11 @@ def main():
     status_code, _location, preview_html = upload(build_csv(row_list, header_index, {"ippan_a2": {"兼務": "B課:確認者"}}))
     database.execute("UPDATE users SET specialist_title = '' WHERE id = ?", (user_id_of("ippan_a2"),))
     check("専門職の人に兼務を付けると誤り", "専門職の人は、課長・確認者・項目管理者にできません" in preview_html and 'value="bulk_apply"' not in preview_html, status_code)
+    # 管理者・補佐はシステムの管理のためのアカウント。所属の課・役割・兼務を持たない（K-096）
+    status_code, _location, preview_html = upload(build_csv(row_list, header_index, {"hosa01": {"所属の課": "A課"}}))
+    check("補佐に所属の課を付けると誤り（K-096）", "システム管理者・補佐のアカウントには、所属の課・ライン・役割は付けられません" in preview_html and 'value="bulk_apply"' not in preview_html, status_code)
+    status_code, _location, preview_html = upload(build_csv(row_list, header_index, {"admin01": {"兼務": "B課:確認者"}}))
+    check("管理者に兼務を付けると誤り（K-096）", "システム管理者・補佐のアカウントは、課長・確認者・項目管理者にできません" in preview_html and 'value="bulk_apply"' not in preview_html, status_code)
     status_code, _location, preview_html = upload(build_csv(row_list, header_index, {"kacho_a": {"兼務": ""}, "ippan_a1": {"兼務": "B課:課長"}}))
     check("役職が課長・部長でない人に課長を兼務させるときは知らせる（止めはしない）",
           "A一般1 さんの役職は「一般」です（課長・部長ではありません）" in preview_html and 'value="bulk_apply"' in preview_html, preview_messages(preview_html))

@@ -103,6 +103,10 @@ if (is_post()) {
         if ($isAdmin === 1 && $isAdminDeputy === 1) {
             $errors[] = msg('管理者と補佐は兼ねられません。どちらか一方にしてください');
         }
+        // 管理者・補佐はシステムの管理のためのアカウント。課・報告・確認の役割は別のアカウントで作る（K-096）
+        if (($isAdmin === 1 || $isAdminDeputy === 1) && $deptId !== null) {
+            $errors[] = msg('管理者・補佐には所属の課を付けられません。課の仕事をする人は、別のアカウントを作ってください');
+        }
         if ($isAdminDeputy === 1 && ($isActive === 1 || $target === null)
             && admin_deputy_count($target === null ? null : (int) $target['id']) >= ADMIN_DEPUTY_MAX_COUNT) {
             $errors[] = msg('補佐は {max} 名までです。ほかの人の補佐を外してから付けてください', ['max' => ADMIN_DEPUTY_MAX_COUNT]);
@@ -143,7 +147,8 @@ if (is_post()) {
             $tid = (int) $target['id'];
             // 無効にするときに外す役割（知らせるため、外す前に読む）
             $removedRoleTextList = [];
-            $isLineRoleRemoved = ($isActive === 0 && (int) $target['is_active'] === 1) || $specialistTitle !== '';
+            $isSystemAccount = $isAdmin === 1 || $isAdminDeputy === 1;   // 管理者・補佐は確認者・項目管理者にならない（K-096）
+            $isLineRoleRemoved = ($isActive === 0 && (int) $target['is_active'] === 1) || $specialistTitle !== '' || $isSystemAccount;
             if ($isLineRoleRemoved) {
                 foreach (db_all('SELECT d.name, r.is_final FROM department_reviewers r JOIN departments d ON d.id = r.department_id WHERE r.user_id = ?', [$tid]) as $removedRoleRow) {
                     $removedRoleTextList[] = $removedRoleRow['name'] . '（' . ((int) $removedRoleRow['is_final'] === 1 ? msg('課長') : msg('確認者')) . '）';
@@ -152,7 +157,11 @@ if (is_post()) {
                     $removedRoleTextList[] = $removedRoleRow['name'] . '（' . msg('項目管理者') . '）';
                 }
             }
-            tx(function () use ($tid, $display, $roleTitle, $deptId, $teamId, $isAdmin, $isAdminDeputy, $isAdminDeputyLead, $isExecutive, $isHrManager, $specialistTitle, $isActive, $target) {
+            tx(function () use ($tid, $display, $roleTitle, $deptId, $teamId, $isAdmin, $isAdminDeputy, $isAdminDeputyLead, $isExecutive, $isHrManager, $specialistTitle, $isActive, $target, $isSystemAccount) {
+                if ($isSystemAccount) {
+                    db_exec('DELETE FROM department_reviewers WHERE user_id = ?', [$tid]);
+                    db_exec('DELETE FROM department_admins WHERE user_id = ?', [$tid]);
+                }
                 db_exec(
                     'UPDATE users SET display_name = ?, role_title = ?, department_id = ?, team_id = ?, is_admin = ?, is_admin_deputy = ?, is_admin_deputy_lead = ?, is_executive = ?, is_hr_manager = ?, specialist_title = ?, is_active = ?, updated_at = ? WHERE id = ?',
                     [$display, $roleTitle, $deptId, $teamId, $isAdmin, $isAdminDeputy, $isAdminDeputyLead, $isExecutive, $isHrManager, $specialistTitle, $isActive, now(), $tid]

@@ -398,9 +398,21 @@ def main():
     status_code, _, body_view = client_of(hr_login).get("/conduct.php?id=%d" % body_alert_id)
     check("本文の知らせは、報告の本文の自由記述の欄を出す", status_code == 200 and "報告の本文: " in without_phrase_markup(body_view), status_code)
 
-    database.execute("UPDATE users SET department_id = ? WHERE id = ?", (department_a_id, users[deputy_login]["id"]))
-    check("当事者の課の補佐は判定しない（知らせを開けない）", client_of(deputy_login).get("/conduct.php?id=%d" % party_alert_id)[0] == 403)
-    database.execute("UPDATE users SET department_id = NULL WHERE id = ?", (users[deputy_login]["id"],))
+    # 補佐のアカウントは課を持たない（K-096）。本人のふだんのアカウント（K-080）の課と、その人かどうかで、判定から外す
+    try:
+        database.execute("UPDATE users SET department_id = ? WHERE id = ?", (department_a_id, users[deputy_login]["id"]))
+        is_deputy_department_refused = False
+    except sqlite3.DatabaseError:
+        is_deputy_department_refused = True
+    check("補佐のアカウントには、DB でも課を付けられない（K-096）", is_deputy_department_refused and one("SELECT department_id FROM users WHERE id = ?", users[deputy_login]["id"]) is None)
+    database.execute("UPDATE users SET personal_user_id = ? WHERE id = ?", (users["ippan_a2"]["id"], users[deputy_login]["id"]))
+    check("ふだんのアカウントが当事者の課の人の補佐は判定しない（知らせを開けない）", client_of(deputy_login).get("/conduct.php?id=%d" % party_alert_id)[0] == 403)
+    database.execute("UPDATE users SET personal_user_id = ? WHERE id = ?", (users["ippan_b1"]["id"], users[deputy_login]["id"]))
+    check("ふだんのアカウントがほかの課の人の補佐は判定する（知らせを開ける）", client_of(deputy_login).get("/conduct.php?id=%d" % party_alert_id)[0] == 200)
+    database.execute("UPDATE conduct_alerts SET reporter_id = ? WHERE id = ?", (users["ippan_b1"]["id"], party_alert_id))
+    check("ふだんのアカウントが知らせた本人の補佐は判定しない（知らせを開けない）", client_of(deputy_login).get("/conduct.php?id=%d" % party_alert_id)[0] == 403)
+    database.execute("UPDATE conduct_alerts SET reporter_id = ? WHERE id = ?", (users["ippan_a1"]["id"], party_alert_id))
+    database.execute("UPDATE users SET personal_user_id = NULL WHERE id = ?", (users[deputy_login]["id"],))
     database.execute("UPDATE conduct_alerts SET reporter_id = ? WHERE id = ?", (users[deputy_login]["id"], party_alert_id))
     check("知らせた本人の補佐は判定しない（知らせを開けない）", client_of(deputy_login).get("/conduct.php?id=%d" % party_alert_id)[0] == 403)
     database.execute("UPDATE conduct_alerts SET reporter_id = ? WHERE id = ?", (users["ippan_a1"]["id"], party_alert_id))

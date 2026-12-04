@@ -181,6 +181,87 @@ CREATE TABLE IF NOT EXISTS department_admins (
 );
 ```
 
+#### 組織とラインのつながり（ER 図）
+
+ラインは G-14 §6.7、管理者・補佐のアカウントは K-096、本人のアカウントは K-080。
+
+```mermaid
+erDiagram
+    departments ||--o{ department_teams : "ラインを持つ"
+    departments ||--o{ users : "所属の課（department_id）"
+    department_teams |o--o{ users : "今のライン（team_id）"
+    departments ||--o{ department_reviewers : "課長・確認者"
+    users ||--o{ department_reviewers : "役割"
+    department_teams |o--o{ department_reviewers : "担当のライン（team_id）"
+    departments ||--o{ department_admins : "項目管理者"
+    users ||--o{ department_admins : "役割"
+    departments ||--o{ department_successions : "引き継ぎ（前の課→新しい課）"
+    users |o--o| users : "本人のアカウント（personal_user_id）"
+    users ||--o{ report_records : "報告を出す"
+    departments ||--o{ report_records : "出したときの課"
+    report_records ||--o{ report_reviews : "チェック"
+    users ||--o{ report_reviews : "チェックした確認者"
+
+    departments {
+        int id PK
+        text name "課の名前"
+        text review_scope "department（課全体）/ team（ラインごと）"
+        int close_day "締め日"
+        int is_active
+    }
+    department_teams {
+        int id PK
+        int department_id FK
+        text name "ラインの名前（課の中で重ならない。無効のラインも含む）"
+        int sort_order
+        int is_active "削除はせず無効にする"
+    }
+    users {
+        int id PK
+        text login_id
+        text display_name
+        int department_id FK "所属の課"
+        int team_id FK "今のライン"
+        int is_admin "管理者（課・役割を持たない。K-096）"
+        int is_admin_deputy "補佐（同上）"
+        int is_admin_deputy_lead "補佐（開発担当）"
+        int personal_user_id FK "管理用アカウントの本人のアカウント（K-080）"
+    }
+    department_reviewers {
+        int department_id FK
+        int user_id FK
+        int is_final "1 なら課長"
+        int team_id FK "担当のライン（NULL: 課全体の課では課の全員、ラインごとの課ではだれも見ない）"
+        int does_check "チェックする／しない"
+    }
+    department_admins {
+        int department_id FK
+        int user_id FK
+    }
+    department_successions {
+        int predecessor_department_id FK
+        int successor_department_id FK
+    }
+    report_records {
+        int id PK
+        int user_id FK
+        int department_id FK "ラインは持たない"
+        text period
+        text status
+    }
+    report_reviews {
+        int report_id FK
+        int user_id FK
+        int checked_revision
+    }
+```
+
+- ラインは課に属し、課長代理には属さない。課員と確認者は、それぞれ `team_id` でラインに結ばれる。
+- 「ラインごと」の課で担当のラインが空の課長代理・主任は、だれの報告も見ない（担当のライン未定。K-090）。課長はラインに関係なく課の全員を見る。
+- 報告・チェックはラインを持たない。誰が見られるかは、課員の**今の**ラインで決まる（ラインの履歴はない）。
+- 組織の CSV は、ラインを**名前**で探す（無効のラインも名前が合えば有効に戻す）。
+- 報告・チェックはラインを持たないので、ラインの変更は、過去の報告にも、その日から効く。
+
 ### 3.3 項目
 
 ```sql
@@ -953,7 +1034,7 @@ tomato の DB は、この DB と同じ名前で中身の違う表（`users`・`
 | 道具 | 内容 |
 |---|---|
 | `php app/bin/seed_template.php [--dept-a=<課ID>] [--dept-b=<課ID>]` | 初期の様式を登録する。共通項目（案件、担当内容、作業フェーズ、進捗、進捗の補足（表示の条件あり）、案件の継続見込み、終了予定、人員の動き、人員の動きの詳細（限定））は常に、課別項目は課の ID を渡したときだけ（A課 3 項目、B課 1 項目）。同じコードがあれば飛ばす |
-| `php app/bin/create_user.php --login=<ID> --name=<表示名> [--admin] [--dept=<課名>] [--reviewer｜--final]` | 利用者を作る（最初の管理者など）。課がなければ作る。12 文字の仮のパスワードを一度だけ出し、`must_change_password = 1` にする |
+| `php app/bin/create_user.php --login=<ID> --name=<表示名> (--admin ｜ [--dept=<課名>] [--reviewer｜--final])`（管理者に課・確認者は付けない。K-096） | 利用者を作る（最初の管理者など）。課がなければ作る。12 文字の仮のパスワードを一度だけ出し、`must_change_password = 1` にする |
 | `php app/bin/rotate_key.php [--dry-run] [--db=<DB>]` | 暗号化の鍵の入れ替え（共通編 §8.2.1。メンテナンス中だけ） |
 
 ### 予備のコードの確認・凍結など（K-075。G-14 §6.11）

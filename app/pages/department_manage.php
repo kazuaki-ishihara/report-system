@@ -73,6 +73,9 @@ if (is_post()) {
             if (specialist_title_of($concurrentUserId) !== '') {
                 error_page(400, msg('専門職の人は、課長・確認者・項目管理者にできません。'));
             }
+            if (is_system_account_id($concurrentUserId)) {
+                error_page(400, msg('システム管理者・補佐のアカウントは、課長・確認者・項目管理者にできません。'));
+            }
             if (db_val('SELECT 1 FROM department_reviewers WHERE department_id = ? AND user_id = ?', [$departmentId, $concurrentUserId]) !== null) {
                 $errorTextList[] = msg('{name} さんは、もうこの課の確認者です', ['name' => (string) $concurrentUserRow['display_name']]);
             } else {
@@ -117,6 +120,9 @@ if (is_post()) {
             foreach (array_keys($postedArrayByName[$postedName]) as $postedUserId) {
                 if (specialist_title_of((int) $postedUserId) !== '') {
                     error_page(400, msg('専門職の人は、課長・確認者・項目管理者にできません。'));
+                }
+                if (is_system_account_id((int) $postedUserId)) {
+                    error_page(400, msg('システム管理者・補佐のアカウントは、課長・確認者・項目管理者にできません。'));
                 }
             }
         }

@@ -282,8 +282,9 @@ def main():
     status_code, _location, _page_html = save_user(deputy_client, "ippan_a1", {"is_admin_deputy_lead": "1"})
     check("補佐は、補佐（開発担当）の印を付けられない",
           database.execute("SELECT is_admin_deputy_lead FROM users WHERE id = ?", (user_id_of("ippan_a1"),)).fetchone()[0] == 0, status_code)
-    # 開発担当のほかに補佐が要る（K-075）ので、この間だけ補佐をもう 1 人置く
-    database.execute("UPDATE users SET is_admin_deputy = 1 WHERE id = ?", (user_id_of("kacho_b"),))
+    # 開発担当のほかに補佐が要る（K-075）ので、この間だけ補佐をもう 1 人置く（補佐は課を持たない。K-096）
+    database.execute("INSERT INTO users (username, password_hash, role_title, is_admin, is_admin_deputy, created_at, login_id, display_name, updated_at) "
+                     "VALUES ('deputy_tmp', 'x', '一般', 0, 1, datetime('now', 'localtime'), 'deputy_tmp', '一時の補佐', datetime('now', 'localtime'))")
     status_code, _location, _page_html = save_user(admin_client, "hosa01", {"is_admin_deputy": "1", "is_admin_deputy_lead": "1"})
     check("管理者は、補佐に補佐（開発担当）の印を付けられる",
           database.execute("SELECT is_admin_deputy_lead FROM users WHERE id = ?", (user_id_of("hosa01"),)).fetchone()[0] == 1, status_code)
@@ -316,12 +317,12 @@ def main():
     section("G-14", "管理者・補佐の利用者と役は変えられない（CSV）")
     # 以降の確かめは、ふつうの補佐として行う（印を外してログインし直す。1 名だけの確かめは最後に付け直す）
     save_user(admin_client, "hosa01", {"is_admin_deputy": "1"})
-    database.execute("UPDATE users SET is_admin_deputy = 0 WHERE id = ?", (user_id_of("kacho_b"),))
+    database.execute("UPDATE users SET is_admin_deputy = 0, is_active = 0 WHERE login_id = 'deputy_tmp'")
     deputy_client = login(arguments.base, "hosa01", user_info_by_login_id["hosa01"])
 
     # CSV: 補佐は管理者の行を変えられない
     _status_code, _location, bulk_html = deputy_client.get("/admin/org.php?tab=bulk")
-    csv_text = "ログイン ID,表示名,所属の課,ライン,役割,担当のライン,項目管理者,有効\r\nadmin01,管理者,B課,,,,,1\r\n"
+    csv_text = "ログイン ID,表示名,所属の課,ライン,役割,担当のライン,項目管理者,有効\r\nadmin01,管理者,,,,,,0\r\n"
     status_code, _location, preview_html = deputy_client.post_file(
         "/admin/org.php?tab=bulk", {"action": "bulk_preview", "csrf_token": csrf(bulk_html), "request_key": os.urandom(16).hex()},
         "org_csv", "org.csv", csv_text.encode("utf-8"))
@@ -340,32 +341,38 @@ def main():
 
     # ---- 付け外しは管理者だけ。最大 3 名、管理者と兼ねない ----
     section("G-14", "付け外しは管理者だけ。最大 3 名、管理者と兼ねない")
-    status_code, _location, _page_html = save_user(admin_client, "ippan_b1", {"is_admin_deputy": "1"})
+    # 補佐は課を持たない（K-096）ので、課を外して補佐にする
+    status_code, _location, _page_html = save_user(admin_client, "ippan_b1", {"is_admin_deputy": "1", "department_id": ""})
     check("管理者は補佐を付けられる（2 人目）", database.execute("SELECT is_admin_deputy FROM users WHERE id = ?", (user_id_of("ippan_b1"),)).fetchone()[0] == 1, status_code)
-    save_user(admin_client, "ippan_a2", {"is_admin_deputy": "1"})
-    status_code, _location, error_html = save_user(admin_client, "leader_a", {"is_admin_deputy": "1"})
+    save_user(admin_client, "ippan_a2", {"is_admin_deputy": "1", "department_id": ""})
+    status_code, _location, error_html = save_user(admin_client, "leader_a", {"is_admin_deputy": "1", "department_id": ""})
     check("4 人目の補佐は断る", status_code == 200 and "補佐は 3 名までです" in error_html
           and database.execute("SELECT is_admin_deputy FROM users WHERE id = ?", (user_id_of("leader_a"),)).fetchone()[0] == 0, status_code)
-    status_code, _location, error_html = save_user(admin_client, "ippan_a2", {"is_admin_deputy": "1", "is_admin": "1"})
+    status_code, _location, error_html = save_user(admin_client, "ippan_a2", {"is_admin_deputy": "1", "is_admin": "1", "department_id": ""})
     check("管理者と補佐は兼ねられない", status_code == 200 and "兼ねられません" in error_html, status_code)
+    # 課・役割の決まり（K-096）で断られないよう、課と確認者の役割を外した人で確かめる（断った理由の文まで見る）
+    database.execute("DELETE FROM department_reviewers WHERE user_id = ?", (user_id_of("leader_a"),))
+    database.execute("DELETE FROM department_admins WHERE user_id = ?", (user_id_of("leader_a"),))
+    database.execute("UPDATE users SET department_id = NULL, team_id = NULL WHERE id = ?", (user_id_of("leader_a"),))
     try:
         database.execute("UPDATE users SET is_admin_deputy = 1 WHERE id = ?", (user_id_of("leader_a"),))
-        database_refused = False
-    except sqlite3.DatabaseError:
-        database_refused = True
-    check("DB でも 4 人目の補佐は止める", database_refused)
+        database_refused_text = ""
+    except sqlite3.DatabaseError as database_error:
+        database_refused_text = str(database_error)
+    check("DB でも 4 人目の補佐は止める", "admin deputy: max 3" in database_refused_text, database_refused_text)
     save_user(admin_client, "hosa01", {"is_admin_deputy": "1", "is_admin_deputy_lead": "1"})
-    status_code, _location, error_html = save_user(admin_client, "ippan_b1", {"is_admin_deputy": "1", "is_admin_deputy_lead": "1"})
+    status_code, _location, error_html = save_user(admin_client, "ippan_b1", {"is_admin_deputy": "1", "is_admin_deputy_lead": "1", "department_id": ""})
     check("補佐（開発担当）は 1 名だけ（2 人目は断る）", status_code == 200 and "1 名だけです" in error_html
           and database.execute("SELECT is_admin_deputy_lead FROM users WHERE id = ?", (user_id_of("ippan_b1"),)).fetchone()[0] == 0, status_code)
-    for sql_text, check_name in [("UPDATE users SET is_admin_deputy_lead = 1 WHERE id = %d" % user_id_of("ippan_a2"), "DB でも補佐（開発担当）の 2 人目は止める"),
-                                 ("UPDATE users SET is_admin_deputy_lead = 1 WHERE id = %d" % user_id_of("leader_a"), "DB でも補佐でない人には補佐（開発担当）を付けない")]:
+    for sql_text, check_name, expected_reason in [
+            ("UPDATE users SET is_admin_deputy_lead = 1 WHERE id = %d" % user_id_of("ippan_a2"), "DB でも補佐（開発担当）の 2 人目は止める", "admin deputy lead: max 1"),
+            ("UPDATE users SET is_admin_deputy_lead = 1 WHERE id = %d" % user_id_of("leader_a"), "DB でも補佐でない人には補佐（開発担当）を付けない", "admin deputy lead: must be deputy")]:
         try:
             database.execute(sql_text)
-            database_refused = False
-        except sqlite3.DatabaseError:
-            database_refused = True
-        check(check_name, database_refused)
+            database_refused_text = ""
+        except sqlite3.DatabaseError as database_error:
+            database_refused_text = str(database_error)
+        check(check_name, expected_reason in database_refused_text, database_refused_text)
     save_user(admin_client, "hosa01", {"is_admin_deputy": "1"})
     check("管理者は補佐（開発担当）の印を外せる",
           database.execute("SELECT is_admin_deputy_lead FROM users WHERE id = ?", (user_id_of("hosa01"),)).fetchone()[0] == 0)

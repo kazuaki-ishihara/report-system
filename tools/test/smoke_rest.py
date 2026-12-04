@@ -230,9 +230,19 @@ def main():
     post("admin01", "/admin/user_edit.php", "save", {"display_name": "補佐の人", "role_title": "一般", "department_id": "", "login_id": "rest_deputy", "is_active": "1", "is_admin_deputy": "1", "is_admin_deputy_lead": "1"})
     deputy = one("SELECT id FROM users WHERE login_id = 'rest_deputy'")
     check("補佐（開発担当）の印を付けて足せる", deputy is not None and one("SELECT is_admin_deputy_lead FROM users WHERE id = ?", deputy) == 1)
-    db.execute("INSERT INTO department_admins (department_id, user_id) VALUES (?, ?)", (seed["dept_a"], deputy))
-    body = followed("admin01", "/admin/user_edit.php?id=%d" % deputy, "save", {"display_name": "補佐の人", "role_title": "一般", "department_id": ""})
-    check("無効にすると、項目管理者から外して知らせる", one("SELECT COUNT(*) FROM department_admins WHERE user_id = ?", deputy) == 0 and "項目管理者" in body)
+    post("admin01", "/admin/user_edit.php", "save", {"display_name": "項目の人", "role_title": "一般", "department_id": str(seed["dept_a"]), "login_id": "rest_field", "is_active": "1"})
+    field_user = one("SELECT id FROM users WHERE login_id = 'rest_field'")
+    db.execute("INSERT INTO department_admins (department_id, user_id) VALUES (?, ?)", (seed["dept_a"], field_user))
+    body = followed("admin01", "/admin/user_edit.php?id=%d" % field_user, "save", {"display_name": "項目の人", "role_title": "一般", "department_id": str(seed["dept_a"])})
+    check("無効にすると、項目管理者から外して知らせる", one("SELECT COUNT(*) FROM department_admins WHERE user_id = ?", field_user) == 0 and "項目管理者" in body)
+    # 補佐にすると、課長・確認者・項目管理者の役割を外して知らせる（補佐はシステムの管理のためのアカウント。K-096）
+    db.execute("INSERT INTO department_admins (department_id, user_id) VALUES (?, ?)", (seed["dept_a"], field_user))
+    db.execute("INSERT INTO department_reviewers (department_id, user_id, is_final, sort_order) VALUES (?, ?, 0, 50)", (seed["dept_b"], field_user))
+    body = followed("admin01", "/admin/user_edit.php?id=%d" % field_user, "save", {"display_name": "項目の人", "role_title": "一般", "department_id": "", "is_active": "1", "is_admin_deputy": "1"})
+    check("補佐にすると、確認者・項目管理者の役割を外して知らせる（K-096）",
+          one("SELECT is_admin_deputy FROM users WHERE id = ?", field_user) == 1 and one("SELECT COUNT(*) FROM department_admins WHERE user_id = ?", field_user) == 0
+          and one("SELECT COUNT(*) FROM department_reviewers WHERE user_id = ?", field_user) == 0 and "確認者・項目管理者の役割を外しました" in body, re.findall(r"flash[^>]*>([^<]{0,80})", body)[:3])
+    post("admin01", "/admin/user_edit.php?id=%d" % field_user, "save", {"display_name": "項目の人", "role_title": "一般", "department_id": ""})
     db.execute("UPDATE department_reviewers SET is_final = 0 WHERE department_id = ? AND user_id = ?", (seed["dept_b"], users["kacho_b"]["id"]))
     db.execute("INSERT INTO department_reviewers (department_id, user_id, is_final, sort_order) VALUES (?, ?, 1, 10)", (seed["dept_b"], users["kacho_a"]["id"]))
     check("2 つの課の課長: 課の管理・定型文で課を選べる", "name=\"dept\"" in page("kacho_a", "/admin/department.php") and "name=\"dept\"" in page("kacho_a", "/admin/comment_templates.php?scope=department"))
@@ -566,6 +576,9 @@ def main():
         check("create_user.php: 同じ ID", code == 1 and "同じログイン ID" in out, out[-100:])
         code, out = command("create_user.php", "--login=rest_cli", "--name=検証", "--dept=新しい課", "--final")
         check("create_user.php: 無い課は作り、課長にできる", code == 0 and one("SELECT COUNT(*) FROM department_reviewers r JOIN users u ON u.id = r.user_id WHERE u.login_id = 'rest_cli' AND r.is_final = 1") == 1, out[-200:])
+        code, out = command("create_user.php", "--login=rest_cli_admin", "--name=検証", "--admin", "--dept=A課")
+        check("create_user.php: 管理者に課は付けられず、アカウントも作らない（K-096）",
+              code == 1 and "管理者には --dept" in out and one("SELECT COUNT(*) FROM users WHERE login_id = 'rest_cli_admin'") == 0, out[-200:])
         code, out = command("seed_template.php", "--dept-a=99999")
         check("seed_template.php: 無い課", code != 0, out[-100:])
         empty = os.path.join(work, "empty.sqlite")

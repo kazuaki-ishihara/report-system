@@ -334,6 +334,18 @@ def main():
     refused("利用者: ID にメールアドレス", "admin01", new_user, "save", dict(form, login_id="a@example.invalid"), "メールアドレスは使えません")
     refused("利用者: ID の形", "admin01", new_user, "save", dict(form, login_id="あ"), "英小文字")
     refused("利用者: ID の重複", "admin01", new_user, "save", dict(form, login_id="ippan_a1"), "同じログイン ID")
+    # 管理者・補佐はシステムの管理のためのアカウント。所属の課・課長・確認者・項目管理者を持たない（K-096）
+    refused("利用者: 新しい管理者に課", "admin01", new_user, "save", dict(form, login_id="refuse_admin", is_admin="1", department_id=str(seed["dept_a"])), "管理者・補佐には所属の課を付けられません")
+    refused("利用者: 新しい補佐に課", "admin01", new_user, "save", dict(form, login_id="refuse_deputy", is_admin_deputy="1", department_id=str(seed["dept_a"])), "管理者・補佐には所属の課を付けられません")
+    refused("利用者: 今の管理者に課", "admin01", new_user + "?id=%d" % users["admin01"]["id"], "save",
+            {"display_name": "管理者", "role_title": "一般", "department_id": str(seed["dept_a"]), "is_admin": "1", "is_active": "1"}, "管理者・補佐には所属の課を付けられません")
+    refused("課長に管理者・補佐を選ぶ", "admin01", "/admin/org.php", "final_save", {"dept_id": str(seed["dept_a"]), "final_user_id": str(users["hosa01"]["id"])}, 400)
+    refused("兼務の確認者に管理者・補佐を足す", "kacho_a", "/admin/department.php?dept=%d" % seed["dept_a"], "concurrent_add", {"concurrent_user_id": str(users["admin01"]["id"])}, 400)
+    _, _, concurrent_page = clients["kacho_a"].get("/admin/department.php?dept=%d" % seed["dept_a"])
+    concurrent_select = re.search(r'<select[^>]*name="concurrent_user_id".*?</select>', concurrent_page, re.S)
+    concurrent_option_ids = set(re.findall(r'<option value="(\d+)"', concurrent_select.group(0))) if concurrent_select else set()
+    check("兼務の確認者の候補に、管理者・補佐が出ない（ほかの課の人は出る）", concurrent_select is not None and str(users["ippan_b1"]["id"]) in concurrent_option_ids
+          and str(users["admin01"]["id"]) not in concurrent_option_ids and str(users["hosa01"]["id"]) not in concurrent_option_ids, sorted(concurrent_option_ids)[:10])
     admin_row = {"display_name": "管理者", "role_title": "一般", "department_id": ""}
     refused("自分を無効にする", "admin01", new_user + "?id=%d" % users["admin01"]["id"], "save", dict(admin_row, is_admin="1"), "flash-error")
     refused("自分の管理者を外す", "admin01", new_user + "?id=%d" % users["admin01"]["id"], "save", dict(admin_row, is_active="1"), "自分自身の管理者")

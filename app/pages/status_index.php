@@ -37,7 +37,8 @@ if ($isReviewerOfDept) {
         }
     }
 }
-$isPersonRowsShown = has_admin_authority($user) || !is_admin_deputy($user) || $isReviewerOfDept;   // 補佐（開発担当）は管理者と同じ（K-059）
+// ふつうの補佐には、人ごとの行を出さない（補佐（開発担当）は管理者と同じ。K-059。補佐は確認者にならない。K-096）
+$isPersonRowsShown = has_admin_authority($user) || !is_admin_deputy($user);
 
 // ---- 「変更なし」の報告をまとめてチェック（G-08 §6.2） ----
 // 対象: この課・この月の、提出済み・確認完了で「前月から変更なし」のまま直していない（revision = 0）、自分以外の報告

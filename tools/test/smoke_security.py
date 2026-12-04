@@ -93,6 +93,11 @@ def main():
         return secret, location or "", re.findall(r"<li>([a-z0-9]{4}-[a-z0-9]{6})</li>", codes_html)
 
     database.execute("UPDATE users SET is_admin_deputy_lead = 1 WHERE id = ?", (uid("hosa01"),))
+    # この確かめでは ippan_b1・leader_a を一時の補佐・管理者にする。管理者・補佐は課・役割を持たない（K-096）ので、先に外しておく
+    for system_login_id in ("ippan_b1", "leader_a"):
+        database.execute("DELETE FROM department_reviewers WHERE user_id = ?", (uid(system_login_id),))
+        database.execute("DELETE FROM department_admins WHERE user_id = ?", (uid(system_login_id),))
+        database.execute("UPDATE users SET department_id = NULL, team_id = NULL WHERE id = ?", (uid(system_login_id),))
     database.execute("UPDATE users SET is_admin_deputy = 1 WHERE id = ?", (uid("ippan_b1"),))
     roles = {"admin01": "システム管理者", "hosa01": "システム管理者補佐（開発担当）"}
     names = {login_id: one("SELECT display_name FROM users WHERE id = ?", uid(login_id)) for login_id in users}
@@ -501,7 +506,7 @@ def main():
     check("最後の 1 人の補佐は、開発担当にすることもできない", "開発担当のほかに補佐が 1 人もいなくなる" in page_html and one("SELECT is_admin_deputy_lead FROM users WHERE id = ?", uid("ippan_b1")) == 0)
     database.execute("UPDATE users SET is_admin_deputy = 1, is_admin_deputy_lead = 1 WHERE id = ?", (uid("hosa01"),))
     _, _, bulk_html = client_of("admin01").get("/admin/org.php?tab=bulk")
-    csv_text = "ログイン ID,表示名,所属の課,ライン,役割,担当のライン,項目管理者,有効\r\nippan_b1,%s,B課,,,,,0\r\n" % names["ippan_b1"]
+    csv_text = "ログイン ID,表示名,所属の課,ライン,役割,担当のライン,項目管理者,有効\r\nippan_b1,%s,,,,,,0\r\n" % names["ippan_b1"]
     status_code, _, preview_html = client_of("admin01").post_file("/admin/org.php?tab=bulk", {"action": "bulk_preview", "csrf_token": csrf(bulk_html), "request_key": os.urandom(16).hex()},
                                                                  "org_csv", "org.csv", csv_text.encode("utf-8"))
     if status_code in (302, 303):

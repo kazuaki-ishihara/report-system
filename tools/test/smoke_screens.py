@@ -242,9 +242,12 @@ def main():
     _status_code, _location, last_admin_inactive_html = save_user(deputy_lead_client, admin_user_id, {"display_name": "管理者", "department_id": "", "is_admin": "1", "is_active": "0"})
     check("最後の管理者は、無効にもできない",
           "管理者が 1 人もいなくなるため" in last_admin_inactive_html and database.execute("SELECT is_active FROM users WHERE id = ?", (admin_user_id,)).fetchone()[0] == 1)
-    database.execute("UPDATE users SET is_admin = 1 WHERE login_id = 'kacho_a'")   # 管理者が 2 人なら外せる（上の確かめが空振りでないこと）
-    _status_code, _location, _page = save_user(deputy_lead_client, user_info_by_login_id["kacho_a"]["id"], {"display_name": "A課長", "role_title": "課長", "is_admin": "0"})
-    check("管理者が 2 人いれば、1 人の管理者を外せる", database.execute("SELECT is_admin FROM users WHERE login_id = 'kacho_a'").fetchone()[0] == 0)
+    # 管理者が 2 人なら外せる（上の確かめが空振りでないこと）。管理者は課を持たない（K-096）ので、課のない 2 人目の管理者を置く
+    database.execute("INSERT INTO users (username, password_hash, role_title, is_admin, created_at, login_id, display_name, updated_at) "
+                     "VALUES ('admin_tmp', 'x', '一般', 1, datetime('now', 'localtime'), 'admin_tmp', '2 人目の管理者', datetime('now', 'localtime'))")
+    second_admin_user_id = database.execute("SELECT id FROM users WHERE login_id = 'admin_tmp'").fetchone()[0]
+    _status_code, _location, _page = save_user(deputy_lead_client, second_admin_user_id, {"display_name": "2 人目の管理者", "department_id": "", "is_admin": "0"})
+    check("管理者が 2 人いれば、1 人の管理者を外せる", database.execute("SELECT is_admin FROM users WHERE id = ?", (second_admin_user_id,)).fetchone()[0] == 0)
     database.execute("UPDATE users SET is_admin_deputy_lead = 0 WHERE login_id = 'hosa01'")
 
     _status_code, _location, at_mark_html = save_user(admin_client, None, {"login_id": "someone@example.com", "display_name": "メールの人"})

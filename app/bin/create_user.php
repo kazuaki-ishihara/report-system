@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 // ====================================================================
 // 利用者を作る（最初の管理者を作るときなど。コマンドラインで実行）
-//   php app/bin/create_user.php --login=admin01 --name=管理者 --admin [--dept=A課] [--reviewer|--final]
+//   php app/bin/create_user.php --login=admin01 --name=管理者 --admin
+//   php app/bin/create_user.php --login=kacho01 --name=課長 --dept=A課 [--reviewer|--final]
+// 管理者はシステムの管理のためのアカウントなので、課・確認者は付けない（課の仕事をする人は別のアカウントにする。K-096）
 // 仮のパスワードを 1 回だけ表示する。初回ログインで 2 段階認証の設定とパスワードの変更を求める。
 // ====================================================================
 
@@ -18,8 +20,12 @@ $opt = getopt('', ['login:', 'name:', 'admin', 'dept:', 'reviewer', 'final']);
 $login = auth_normalize_login_id((string) ($opt['login'] ?? ''));
 $name = trim((string) ($opt['name'] ?? ''));
 if (!auth_is_valid_login_id($login) || $name === '') {
-    fwrite(STDERR, "使い方: php app/bin/create_user.php --login=<ID> --name=<表示名> [--admin] [--dept=<課名>] [--reviewer|--final]\n");
+    fwrite(STDERR, "使い方: php app/bin/create_user.php --login=<ID> --name=<表示名> (--admin | [--dept=<課名>] [--reviewer|--final])\n");
     fwrite(STDERR, "ログイン ID は英小文字・数字・. _ - の 3〜32 文字（メールアドレスは不可）\n");
+    exit(1);
+}
+if (isset($opt['admin']) && (isset($opt['dept']) || isset($opt['reviewer']) || isset($opt['final']))) {
+    fwrite(STDERR, "管理者には --dept・--reviewer・--final を付けられません。課の仕事をする人は、別のアカウントを作ってください\n");
     exit(1);
 }
 if (auth_find_user($login) !== null) {

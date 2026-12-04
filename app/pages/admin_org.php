@@ -226,6 +226,9 @@ if (is_post() && post_str('action') === 'bulk_preview') {
             if (specialist_title_of((int) $finalUserIdText) !== '') {
                 error_page(400, msg('専門職の人は、課長・確認者・項目管理者にできません。'));
             }
+            if (is_system_account_id((int) $finalUserIdText)) {
+                error_page(400, msg('システム管理者・補佐のアカウントは、課長・確認者・項目管理者にできません。'));
+            }
             $finalUserId = (int) $finalUserIdText;
         }
         // 役職が課長・部長でない人を新しく課長にするときは、確かめの画面を出してから保存する（K-069。課長の代わり・お試しなどで任せることはある）
@@ -323,7 +326,7 @@ if ($tab === 'departments') {
                FROM users u
                LEFT JOIN departments d ON d.id = u.department_id
                LEFT JOIN department_reviewers r ON r.user_id = u.id AND r.department_id = ?
-              WHERE u.is_active = 1
+              WHERE u.is_active = 1 AND u.is_admin = 0 AND u.is_admin_deputy = 0
               ORDER BY (u.department_id = ?) DESC, u.display_name',
             [$editId, $editId]
         );

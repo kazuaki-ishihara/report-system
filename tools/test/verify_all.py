@@ -530,7 +530,7 @@ def main():
                     continue
                 r.run("テストデータの作成（%s）" % step["key"], seed)
                 if step["key"] == "auth":
-                    created = subprocess.run([php, os.path.join("app", "bin", "create_user.php"), "--login=verify01", "--name=検証", "--dept=A課", "--admin"],
+                    created = subprocess.run([php, os.path.join("app", "bin", "create_user.php"), "--login=verify01", "--name=検証", "--admin"],
                                              cwd=ROOT, stdout=subprocess.PIPE)
                     temp_password_match = re.search(r"仮のパスワード: (\S+)", created.stdout.decode("utf-8", "replace"))
                     command = [py, "-I", os.path.join(HERE, "smoke_auth.py"), "--base", base, "--login", "verify01",

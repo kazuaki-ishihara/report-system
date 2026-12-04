@@ -74,15 +74,13 @@ def main():
     check("読めない暗号文で 500 になり、エラーの画面にお問い合わせ番号が出る", status_code == 500 and found_code is not None, status_code)
     inquiry_code = found_code.group(1) if found_code else ""
     check("要望・依頼を出せない人（管理者）には、要望・依頼へのリンクを出さない", "/requests/index.php?inquiry=" not in error_html)
-    # 確認者を兼ねる管理者（要望・依頼を出せる人）には、番号を入れた要望・依頼へのリンクが出る
-    database.execute("INSERT INTO department_reviewers (department_id, user_id, is_final) SELECT id, ?, 0 FROM departments ORDER BY id LIMIT 1", (users["admin01"]["id"],))
-    _, _, second_error_html = post("admin01", field_path, {
+    # 要望・依頼を出せる人（補佐）には、番号を入れた要望・依頼へのリンクが出る
+    _, _, second_error_html = post("hosa01", field_path, {
         "action": "save", "label": "客先の追加要員の募集", "field_type": "radio", "field_scope": "project", "confidentiality": "normal", "help_text": "", "placeholder": "", "show_when_field": "",
         "opt_code[0]": "heard", "opt_label[0]": "聞いている", "opt_active[0]": "1", "opt_code[1]": "not_heard", "opt_label[1]": "聞いていない", "opt_active[1]": "1"})
     second_code = re.search(r"お問い合わせ番号: <strong>(%s)</strong>" % CODE_PATTERN, without_phrase_markup(second_error_html))
     check("要望・依頼を出せる人には、番号を入れた要望・依頼へのリンクが出る（番号は毎回ちがう）",
           second_code is not None and second_code.group(1) != inquiry_code and ("/requests/index.php?inquiry=" + second_code.group(1)) in without_phrase_markup(second_error_html))
-    database.execute("DELETE FROM department_reviewers WHERE user_id = ?", (users["admin01"]["id"],))
     check("エラーの画面に、エラーの文・場所を出さない", "app/lib" not in error_html and "Exception" not in error_html)
     event_row = database.execute("SELECT kind, request_method, request_path, user_id, error_class, location, trace_text, php_version FROM error_events WHERE inquiry_code = ?", (inquiry_code,)).fetchone()
     check("エラーの記録が増え、番号で見つかる", one("SELECT COUNT(*) FROM error_events") == error_count_before + 2 and event_row is not None)
