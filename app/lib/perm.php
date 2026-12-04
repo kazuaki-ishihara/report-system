@@ -284,8 +284,8 @@ function department_with_predecessor_ids(int $departmentId): array
  *
  * @return array<int, array{departmentId: int, isFinal: bool, teamId: ?int, isTeamScoped: bool, reviewScope: string, coveredDepartmentIdSet: array<int, true>}>
  *   coveredDepartmentIdSet: その課と、組織の改訂で引き継いだ前の課（G-14 §6.6）
- *   isTeamScoped: 担当のラインの人の報告だけを見るか。「ラインごと」の課で課長でないとき（K-025）と、課全体の課で主任の順位の確認者のとき（K-090）。
- *                 どちらも、担当のラインが無ければだれの報告も見ない（K-090。reviewer_grant_matches_team()）
+ *   isTeamScoped: 担当のラインの人の報告だけを見るか。「ラインごと」の課で課長でないとき（K-025）。担当のラインが無ければだれの報告も見ない（K-090。reviewer_grant_matches_team()）。
+ *                 課全体の課では、主任もラインで絞らない（隣のラインの一般職も見る。隣のラインの主任は順位で見ない。K-098）
  *   reviewScope: 課の管理の仕方（department = 課全体・team = ラインごと）
  */
 function report_view_grants(int $userId): array
@@ -304,13 +304,12 @@ function report_view_grants(int $userId): array
     ) as $reviewerRow) {
         $isFinal = (int) $reviewerRow['is_final'] === 1;
         $teamId = $reviewerRow['team_id'] === null ? null : (int) $reviewerRow['team_id'];
-        $isChiefRank = !$isFinal && reviewer_report_rank(user_role_title($userId), false) <= report_rank_of_title('主任');
         $grantList[] = [
             'departmentId'           => (int) $reviewerRow['department_id'],
             'isFinal'                => $isFinal,
             'teamId'                 => $teamId,
-            // 「ラインごと」の課では、課長でない確認者はラインで絞る（隣のラインは見ない）。課全体の課では、主任の順位の確認者だけ（K-090）
-            'isTeamScoped'           => !$isFinal && ($reviewerRow['review_scope'] === 'team' || $isChiefRank),
+            // 「ラインごと」の課では、課長でない確認者はラインで絞る（隣のラインは見ない）。課全体の課では絞らない（主任も課の一般職を見る。K-098）
+            'isTeamScoped'           => !$isFinal && $reviewerRow['review_scope'] === 'team',
             'reviewScope'            => (string) $reviewerRow['review_scope'],
             'coveredDepartmentIdSet' => array_fill_keys(department_with_predecessor_ids((int) $reviewerRow['department_id']), true),
         ];
@@ -342,7 +341,7 @@ function user_current_placement(int $userId): array
  * 報告の課（作成時の課）か、本人の今の課（K-032）を、その課かそれを引き継いだ課の確認者として見られるとき。
  * 「ラインごと」の課で担当のラインがある確認者は、本人の今のラインがそのラインのときだけ（K-033）。課長はラインに関係なく見る。
  * 本人の今の役職が、見る人より下の順位のときだけ（横並び・上長の報告は見ない。K-085）。ただし課全体の課では、課長代理どうしは見る（K-090。reviewer_grant_allows_rank()）。
- * 主任の順位の確認者は、担当のラインがあれば、課全体の課でもそのラインの人だけ（K-090）。
+ * 課全体の課の主任は、隣のラインの一般職も見る（隣のラインの主任は、同じ順位なので見ない。K-098）。
  *
  * @param bool $isFinalRequired true なら課長として（「限定」を見られるか）
  * @param bool $isOwnerDepartmentIncluded false なら、報告の課（作成時の課）からだけ判定する（チェックの人数を数えるとき）
@@ -610,6 +609,8 @@ function menu_items(array $user): array
     }
     if ($isFinalReviewer) {
         $items[] = ['/admin/department.php', '課の管理', '課の設定', ''];   // 課長が自分の課を管理する（G-23。K-042）
+    } elseif (has_admin_authority($user)) {
+        $items[] = ['/admin/department.php', '課の管理', 'システムの管理', '組織とアカウント'];   // 管理者・補佐（開発担当）はどの課も（K-097）
     }
     if ($isAdmin || $isFinalReviewer || db_val('SELECT 1 FROM department_admins WHERE user_id = ?', [$userId]) !== null) {
         $items[] = ['/admin/fields.php', '項目マスタ', '課の設定', ''];

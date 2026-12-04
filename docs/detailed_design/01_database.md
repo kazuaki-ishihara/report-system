@@ -212,7 +212,8 @@ erDiagram
     department_teams {
         int id PK
         int department_id FK
-        text name "ラインの名前（課の中で重ならない。無効のラインも含む）"
+        int line_no "課の中の番号（1, 2, …。変えない。組織の CSV で書く。K-097）"
+        text name "表示名（例: 鈴木ライン。変えられる。重なっても DB では止めない）"
         int sort_order
         int is_active "削除はせず無効にする"
     }
@@ -314,16 +315,26 @@ BEGIN SELECT RAISE(ABORT, 'report_field_options in use cannot be deleted; deacti
 CREATE TABLE IF NOT EXISTS department_teams (
     id            INTEGER PRIMARY KEY AUTOINCREMENT,
     department_id INTEGER NOT NULL REFERENCES departments(id),
-    name          TEXT NOT NULL,
+    line_no       INTEGER,         -- 課の中の番号（1, 2, …。変えない。組織の CSV で書く。K-097）
+    name          TEXT NOT NULL,   -- 表示名（例: 鈴木ライン。課長・管理者が変えられる。重なっても DB では止めない）
     sort_order    INTEGER NOT NULL DEFAULT 0,
     is_active     INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
     created_at    TEXT NOT NULL,
-    updated_at    TEXT NOT NULL,
-    UNIQUE (department_id, name)
+    updated_at    TEXT NOT NULL
 );
+-- 番号は課の中で重ならない。番号を空で足したら、その課の次の番号を振る（K-097）
+CREATE UNIQUE INDEX IF NOT EXISTS ux_department_teams_line_no ON department_teams (department_id, line_no);
+CREATE TRIGGER IF NOT EXISTS tr_department_teams_line_no AFTER INSERT ON department_teams
+WHEN NEW.line_no IS NULL
+BEGIN
+  UPDATE department_teams SET line_no = (SELECT COALESCE(MAX(line_no), 0) + 1 FROM department_teams WHERE department_id = NEW.department_id AND id <> NEW.id)
+   WHERE id = NEW.id;
+END;
+-- 前の形（番号が無く、名前が課の中で重ならない）の表は、migrate.php・DB の保守の「DB の形を新しくする」で作り直す
+-- （schema_number_department_teams()。課ごとに並び順で番号を振り、今の名前を表示名にする。id は変えないので、課員・確認者のつながりは変わらない）
 -- あとから足した列
 ALTER TABLE departments ADD COLUMN review_scope TEXT NOT NULL DEFAULT 'department' CHECK (review_scope IN ('department', 'team'));   -- 管理の仕方
-ALTER TABLE department_reviewers ADD COLUMN team_id INTEGER REFERENCES department_teams(id);   -- 担当のライン（NULL なら課全体）
+ALTER TABLE department_reviewers ADD COLUMN team_id INTEGER REFERENCES department_teams(id);   -- 担当のライン（NULL: 課全体の課では課の全員、ラインごとの課ではだれも見ない）
 ALTER TABLE users ADD COLUMN team_id INTEGER REFERENCES department_teams(id);                  -- 今のライン
 
 -- 組織の改訂で、課が引き継いだ改訂の前の課（G-14 §6.6）。後の課の確認者は、前の課の報告も見られる

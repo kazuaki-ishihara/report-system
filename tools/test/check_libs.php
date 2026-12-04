@@ -95,24 +95,27 @@ $cases = [
     ['自分を無効にする', $plan($row(['ログイン ID' => 'boss', '有効' => '0'])), '自分自身は無効にできません'],
     ['課のない人のライン', $plan($row(['ログイン ID' => 'member2', 'ライン' => 'L'])), '所属の課がない人'],
     ['確認者でない人の担当のライン', $plan($row(['担当のライン' => 'L'] + $base)), '担当のラインは'],
-    ['長いライン', $plan($row(['ライン' => str_repeat('あ', 41)] + $base)), '40 文字以内'],
+    ['名前で書いたライン', $plan($row(['ライン' => '山田ライン'] + $base)), 'ラインの番号（1〜999）で書いてください'],
+    ['大きすぎる番号', $plan($row(['ライン' => '1000'] + $base)), 'ラインの番号（1〜999）で書いてください'],
+    ['0 で始まる番号', $plan($row(['ライン' => '01'] + $base)), 'ラインの番号（1〜999）で書いてください'],
+    ['兼務の担当のラインを名前で書く', $plan($row(['兼務' => '二課:確認者:山田ライン'] + $base)), '兼務の担当のラインは、課の中のラインの番号'],
     ['行が多すぎる', $plan(str_repeat($row(['ログイン ID' => 'x']), 2001)), '行が多すぎます'],
 ];
 foreach ($cases as [$title, $result, $part]) {
     $check('G-14', '組織の CSV を断る: ' . $title, $contains($result['errorTextList'], $part), $result['errorTextList']);
 }
-$good = $plan($row(['ライン' => '新ライン', '項目管理者' => '1'] + $base) . $row(['ログイン ID' => 'member3', '所属の課' => '一課', 'ライン' => '新ライン', '役割' => '確認者', '担当のライン' => '新ライン']) . $row(['ログイン ID' => 'final4', '所属の課' => '一課', '有効' => '0']));
+$good = $plan($row(['ライン' => '7', '項目管理者' => '1'] + $base) . $row(['ログイン ID' => 'member3', '所属の課' => '一課', 'ライン' => '7', '役割' => '確認者', '担当のライン' => '7']) . $row(['ログイン ID' => 'final4', '所属の課' => '一課', '有効' => '0']));
 $check('G-14', '組織の CSV: 誤りがない', $good['errorTextList'] === [], $good['errorTextList']);
 if ($good['errorTextList'] === []) {
     org_csv_apply($good);
-    $check('G-14', '組織の CSV: ラインは 1 つだけ作る', (int) db_val("SELECT COUNT(*) FROM department_teams WHERE name = '新ライン'") === 1);
+    $check('G-14', '組織の CSV: 番号のラインは 1 つだけ作り、表示名は「番号＋ライン」（K-097）', (int) db_val("SELECT COUNT(*) FROM department_teams WHERE line_no = 7 AND name = '7ライン'") === 1);
     $check('G-14', '組織の CSV: 項目管理者・確認者が付く', db_val('SELECT 1 FROM department_admins WHERE user_id = 2') !== null && db_val('SELECT 1 FROM department_reviewers WHERE user_id = 3 AND is_final = 0') !== null);
     $check('G-14', '組織の CSV: 無効にした人は役割から外れる', (int) db_val('SELECT is_active FROM users WHERE id = 4') === 0 && db_val('SELECT 1 FROM department_reviewers WHERE user_id = 4') === null);
-    db_exec("UPDATE department_teams SET is_active = 0 WHERE name = '新ライン'");
-    $again = $plan($row(['ライン' => '新ライン'] + $base));
+    db_exec("UPDATE department_teams SET is_active = 0 WHERE line_no = 7");
+    $again = $plan($row(['ライン' => '7'] + $base));
     $check('G-14', '組織の CSV: 無効のラインを含む CSV を受け付ける', $again['errorTextList'] === [], $again['errorTextList']);
     org_csv_apply($again);
-    $check('G-14', '組織の CSV: 無効のラインは有効に戻る', (int) db_val("SELECT is_active FROM department_teams WHERE name = '新ライン'") === 1);
+    $check('G-14', '組織の CSV: 無効のラインは有効に戻る', (int) db_val("SELECT is_active FROM department_teams WHERE line_no = 7") === 1);
 }
 
 // ---- 入力欄の種類 ----

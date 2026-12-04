@@ -260,7 +260,8 @@
       </div>
     <?php endif; ?>
     <?php if ($bulkPlan['newTeamList']): ?>
-      <p>新しく作るライン: <?php foreach ($bulkPlan['newTeamList'] as $newTeam): ?><span class="tag"><?= h($newTeam['departmentName']) ?> / <?= h($newTeam['teamName']) ?></span><?php endforeach; ?></p>
+      <p>新しく作るライン: <?php foreach ($bulkPlan['newTeamList'] as $newTeam): ?><span class="tag"><?= h($newTeam['departmentName']) ?> / <?= h(org_csv_default_team_name((int) $newTeam['teamName'])) ?>（<?= (int) $newTeam['teamName'] ?>）</span><?php endforeach; ?>
+        <br><span class="note">表示名は仮に「番号＋ライン」にします。反映のあと、課の管理で実際の名前に変えてください。</span></p>
     <?php endif; ?>
     <?php if (!$bulkPlan['changeList']): ?>
       <p><?= h_phrases(msg('変わる人はいません。')) ?></p>

@@ -43,7 +43,7 @@ function role_summary_duty_list(int $userId): array
             'isActive'       => (int) $departmentRow['is_active'] === 1,
             'isFinal'        => $grant['isFinal'],
             // ラインで絞る確認者（「ラインごと」の課の課長でない確認者・課全体の課の主任）だけ、ラインの名前を出す（見える範囲と同じ）
-            'teamName'       => $grant['isTeamScoped'] && $grant['teamId'] !== null ? (string) db_val('SELECT name FROM department_teams WHERE id = ?', [$grant['teamId']]) : '',
+            'teamName'       => $grant['isTeamScoped'] && $grant['teamId'] !== null ? (string) db_val("SELECT name || '（' || line_no || '）' FROM department_teams WHERE id = ?", [$grant['teamId']]) : '',
             'isTeamless'     => $grant['isTeamScoped'] && $grant['teamId'] === null,
             'doesCheck'      => reviewer_does_check($userId, $grant['departmentId']),
         ];

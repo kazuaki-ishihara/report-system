@@ -355,7 +355,7 @@ if ($target !== null) {
 }
 
 // ラインの選択肢（課ごと。画面では課を選ぶと、その課のラインだけを出す）
-$teamOptionList = db_all('SELECT t.id, t.name, t.department_id FROM department_teams t JOIN departments d ON d.id = t.department_id
+$teamOptionList = db_all('SELECT t.id, t.name || \'（\' || t.line_no || \'）\' AS name, t.department_id FROM department_teams t JOIN departments d ON d.id = t.department_id
                             WHERE t.is_active = 1 AND d.is_active = 1 ORDER BY d.sort_order, t.sort_order, t.id');
 
 render('admin_user_edit', [

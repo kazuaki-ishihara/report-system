@@ -8,19 +8,23 @@ declare(strict_types=1);
 //   確認者と課員: 課長代理・主任（確認者）・担当のライン・チェックする／しない（K-039）・項目管理者・課員のライン
 //                 ほかの課の人（課のない部長などを含む）を、兼務の確認者として足す
 //   ライン: ラインの追加・名前・有効
-// システム管理者は個々の課を管理しない（課の追加・名前・課長・引き継ぎは G-14）。
+// 課の追加・名前・課長・引き継ぎは G-14（システム管理者）。
+// システム管理者・補佐（開発担当）は、組織の改訂の手当てのため、どの課も開ける（ふつうの補佐は開けない。K-097）。
 // ====================================================================
 
 $user = page_start();
 $userId = (int) $user['id'];
+$isSystemManager = has_admin_authority($user);
 
-// 自分が課長（最終確認者）の課だけ
+// 自分が課長（最終確認者）の課だけ。システム管理者・補佐（開発担当）は有効なすべての課
 $manageableDepartmentById = [];
-foreach (db_all(
-    'SELECT d.* FROM departments d JOIN department_reviewers r ON r.department_id = d.id
-      WHERE r.user_id = ? AND r.is_final = 1 AND d.is_active = 1 ORDER BY d.sort_order, d.id',
-    [$userId]
-) as $departmentRow) {
+foreach ($isSystemManager
+    ? db_all('SELECT d.* FROM departments d WHERE d.is_active = 1 ORDER BY d.sort_order, d.id')
+    : db_all(
+        'SELECT d.* FROM departments d JOIN department_reviewers r ON r.department_id = d.id
+          WHERE r.user_id = ? AND r.is_final = 1 AND d.is_active = 1 ORDER BY d.sort_order, d.id',
+        [$userId]
+    ) as $departmentRow) {
     $manageableDepartmentById[(int) $departmentRow['id']] = $departmentRow;
 }
 if (!$manageableDepartmentById) {
@@ -174,9 +178,7 @@ if (is_post()) {
         if ($editedTeamId !== null && db_one('SELECT id FROM department_teams WHERE id = ? AND department_id = ?', [$editedTeamId, $departmentId]) === null) {
             error_page(404);
         }
-        if (db_val('SELECT 1 FROM department_teams WHERE department_id = ? AND name = ? AND id <> ?', [$departmentId, $teamName, $editedTeamId ?? 0]) !== null) {
-            $errorTextList[] = msg('同じ名前のラインがあります');
-        }
+        // 表示名は課の中で重なってもよい（ラインは番号で見分ける。K-097）
         if (!$errorTextList) {
             if ($editedTeamId === null) {
                 $nextTeamSortOrder = (int) db_val('SELECT COALESCE(MAX(sort_order), 0) + 10 FROM department_teams WHERE department_id = ?', [$departmentId]);
@@ -206,6 +208,7 @@ render('department_manage', [
     'user'                      => $user,
     'department'                => $department,
     'manageableDepartmentById'  => $manageableDepartmentById,
+    'isSystemManager'           => $isSystemManager,
     'memberRowList'             => department_manage_member_rows($departmentId),
     'concurrentCandidateRowList' => department_manage_concurrent_candidates($departmentId),
     'teamList'                  => department_teams_of($departmentId, false),

@@ -74,11 +74,17 @@ function management_department_id(): ?int
 /**
  * 課のライン（「ラインごと」で管理する課。G-14 §6.7）。
  *
- * @return array<int, array{id: int|string, name: string, is_active: int|string}> 並び順
+ * @return array<int, array{id: int|string, line_no: int|string, name: string, is_active: int|string}> 並び順（line_no は課の中の番号、name は表示名。K-097）
  */
 function department_teams_of(int $departmentId, bool $isActiveOnly = true): array
 {
-    return db_all('SELECT id, name, is_active FROM department_teams WHERE department_id = ?' . ($isActiveOnly ? ' AND is_active = 1' : '') . ' ORDER BY sort_order, id', [$departmentId]);
+    return db_all('SELECT id, line_no, name, is_active FROM department_teams WHERE department_id = ?' . ($isActiveOnly ? ' AND is_active = 1' : '') . ' ORDER BY sort_order, id', [$departmentId]);
+}
+
+/** ラインの見せ方「表示名（番号）」（例: 鈴木ライン（1））。番号は組織の CSV で書くもの（K-097） */
+function department_team_label(array $teamRow): string
+{
+    return (string) $teamRow['name'] . '（' . (int) $teamRow['line_no'] . '）';
 }
 
 /**

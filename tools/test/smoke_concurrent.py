@@ -2,7 +2,7 @@
 """兼務（G-23・G-14 §6.8）の確認（ローカル検証環境専用。dev_seed.php の直後に実行する）。
 
 - 課長が「課の管理」で、ほかの課の人を兼務の確認者に足せる（この課の人・もう確認者の人・専門職は足せない）。表で外せる
-- 組織の CSV に「兼務」の列（「課の名前:役割[:担当のライン]」を「; 」でつなぐ）を出し、直して取り込むと兼務が変わる
+- 組織の CSV に「兼務」の列（「課の名前:役割[:担当のラインの番号]」を「; 」でつなぐ）を出し、直して取り込むと兼務が変わる
 - 兼務の課長も「課長は課に 1 人」に数える（兼務の列が無い前の形の CSV でも数え、反映の時に 500 にしない）
 - 課のない部長が、課長を兼務できる（課の管理を開ける・CSV に出して取り込み直しても変わらない）
 
@@ -21,7 +21,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib_http import check, csrf, login, section, summary  # noqa: E402
 
-COLUMNS = ["ログイン ID", "表示名", "所属の課", "ライン", "役割", "担当のライン", "項目管理者", "有効", "兼務"]
+COLUMNS = ["ログイン ID", "表示名", "所属の課", "ライン", "役割", "担当のライン", "項目管理者", "有効", "兼務", "ラインの表示名（参考）", "担当のラインの表示名（参考）"]
 
 
 def main():
@@ -157,15 +157,15 @@ def main():
     check("CSV に「兼務」の列があり、兼務の役割が出る（所属の課の役割は出さない）",
           row_list[header_index] == COLUMNS and row_by_login_id["ippan_b1"][8] == "A課:確認者" and row_by_login_id["kacho_a"][8] == "", row_by_login_id.get("ippan_b1"))
 
-    status_code, _location, preview_html = upload(build_csv(row_list, header_index, {"ippan_b1": {"兼務": "A課:確認者:兼務ライン"}}))
+    status_code, _location, preview_html = upload(build_csv(row_list, header_index, {"ippan_b1": {"兼務": "A課:確認者:8"}}))
     check("兼務の担当のラインを変えると、変わる内容と新しく作るラインを出す",
-          "兼務: A課:確認者 → A課:確認者:兼務ライン" in preview_html and "兼務ライン" in preview_html and 'value="bulk_apply"' in preview_html, status_code)
+          "兼務: A課:確認者 → A課:確認者:8" in preview_html and "8ライン（8）" in preview_html and 'value="bulk_apply"' in preview_html, status_code)
     database.execute("UPDATE department_reviewers SET does_check = 1 WHERE user_id = ? AND department_id = ?", (user_id_of("ippan_b1"), department_a_id))
     status_code, _location, _page_html = apply_plan(preview_html)
     concurrent_row = database.execute(
         "SELECT r.is_final, t.name, r.does_check FROM department_reviewers r LEFT JOIN department_teams t ON t.id = r.team_id WHERE r.user_id = ? AND r.department_id = ?",
         (user_id_of("ippan_b1"), department_a_id)).fetchone()
-    check("反映すると、兼務の担当のラインが変わり、チェックするかどうかは引き継ぐ", status_code == 303 and concurrent_row == (0, "兼務ライン", 1), (status_code, concurrent_row))
+    check("反映すると、兼務の担当のラインが変わり、チェックするかどうかは引き継ぐ", status_code == 303 and concurrent_row == (0, "8ライン", 1), (status_code, concurrent_row))
 
     # 課長の交代を兼務で: A課の課長が B課の課長を兼ねる
     row_list, header_index = export_rows()
@@ -184,15 +184,15 @@ def main():
           "B課 の課長が 2 人以上になります" in preview_html and "兼務の列が無い CSV のため、兼務の役割はそのまま" in preview_html and 'value="bulk_apply"' not in preview_html, status_code)
     for bad_text, expected_text in [("A課:課長", "所属の課（A課）の役割は、兼務ではなく「役割」の列に入れてください"),
                                     ("無い課:確認者", "兼務は「課の名前:課長」か"),
-                                    ("B課:課長:ライン", "担当のラインは「確認者」のときだけ"),
+                                    ("B課:課長:1", "担当のラインは「確認者」のときだけ"),
                                     ("B課:課長; B課:確認者", "兼務に同じ課が 2 回あります")]:
         status_code, _location, preview_html = upload(build_csv(row_list, header_index, {"kacho_a": {"兼務": bad_text}}))
         check("兼務の誤り（%s）を知らせ、反映のボタンを出さない" % bad_text, expected_text in preview_html and 'value="bulk_apply"' not in preview_html, status_code)
-    status_code, _location, preview_html = upload(build_csv(row_list, header_index, {"kacho_a": {"兼務": "B課:確認者:" + "ら" * 41}}))
-    check("兼務の担当のラインの名前が 41 文字なら誤り", "ラインの名前は 40 文字以内にしてください" in preview_html and 'value="bulk_apply"' not in preview_html, status_code)
-    status_code, _location, preview_html = upload(build_csv(row_list, header_index, {"ippan_a1": {"兼務": "B課:確認者:" + "ら" * 40 + ";"}}))
-    check("兼務の担当のラインの名前が 40 文字なら読む（最後の「;」のあとの空の兼務は飛ばす）",
-          "ラインの名前は 40 文字以内" not in preview_html and "兼務は「課の名前" not in preview_html and 'value="bulk_apply"' in preview_html, preview_messages(preview_html))
+    status_code, _location, preview_html = upload(build_csv(row_list, header_index, {"kacho_a": {"兼務": "B課:確認者:山田ライン"}}))
+    check("兼務の担当のラインを名前で書くと誤り（番号で書く。K-097）", "兼務の担当のラインは、課の中のラインの番号（1〜999）で書いてください" in preview_html and 'value="bulk_apply"' not in preview_html, status_code)
+    status_code, _location, preview_html = upload(build_csv(row_list, header_index, {"ippan_a1": {"兼務": "B課:確認者:999;"}}))
+    check("兼務の担当のラインの番号が 999 なら読む（最後の「;」のあとの空の兼務は飛ばす）",
+          "ラインの番号（1〜999）で書いて" not in preview_html and "兼務は「課の名前" not in preview_html and 'value="bulk_apply"' in preview_html, preview_messages(preview_html))
     database.execute("UPDATE users SET specialist_title = '技師' WHERE id = ?", (user_id_of("ippan_a2"),))
     status_code, _location, preview_html = upload(build_csv(row_list, header_index, {"ippan_a2": {"兼務": "B課:確認者"}}))
     database.execute("UPDATE users SET specialist_title = '' WHERE id = ?", (user_id_of("ippan_a2"),))

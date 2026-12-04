@@ -108,7 +108,7 @@ def main():
     section("G-23", "K-042 課の管理は課長。管理者は個々の課を管理しない")
     check("課長は「課の管理」を開ける", client_of("kacho_a").get(department_manage_path_a)[0] == 200)
     check("課長代理は「課の管理」を開けない（403）", client_of("dairi_a").get(department_manage_path_a)[0] == 403)
-    check("管理者は（課長でなければ）「課の管理」を開けない（403）", admin_client.get(department_manage_path_a)[0] == 403)
+    check("管理者は、課長でなくても「課の管理」を開ける（組織の改訂の手当て。K-097）", admin_client.get(department_manage_path_a)[0] == 200)
     check("ほかの課の課長は開けない（403）", client_of("kacho_b").get(department_manage_path_a)[0] == 403)
     status_code, _location, kacho_menu_html = client_of("kacho_a").get("/index.php")
     check("課長のメニューに「課の管理」", "/admin/department.php" in kacho_menu_html)
@@ -144,7 +144,10 @@ def main():
     yamada_team_id, sato_team_id = team_id_of("山田ライン"), team_id_of("佐藤ライン")
     check("課長がラインを足せる", yamada_team_id > 0 and sato_team_id > 0, (yamada_team_id, sato_team_id))
     post_department_a({"action": "team_add", "team_name": "山田ライン"})
-    check("同じ名前のラインは足せない", database.execute("SELECT COUNT(*) FROM department_teams WHERE name = '山田ライン'").fetchone()[0] == 1)
+    same_name_team_list = database.execute("SELECT line_no FROM department_teams WHERE name = '山田ライン' ORDER BY id").fetchall()
+    check("表示名が同じラインも足せ、番号で見分ける（K-097）", len(same_name_team_list) == 2 and same_name_team_list[0][0] != same_name_team_list[1][0], same_name_team_list)
+    database.execute("DELETE FROM department_teams WHERE name = '山田ライン' AND id <> ?", (yamada_team_id,))
+    database.commit()
     status_code, location, _page_html = save_members_a({"dairi_a": yamada_team_id, "leader_a": sato_team_id},
                                                        {"ippan_a1": yamada_team_id, "ippan_a2": sato_team_id}, {"dairi_a", "leader_a"})
     reviewer_team_by_login_id = {login_id: database.execute("SELECT team_id FROM department_reviewers WHERE user_id = ? AND department_id = ?",
@@ -287,13 +290,13 @@ def main():
     status_code, _location, _csv_text = admin_client.get("/admin/org.php?tab=bulk&csv=1")
     exported_csv_text = admin_client.last_raw.decode("utf-8-sig")
     check("今の組織を CSV に出力できる（社外秘の見出し・列）", status_code == 200 and exported_csv_text.startswith('"社外秘"')
-          and "ログイン ID,表示名,所属の課,ライン,役割,担当のライン,項目管理者,有効" in exported_csv_text.replace('"', ''), status_code)
+          and "ログイン ID,表示名,所属の課,ライン,役割,担当のライン,項目管理者,有効,兼務,ラインの表示名（参考）,担当のラインの表示名（参考）" in exported_csv_text.replace('"', ''), status_code)
     check("管理者でない人は出力できない（403）", client_of("kacho_a").get("/admin/org.php?tab=bulk&csv=1")[0] == 403)
     exported_row_list = list(csv.reader(io.StringIO(exported_csv_text)))
     header_index = next(row_index for row_index, csv_row in enumerate(exported_row_list) if csv_row[:1] == ["ログイン ID"])
 
-    def make_csv(change_by_login_id, extra_row_list=()):
-        """出力した CSV の、指定した人の列を変えて、取り込む CSV を作る"""
+    def make_csv(change_by_login_id, extra_row_list=(), column_count=None):
+        """出力した CSV の、指定した人の列を変えて、取り込む CSV を作る（column_count: 前の形の CSV にするとき、見出しの行から先の列を切る）"""
         output_buffer = io.StringIO()
         csv_writer = csv.writer(output_buffer)
         for row_index, csv_row in enumerate(exported_row_list):
@@ -301,6 +304,8 @@ def main():
                 csv_row = list(csv_row)
                 for column_index, new_value in change_by_login_id[csv_row[0]].items():
                     csv_row[column_index] = new_value
+            if column_count is not None and row_index >= header_index:
+                csv_row = csv_row[:column_count]
             csv_writer.writerow(csv_row)
         for extra_row in extra_row_list:
             csv_writer.writerow(extra_row)
@@ -312,22 +317,25 @@ def main():
 
     # 列の番号: 0 ログイン ID、2 所属の課、3 ライン、4 役割、5 担当のライン、6 項目管理者、7 有効
     status_code, _location, preview_html = upload_csv(make_csv({"kacho_b": {2: "B課", 4: "課長"}, "dairi_a": {4: "課長", 5: ""}},
-                                                               [["no_such_user", "x", "A課", "", "", "", "", "1", ""]]))
+                                                               [["no_such_user", "x", "A課", "", "", "", "", "1", "", "", ""]]))
     check("誤りがあれば知らせ、反映のボタンを出さない（登録されていない ID・課長が 2 人）",
           status_code == 200 and "登録されていないログイン ID" in preview_html and "課長が 2 人以上" in preview_html and 'value="bulk_apply"' not in preview_html, status_code)
     status_code, _location, preview_html = upload_csv(make_csv({"ippan_b1": {4: "課長"}}))
     check("CSV で役職が課長・部長でない人を課長にするときは、丁寧に知らせる（止めはしない。K-069）",
           "さんの役職は「一般」です（課長・部長ではありません）。役職と異なる役割をお任せする場合のみ、このまま反映してください。" in preview_html
           and 'value="bulk_apply"' in preview_html, status_code)
-    old_header_csv_bytes = make_csv({"ippan_b1": {3: "鈴木ライン"}}).decode("utf-8").replace(
+    old_header_csv_bytes = make_csv({"ippan_b1": {3: "9"}}, column_count=8).decode("utf-8").replace(
         "所属の課,ライン,役割,担当のライン,", "所属の課,班,役割,担当の班,", 1).encode("utf-8")
     status_code, _location, preview_html = upload_csv(old_header_csv_bytes)
     check("「班」を「ライン」に変える前の見出し（班・担当の班）の CSV も取り込める", "所属の課,班," in old_header_csv_bytes.decode("utf-8")
-          and "見出しの行" not in preview_html and 'value="bulk_apply"' in preview_html and "鈴木ライン" in preview_html, status_code)
-    status_code, _location, preview_html = upload_csv(make_csv({"kacho_b": {2: "B課", 4: "課長"}, "ippan_b1": {2: "A課", 3: "鈴木ライン"}}))
+          and "見出しの行" not in preview_html and 'value="bulk_apply"' in preview_html and "9ライン（9）" in preview_html, status_code)
+    status_code, _location, preview_html = upload_csv(make_csv({"ippan_b1": {3: "鈴木ライン"}}))
+    check("ラインを名前で書いた CSV は断る（番号で書く。K-097）", "「ライン」は、課の中のラインの番号（1〜999）で書いてください（鈴木ライン）" in preview_html
+          and 'value="bulk_apply"' not in preview_html, status_code)
+    status_code, _location, preview_html = upload_csv(make_csv({"kacho_b": {2: "B課", 4: "課長"}, "ippan_b1": {2: "A課", 3: "9"}}))
     check("役職が課長の人を課長にするときは知らせない", "役職と異なる役割をお任せする場合のみ" not in preview_html)
     check("取り込むと、変わる内容と新しく作るラインを出す（まだ反映しない）",
-          'value="bulk_apply"' in preview_html and "鈴木ライン" in preview_html and "B課 → A課" in preview_html
+          'value="bulk_apply"' in preview_html and "9ライン（9）" in preview_html and "B課 → A課" in preview_html
           and database.execute("SELECT department_id FROM users WHERE id = ?", (user_id_of("ippan_b1"),)).fetchone()[0] == department_b_id)
     plan_token = preview_html.split('name="plan_token" value="')[1].split('"')[0] if 'name="plan_token"' in preview_html else ""
     status_code, _location, _page_html = admin_client.post("/admin/org.php?tab=bulk", {
@@ -335,9 +343,9 @@ def main():
     check("違う計画の番号では反映しない", database.execute("SELECT department_id FROM users WHERE id = ?", (user_id_of("ippan_b1"),)).fetchone()[0] == department_b_id)
     status_code, location, _page_html = admin_client.post("/admin/org.php?tab=bulk", {
         "csrf_token": csrf(preview_html), "request_key": os.urandom(16).hex(), "action": "bulk_apply", "plan_token": plan_token})
-    b1_row = database.execute("SELECT u.department_id, t.name FROM users u LEFT JOIN department_teams t ON t.id = u.team_id WHERE u.id = ?",
+    b1_row = database.execute("SELECT u.department_id, t.line_no, t.name FROM users u LEFT JOIN department_teams t ON t.id = u.team_id WHERE u.id = ?",
                               (user_id_of("ippan_b1"),)).fetchone()
-    check("反映すると、所属とラインが変わり、無いラインは作られる", status_code == 303 and b1_row == (department_a_id, "鈴木ライン"), (status_code, location, b1_row))
+    check("反映すると、所属とラインが変わり、無い番号のラインは「番号＋ライン」の表示名で作られる", status_code == 303 and b1_row == (department_a_id, 9, "9ライン"), (status_code, location, b1_row))
     check("反映すると、役割も変わる（B課の課長）", database.execute(
         "SELECT is_final FROM department_reviewers WHERE user_id = ? AND department_id = ?", (user_id_of("kacho_b"), department_b_id)).fetchone() == (1,))
     check("CSV に載っていても変わらない人はそのまま（A課の課長）", database.execute(

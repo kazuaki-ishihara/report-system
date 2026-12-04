@@ -12,14 +12,14 @@ $activeTeamList = array_values(array_filter($teamList, function (array $teamRow)
 $renderTeamOptions = function (?int $selectedTeamId, string $emptyLabel) use ($activeTeamList): string {
     $optionHtml = '<option value="">' . h($emptyLabel) . '</option>';
     foreach ($activeTeamList as $teamRow) {
-        $optionHtml .= '<option value="' . (int) $teamRow['id'] . '"' . ((int) $teamRow['id'] === $selectedTeamId ? ' selected' : '') . '>' . h($teamRow['name']) . '</option>';
+        $optionHtml .= '<option value="' . (int) $teamRow['id'] . '"' . ((int) $teamRow['id'] === $selectedTeamId ? ' selected' : '') . '>' . h(department_team_label($teamRow)) . '</option>';
     }
     return $optionHtml;
 };
 ?>
 <section class="card wide">
   <h1>課の管理</h1>
-  <p class="note"><?= h_phrases('自分が課長の課の、締め日・管理の仕方・確認者（課長代理・主任）・チェックする人・項目管理者・ラインを決めます。課の名前・課長・組織の改訂（引き継ぎ）は、システム管理者が決めます。') ?></p>
+  <?php if (!empty($isSystemManager)): ?><p class="note"><?= h_phrases('システム管理者・補佐（開発担当）として、どの課も開けます（組織の改訂の手当てのため）。課長を決めるのは「組織・ユーザー」です。') ?></p><?php else: ?><p class="note"><?= h_phrases('自分が課長の課の、締め日・管理の仕方・確認者（課長代理・主任）・チェックする人・項目管理者・ラインを決めます。課の名前・課長・組織の改訂（引き継ぎ）は、システム管理者が決めます。') ?></p><?php endif; ?>
   <?php if (count($manageableDepartmentById) > 1): ?>
     <form method="get" action="<?= h(url('/admin/department.php')) ?>" class="filters">
       <select name="dept" aria-label="課"><?php foreach ($manageableDepartmentById as $manageableDepartmentId => $manageableDepartment): ?><option value="<?= (int) $manageableDepartmentId ?>" <?= $manageableDepartmentId === $departmentId ? 'selected' : '' ?>><?= h($manageableDepartment['name']) ?></option><?php endforeach; ?></select>
@@ -117,7 +117,8 @@ $renderTeamOptions = function (?int $selectedTeamId, string $emptyLabel) use ($a
       <form method="post" action="<?= h($selfUrl) ?>" class="filters">
         <?= form_hidden() ?>
         <input type="hidden" name="action" value="team_update"><input type="hidden" name="team_id" value="<?= (int) $teamRow['id'] ?>">
-        <input type="text" name="team_name" value="<?= h($teamRow['name']) ?>" maxlength="40" aria-label="ラインの名前">
+        <span class="tag" title="ラインの番号（組織の CSV で書く番号。変わりません）"><?= (int) $teamRow['line_no'] ?></span>
+        <input type="text" name="team_name" value="<?= h($teamRow['name']) ?>" maxlength="40" aria-label="ラインの <?= (int) $teamRow['line_no'] ?> の表示名">
         <label class="check"><input type="checkbox" name="team_active" value="1" <?= (int) $teamRow['is_active'] === 1 ? 'checked' : '' ?>> 有効</label>
         <button type="submit" class="small">保存</button>
       </form>

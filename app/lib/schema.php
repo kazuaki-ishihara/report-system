@@ -422,12 +422,12 @@ function schema_ensure(PDO $pdo): array
         "CREATE TABLE IF NOT EXISTS department_teams (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             department_id INTEGER NOT NULL REFERENCES departments(id),
-            name TEXT NOT NULL,
+            line_no INTEGER,   -- 課の中の番号（1, 2, …。変えない。組織の CSV はこれで書く。空で足すとトリガーが次の番号を振る。K-097）
+            name TEXT NOT NULL,   -- 表示名（例: 鈴木ライン。課長・管理者が変えられる。重なっても DB では止めない）
             sort_order INTEGER NOT NULL DEFAULT 0,
             is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
             created_at TEXT NOT NULL,
-            updated_at TEXT NOT NULL,
-            UNIQUE (department_id, name)
+            updated_at TEXT NOT NULL
         )",
         "CREATE TABLE IF NOT EXISTS department_successions (
             predecessor_department_id INTEGER NOT NULL REFERENCES departments(id),
@@ -880,6 +880,15 @@ function schema_ensure(PDO $pdo): array
            END");
     }
 
+    // ラインの番号（K-097）: 課の中で重ならない。番号を空で足したら、その課の次の番号を振る
+    $pdo->exec('CREATE UNIQUE INDEX IF NOT EXISTS ux_department_teams_line_no ON department_teams (department_id, line_no)');
+    $pdo->exec("CREATE TRIGGER IF NOT EXISTS tr_department_teams_line_no AFTER INSERT ON department_teams
+       WHEN NEW.line_no IS NULL
+       BEGIN
+         UPDATE department_teams SET line_no = (SELECT COALESCE(MAX(line_no), 0) + 1 FROM department_teams WHERE department_id = NEW.department_id AND id <> NEW.id)
+          WHERE id = NEW.id;
+       END");
+
     // 専門職（K-074）: 課長・確認者・項目管理者にしない。専門職にしたら、それまでの役割を外す
     foreach (['department_reviewers', 'department_admins'] as $roleTableName) {
         foreach (['INSERT', 'UPDATE'] as $roleOperation) {
@@ -1078,7 +1087,62 @@ function schema_widen_db_maint_event_kinds(PDO $pdo): ?string
  */
 function schema_rebuild_tables(PDO $pdo): array
 {
-    return array_values(array_filter([schema_make_survey_department_nullable($pdo), schema_widen_security_notice_kinds($pdo), schema_widen_db_maint_event_kinds($pdo)]));
+    return array_values(array_filter([schema_make_survey_department_nullable($pdo), schema_widen_security_notice_kinds($pdo), schema_widen_db_maint_event_kinds($pdo),
+        schema_number_department_teams($pdo)]));
+}
+
+/**
+ * ラインに課の中の番号（line_no）を振る（K-097）。番号の列が無い前の形の表を作り直す。
+ * 番号は課ごとに、並び順（sort_order）、同じなら作った順（id）で 1, 2, … と振る（無効のラインも含む）。今の名前はそのまま表示名にする。
+ * 課員（users.team_id）・確認者（department_reviewers.team_id）は id で結ばれているので、id を変えずに写す（だれが何を見られるかは変わらない）。
+ * 前の形にあった「課の中で名前が重ならない」の止めは外す（表示名は重なってもよい）。
+ * 外部キーを止めるので、schema_ensure() の tx() の外で先に流す。作り直す必要がなければ何もしない。作り直したら記録の行を返す。
+ */
+function schema_number_department_teams(PDO $pdo): ?string
+{
+    $tableSql = (string) $pdo->query("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'department_teams'")->fetchColumn();
+    if ($tableSql === '' || strpos($tableSql, 'line_no') !== false) {
+        return null;   // 表がまだない（schema_ensure() が新しい形で作る）か、作り直し済み
+    }
+    $pdo->exec('PRAGMA foreign_keys = OFF');
+    try {
+        $pdo->exec('BEGIN IMMEDIATE');
+        try {
+            $pdo->exec("CREATE TABLE department_teams_rebuild (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                department_id INTEGER NOT NULL REFERENCES departments(id),
+                line_no INTEGER,
+                name TEXT NOT NULL,
+                sort_order INTEGER NOT NULL DEFAULT 0,
+                is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )");
+            $lineNoByDepartmentId = [];
+            $insertStatement = $pdo->prepare('INSERT INTO department_teams_rebuild (id, department_id, line_no, name, sort_order, is_active, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
+            foreach ($pdo->query('SELECT id, department_id, name, sort_order, is_active, created_at, updated_at FROM department_teams ORDER BY department_id, sort_order, id')->fetchAll() as $teamRow) {
+                $departmentId = (int) $teamRow['department_id'];
+                $lineNoByDepartmentId[$departmentId] = ($lineNoByDepartmentId[$departmentId] ?? 0) + 1;
+                $insertStatement->execute([(int) $teamRow['id'], $departmentId, $lineNoByDepartmentId[$departmentId], $teamRow['name'], (int) $teamRow['sort_order'],
+                    (int) $teamRow['is_active'], $teamRow['created_at'], $teamRow['updated_at']]);
+            }
+            $rowCountBefore = (int) $pdo->query('SELECT COUNT(*) FROM department_teams')->fetchColumn();
+            $pdo->exec('DROP TABLE department_teams');
+            $pdo->exec('ALTER TABLE department_teams_rebuild RENAME TO department_teams');
+            $rowCountAfter = (int) $pdo->query('SELECT COUNT(*) FROM department_teams')->fetchColumn();
+            $foreignKeyProblemList = $pdo->query('PRAGMA foreign_key_check')->fetchAll();
+            if ($rowCountAfter !== $rowCountBefore || $foreignKeyProblemList) {
+                throw new RuntimeException('ラインの表の作り直しで、件数か外部キーが合いません（元に戻しました）');
+            }
+            $pdo->exec('COMMIT');
+        } catch (Throwable $rebuildError) {
+            $pdo->exec('ROLLBACK');
+            throw $rebuildError;
+        }
+    } finally {
+        $pdo->exec('PRAGMA foreign_keys = ON');
+    }
+    return 'department_teams に課の中の番号（line_no）を足した（' . $rowCountAfter . ' 本のラインに、課ごとの並び順で番号を振った。今の名前は表示名のまま）';
 }
 
 /**

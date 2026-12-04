@@ -9,7 +9,10 @@ declare(strict_types=1);
 // ====================================================================
 
 /** CSV の列（出力も取り込みもこの順） */
-const ORG_CSV_COLUMNS = ['ログイン ID', '表示名', '所属の課', 'ライン', '役割', '担当のライン', '項目管理者', '有効', '兼務'];
+// 「ライン」「担当のライン」「兼務」の担当のラインは、課の中のラインの番号（1, 2, …）で書く（K-097）。表示名の 2 列は参考で、取り込みでは読まない
+const ORG_CSV_COLUMNS = ['ログイン ID', '表示名', '所属の課', 'ライン', '役割', '担当のライン', '項目管理者', '有効', '兼務', 'ラインの表示名（参考）', '担当のラインの表示名（参考）'];
+/** 表示名の参考の列が無い CSV の列（ラインを番号で書いていれば取り込める） */
+const ORG_CSV_COLUMNS_WITHOUT_REFERENCE = ['ログイン ID', '表示名', '所属の課', 'ライン', '役割', '担当のライン', '項目管理者', '有効', '兼務'];
 /** 「兼務」の列が無い CSV（2026-11-26 より前に出力したもの）の列。取り込むと、兼務はそのまま */
 const ORG_CSV_COLUMNS_WITHOUT_CONCURRENT = ['ログイン ID', '表示名', '所属の課', 'ライン', '役割', '担当のライン', '項目管理者', '有効'];
 const ORG_CSV_ROLE_LABELS = ['' => '', 'reviewer' => '確認者', 'final' => '課長'];
@@ -25,8 +28,8 @@ function org_csv_current_rows(): array
 {
     $csvRowList = [];
     foreach (db_all(
-        'SELECT u.id, u.login_id, u.display_name, u.is_active, d.name AS department_name, t.name AS team_name,
-                r.is_final, rt.name AS reviewer_team_name, (a.user_id IS NOT NULL) AS is_field_admin
+        'SELECT u.id, u.login_id, u.display_name, u.is_active, d.name AS department_name, t.line_no AS team_line_no, t.name AS team_name,
+                r.is_final, rt.line_no AS reviewer_team_line_no, rt.name AS reviewer_team_name, (a.user_id IS NOT NULL) AS is_field_admin
            FROM users u
            LEFT JOIN departments d ON d.id = u.department_id
            LEFT JOIN department_teams t ON t.id = u.team_id
@@ -39,9 +42,10 @@ function org_csv_current_rows(): array
         $roleCode = $userRow['is_final'] === null ? '' : ((int) $userRow['is_final'] === 1 ? 'final' : 'reviewer');
         $csvRowList[] = [
             (string) $userRow['login_id'], (string) $userRow['display_name'], (string) ($userRow['department_name'] ?? ''),
-            (string) ($userRow['team_name'] ?? ''), ORG_CSV_ROLE_LABELS[$roleCode], (string) ($userRow['reviewer_team_name'] ?? ''),
+            (string) ($userRow['team_line_no'] ?? ''), ORG_CSV_ROLE_LABELS[$roleCode], (string) ($userRow['reviewer_team_line_no'] ?? ''),
             (int) $userRow['is_field_admin'] === 1 ? '1' : '', (int) $userRow['is_active'] === 1 ? '1' : '0',
             org_csv_concurrent_text(org_csv_current_concurrent_roles((int) $userRow['id'])),
+            (string) ($userRow['team_name'] ?? ''), (string) ($userRow['reviewer_team_name'] ?? ''),
         ];
     }
     return $csvRowList;
@@ -56,7 +60,7 @@ function org_csv_current_concurrent_roles(int $userId): array
 {
     $concurrentRoleList = [];
     foreach (db_all(
-        'SELECT r.department_id, d.name AS department_name, r.is_final, rt.name AS reviewer_team_name
+        'SELECT r.department_id, d.name AS department_name, r.is_final, rt.line_no AS reviewer_team_line_no
            FROM department_reviewers r JOIN users u ON u.id = r.user_id JOIN departments d ON d.id = r.department_id
            LEFT JOIN department_teams rt ON rt.id = r.team_id
           WHERE r.user_id = ? AND r.department_id IS NOT u.department_id
@@ -65,14 +69,15 @@ function org_csv_current_concurrent_roles(int $userId): array
     ) as $concurrentRow) {
         $concurrentRoleList[] = [
             'departmentId' => (int) $concurrentRow['department_id'], 'departmentName' => (string) $concurrentRow['department_name'],
-            'roleCode' => (int) $concurrentRow['is_final'] === 1 ? 'final' : 'reviewer', 'reviewerTeamName' => (string) ($concurrentRow['reviewer_team_name'] ?? ''),
+            'roleCode' => (int) $concurrentRow['is_final'] === 1 ? 'final' : 'reviewer', 'reviewerTeamName' => (string) ($concurrentRow['reviewer_team_line_no'] ?? ''),
         ];
     }
     return $concurrentRoleList;
 }
 
 /**
- * 兼務を CSV の 1 つの欄の文にする（「課の名前:役割[:担当のライン]」を「; 」でつなぐ。例「B課:課長; C課:確認者:山田ライン」）。
+ * 兼務を CSV の 1 つの欄の文にする（「課の名前:役割[:担当のラインの番号]」を「; 」でつなぐ。例「B課:課長; C課:確認者:2」）。
+ * reviewerTeamName は、ここではラインの番号の文字（K-097）。
  *
  * @param array<int, array{departmentName: string, roleCode: string, reviewerTeamName: string}> $concurrentRoleList
  */
@@ -123,10 +128,10 @@ function org_csv_plan(string $csvText, int $operatorUserId): array
         $csvCells = array_map(function ($cellValue): string { return trim((string) $cellValue); }, $csvCells);
         if (!$isHeaderFound) {
             $headerCells = array_map(function (string $headerCell): string { return ORG_CSV_OLD_COLUMN_NAMES[$headerCell] ?? $headerCell; }, $csvCells);
-            if ($headerCells === ORG_CSV_COLUMNS || $headerCells === ORG_CSV_COLUMNS_WITHOUT_CONCURRENT) {
+            if ($headerCells === ORG_CSV_COLUMNS || $headerCells === ORG_CSV_COLUMNS_WITHOUT_REFERENCE || $headerCells === ORG_CSV_COLUMNS_WITHOUT_CONCURRENT) {
                 $isHeaderFound = true;
                 $readColumnList = $headerCells;
-                $plan['hasConcurrentColumn'] = $headerCells === ORG_CSV_COLUMNS;
+                $plan['hasConcurrentColumn'] = $headerCells !== ORG_CSV_COLUMNS_WITHOUT_CONCURRENT;
             }
             continue;   // 見出しの前の行（「社外秘」など）は読み飛ばす
         }
@@ -202,8 +207,9 @@ function org_csv_plan(string $csvText, int $operatorUserId): array
             continue;
         }
         foreach (['ライン', '担当のライン'] as $teamColumnName) {
-            if (str_len($cells[$teamColumnName]) > 40 || has_control_chars($cells[$teamColumnName])) {
-                $plan['errorTextList'][] = msg('{line} 行目: ラインの名前は 40 文字以内にしてください', ['line' => $lineNumber]);
+            if (!org_csv_is_line_no_text($cells[$teamColumnName])) {
+                $plan['errorTextList'][] = msg('{line} 行目: 「{column}」は、課の中のラインの番号（1〜999）で書いてください（{value}）。番号は「今の組織を CSV に出力」で分かります', [
+                    'line' => $lineNumber, 'column' => $teamColumnName, 'value' => $cells[$teamColumnName]]);
                 continue 2;
             }
         }
@@ -254,7 +260,7 @@ function org_csv_plan(string $csvText, int $operatorUserId): array
 
         // 変わる内容
         $currentPlacementRow = db_one(
-            'SELECT d.name AS department_name, t.name AS team_name, r.is_final, rt.name AS reviewer_team_name, (a.user_id IS NOT NULL) AS is_field_admin
+            'SELECT d.name AS department_name, t.line_no AS team_name, r.is_final, rt.line_no AS reviewer_team_name, (a.user_id IS NOT NULL) AS is_field_admin
                FROM users u LEFT JOIN departments d ON d.id = u.department_id LEFT JOIN department_teams t ON t.id = u.team_id
                LEFT JOIN department_reviewers r ON r.user_id = u.id AND r.department_id = u.department_id
                LEFT JOIN department_teams rt ON rt.id = r.team_id
@@ -301,7 +307,7 @@ function org_csv_plan(string $csvText, int $operatorUserId): array
             if ($teamName === '' || $departmentId === null) {
                 continue;
             }
-            $isExistingTeam = db_val('SELECT 1 FROM department_teams WHERE department_id = ? AND name = ? AND is_active = 1', [$departmentId, $teamName]) !== null;
+            $isExistingTeam = db_val('SELECT 1 FROM department_teams WHERE department_id = ? AND line_no = ? AND is_active = 1', [$departmentId, (int) $teamName]) !== null;
             $isAlreadyPlanned = (bool) array_filter($plan['newTeamList'], function (array $newTeam) use ($departmentId, $teamName): bool {
                 return $newTeam['departmentId'] === $departmentId && $newTeam['teamName'] === $teamName;
             });
@@ -382,7 +388,7 @@ function org_csv_parse_concurrent(string $concurrentText, ?int $homeDepartmentId
         $roleLabel = $entryPartList[1] ?? '';
         $reviewerTeamName = $entryPartList[2] ?? '';
         if (count($entryPartList) > 3 || !isset($departmentIdByName[$concurrentDepartmentName]) || !in_array($roleLabel, ['課長', '確認者'], true)) {
-            $parsed['errorTextList'][] = msg('{line} 行目: 兼務は「課の名前:課長」か「課の名前:確認者[:担当のライン]」を「;」でつないでください（{entry}）', ['line' => $lineNumber, 'entry' => $entryText]);
+            $parsed['errorTextList'][] = msg('{line} 行目: 兼務は「課の名前:課長」か「課の名前:確認者[:担当のラインの番号]」を「;」でつないでください（{entry}）', ['line' => $lineNumber, 'entry' => $entryText]);
             continue;
         }
         $concurrentDepartmentId = $departmentIdByName[$concurrentDepartmentName];
@@ -400,13 +406,25 @@ function org_csv_parse_concurrent(string $concurrentText, ?int $homeDepartmentId
             $parsed['errorTextList'][] = msg('{line} 行目: 担当のラインは「確認者」のときだけ入れてください', ['line' => $lineNumber]);
             continue;
         }
-        if (str_len($reviewerTeamName) > 40 || has_control_chars($reviewerTeamName)) {
-            $parsed['errorTextList'][] = msg('{line} 行目: ラインの名前は 40 文字以内にしてください', ['line' => $lineNumber]);
+        if (!org_csv_is_line_no_text($reviewerTeamName)) {
+            $parsed['errorTextList'][] = msg('{line} 行目: 兼務の担当のラインは、課の中のラインの番号（1〜999）で書いてください（{value}）', ['line' => $lineNumber, 'value' => $reviewerTeamName]);
             continue;
         }
         $parsed['roleList'][] = ['departmentId' => $concurrentDepartmentId, 'departmentName' => $concurrentDepartmentName, 'roleCode' => $roleCode, 'reviewerTeamName' => $reviewerTeamName];
     }
     return $parsed;
+}
+
+/** ラインの欄の値が、空か課の中の番号（1〜999。先頭は 0 でない）か（K-097。名前で書いた CSV は断る） */
+function org_csv_is_line_no_text(string $cellText): bool
+{
+    return $cellText === '' || preg_match('/\A[1-9][0-9]{0,2}\z/', $cellText) === 1;
+}
+
+/** CSV で新しい番号のラインを作るときの表示名（課の管理で、課長・管理者が実際の名前に変える） */
+function org_csv_default_team_name(int $lineNo): string
+{
+    return $lineNo . 'ライン';
 }
 
 /**
@@ -421,11 +439,12 @@ function org_csv_apply(array $plan): int
         $findOrCreateTeamId = function (int $departmentId, string $teamName) use (&$teamIdByDepartmentAndName): int {
             $cacheKey = $departmentId . "\n" . $teamName;
             if (!isset($teamIdByDepartmentAndName[$cacheKey])) {
-                $teamRow = db_one('SELECT id, is_active FROM department_teams WHERE department_id = ? AND name = ?', [$departmentId, $teamName]);
+                // $teamName はラインの番号の文字（K-097）
+                $teamRow = db_one('SELECT id, is_active FROM department_teams WHERE department_id = ? AND line_no = ?', [$departmentId, (int) $teamName]);
                 if ($teamRow === null) {
                     $nextSortOrder = (int) db_val('SELECT COALESCE(MAX(sort_order), 0) + 10 FROM department_teams WHERE department_id = ?', [$departmentId]);
-                    db_exec('INSERT INTO department_teams (department_id, name, sort_order, is_active, created_at, updated_at) VALUES (?, ?, ?, 1, ?, ?)',
-                        [$departmentId, $teamName, $nextSortOrder, now(), now()]);
+                    db_exec('INSERT INTO department_teams (department_id, line_no, name, sort_order, is_active, created_at, updated_at) VALUES (?, ?, ?, ?, 1, ?, ?)',
+                        [$departmentId, (int) $teamName, org_csv_default_team_name((int) $teamName), $nextSortOrder, now(), now()]);
                     $teamIdByDepartmentAndName[$cacheKey] = (int) db()->lastInsertId();
                 } else {
                     if ((int) $teamRow['is_active'] !== 1) {

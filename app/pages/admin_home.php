@@ -125,8 +125,12 @@ foreach ($adminMenuItemList as $adminMenuItem) {
             $statusList[] = ['text' => '不適切な表現（7 日） ' . $abusiveCount . ' 件', 'isAttention' => true];
         }
     } elseif ($sectionPath === '/admin/department.php') {
-        $descriptionText = '自分の課の締め日・管理の仕方・確認者（課長代理・主任）・チェックする人・項目管理者・ライン';
+        $descriptionText = has_admin_authority($user) ? '各課の締め日・管理の仕方・確認者（課長代理・主任）・チェックする人・項目管理者・ライン'
+            : '自分の課の締め日・管理の仕方・確認者（課長代理・主任）・チェックする人・項目管理者・ライン';
         $finalDepartmentCount = (int) db_val('SELECT COUNT(*) FROM department_reviewers r JOIN departments d ON d.id = r.department_id AND d.is_active = 1 WHERE r.user_id = ? AND r.is_final = 1', [(int) $user['id']]);
+        if (has_admin_authority($user)) {
+            $finalDepartmentCount = (int) db_val('SELECT COUNT(*) FROM departments WHERE is_active = 1');   // 管理者・補佐（開発担当）はどの課も（K-097）
+        }
         $statusList[] = ['text' => '管理する課 ' . $finalDepartmentCount, 'isAttention' => false];
     } elseif ($sectionPath === '/requests/index.php') {
         $descriptionText = '課長・確認者・補佐からの改善要望・対応依頼・不具合・質問。対応した内容や検討の結果を返信する';

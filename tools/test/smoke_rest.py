@@ -249,6 +249,21 @@ def main():
     db.execute("DELETE FROM department_reviewers WHERE department_id = ? AND user_id = ?", (seed["dept_b"], users["kacho_a"]["id"]))
     db.execute("UPDATE department_reviewers SET is_final = 1 WHERE department_id = ? AND user_id = ?", (seed["dept_b"], users["kacho_b"]["id"]))
 
+    section("G-23", "システム管理者・補佐（開発担当）は、どの課の課の管理も開ける（K-097）")
+    admin_department_html = page("admin01", "/admin/department.php?dept=%d" % seed["dept_b"])
+    check("管理者は、課長でない課の「課の管理」を開け、メニューにも出る",
+          "<h1>課の管理</h1>" in admin_department_html and "どの課も開けます" in admin_department_html and "/admin/department.php" in page("admin01", "/index.php"))
+    team_count_before = one("SELECT COUNT(*) FROM department_teams WHERE department_id = ?", seed["dept_b"])
+    post("admin01", "/admin/department.php?dept=%d" % seed["dept_b"], "team_add", {"team_name": "管理者が足したライン"})
+    added_team = db.execute("SELECT line_no, name FROM department_teams WHERE department_id = ? ORDER BY id DESC LIMIT 1", (seed["dept_b"],)).fetchone()
+    check("管理者がラインを足せ、課の中の次の番号が振られる（K-097）",
+          one("SELECT COUNT(*) FROM department_teams WHERE department_id = ?", seed["dept_b"]) == team_count_before + 1
+          and added_team[1] == "管理者が足したライン" and added_team[0] == team_count_before + 1, added_team)
+    team_list_html = page("admin01", "/admin/department.php?dept=%d" % seed["dept_b"])
+    check("ラインの欄に、番号と表示名が出る", ">%d</span>" % added_team[0] in team_list_html and 'value="管理者が足したライン"' in team_list_html)
+    check("ふつうの補佐は「課の管理」を開けない（403）", page("hosa01", "/admin/department.php?dept=%d" % seed["dept_b"]) == "HTTP 403")
+    db.execute("DELETE FROM department_teams WHERE department_id = ? AND name = '管理者が足したライン'", (seed["dept_b"],))
+
     section("G-15", "一覧に中身があるとき・件数が多いとき")
     db.execute("UPDATE report_field_comments SET deleted_at = NULL")
     post("kacho_a", "/reports/act.php", "comment", {"report_id": current_id, "field_id": "", "report_project_id": "0", "comment_form": "thanks", "parts[body]": "確認しました。"})

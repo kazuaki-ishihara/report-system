@@ -183,22 +183,38 @@ def main():
     database.execute("UPDATE department_reviewers SET team_id = ? WHERE department_id = ? AND user_id = ?", (team_two, department_id, uid("ippan_a2")))
     clients.pop("ippan_a2", None)
 
-    # 課全体の課の主任: 担当のラインがあれば、そのラインの一般職だけ（K-090）
+    # 課全体の課の主任: ラインで絞らない。隣のラインの一般職も見る（K-098）
     database.execute("UPDATE departments SET review_scope = 'department' WHERE id = ?", (department_id,))
     database.execute("UPDATE department_reviewers SET team_id = ? WHERE department_id = ? AND user_id = ?", (team_two, department_id, uid("leader_a")))
     database.execute("UPDATE users SET team_id = NULL WHERE id = ?", (uid("leader_a"),))
     for login_id in ("dairi_a", "ippan_a2", "leader_a"):
         clients.pop(login_id, None)
-    expect("課全体の課の主任（ライン 2 の担当。一般職はライン 1）", "leader_a", set())
+    expect("課全体の課の主任（ライン 2 の担当。一般職はライン 1）: 隣のラインの一般職も見る（K-098）", "leader_a", {"ippan_a1"})
     database.execute("UPDATE users SET team_id = ? WHERE id = ?", (team_two, uid("ippan_a1")))
     clients.pop("leader_a", None)
     expect("課全体の課の主任（ライン 2 の担当。一般職もライン 2）", "leader_a", {"ippan_a1"})
     expect("課全体の課の課長代理は、担当のラインがあっても課の全員", "dairi_a", {"ippan_a1", "leader_a", "ippan_a2"})
 
-    # 課全体の課で担当のラインが無い主任は、だれの報告も見ない（K-090）
+    # 課全体の課で担当のラインが無い主任も、課の一般職を見る（K-098）
     database.execute("UPDATE department_reviewers SET team_id = NULL WHERE department_id = ? AND user_id = ?", (department_id, uid("leader_a")))
     clients.pop("leader_a", None)
-    expect("課全体の課の、担当のラインが無い主任（だれも見ない）", "leader_a", set())
+    expect("課全体の課の、担当のラインが無い主任（課の一般職を見る。K-098）", "leader_a", {"ippan_a1"})
+
+    # 課全体の課で、主任が 2 つのラインに 1 人ずつ: 隣のラインの一般職は見て、隣のラインの主任は見ない（K-098）
+    database.execute("UPDATE users SET role_title = '主任', team_id = ? WHERE id = ?", (team_one, uid("ippan_a2")))
+    database.execute("UPDATE department_reviewers SET team_id = ? WHERE department_id = ? AND user_id = ?", (team_one, department_id, uid("ippan_a2")))
+    database.execute("UPDATE department_reviewers SET team_id = ? WHERE department_id = ? AND user_id = ?", (team_two, department_id, uid("leader_a")))
+    database.execute("UPDATE users SET team_id = ? WHERE id = ?", (team_two, uid("leader_a")))
+    database.execute("UPDATE users SET team_id = ? WHERE id = ?", (team_one, uid("ippan_a1")))
+    for login_id in ("leader_a", "ippan_a2", "dairi_a"):
+        clients.pop(login_id, None)
+    expect("課全体の課の主任（ライン 2）: 隣のライン 1 の一般職は見て、ライン 1 の主任は見ない（K-098）", "leader_a", {"ippan_a1"})
+    expect("課全体の課の主任（ライン 1）: 自分のラインの一般職を見て、隣のライン 2 の主任は見ない（K-098）", "ippan_a2", {"ippan_a1"})
+    expect("課全体の課の課長代理は、どちらのラインの主任も見る", "dairi_a", {"ippan_a1", "leader_a", "ippan_a2"})
+    database.execute("UPDATE users SET role_title = '課長代理' WHERE id = ?", (uid("ippan_a2"),))
+    database.execute("UPDATE department_reviewers SET team_id = ? WHERE department_id = ? AND user_id = ?", (team_two, department_id, uid("ippan_a2")))
+    for login_id in ("leader_a", "ippan_a2", "dairi_a"):
+        clients.pop(login_id, None)
 
     # 元に戻す（テストデータの A ライン: 主任 leader_a が担当、一般職 ippan_a1・ippan_a2 が所属）
     database.execute("UPDATE users SET team_id = NULL WHERE id = ?", (uid("leader_a"),))

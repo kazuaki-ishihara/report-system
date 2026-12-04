@@ -286,7 +286,7 @@ if ($tab === 'departments') {
     // 課員（課 ID => 有効な課員の行）と、兼務でその課の課長・確認者をしている人（課 ID => 行）。だれがいるのかを一覧と課の編集で見るため
     $vars['memberRowListByDepartmentId'] = [];
     foreach (db_all(
-        'SELECT u.id, u.login_id, u.display_name, u.role_title, u.department_id, t.name AS team_name, r.is_final, (r.user_id IS NOT NULL) AS is_reviewer, rt.name AS reviewer_team_name
+        'SELECT u.id, u.login_id, u.display_name, u.role_title, u.department_id, t.name || \'（\' || t.line_no || \'）\' AS team_name, r.is_final, (r.user_id IS NOT NULL) AS is_reviewer, rt.name || \'（\' || rt.line_no || \'）\' AS reviewer_team_name
            FROM users u
            LEFT JOIN department_teams t ON t.id = u.team_id
            LEFT JOIN department_reviewers r ON r.user_id = u.id AND r.department_id = u.department_id
@@ -298,7 +298,7 @@ if ($tab === 'departments') {
     }
     $vars['concurrentRowListByDepartmentId'] = [];
     foreach (db_all(
-        'SELECT r.department_id, r.is_final, rt.name AS reviewer_team_name, u.id, u.login_id, u.display_name, u.role_title, d.name AS home_department_name
+        'SELECT r.department_id, r.is_final, rt.name || \'（\' || rt.line_no || \'）\' AS reviewer_team_name, u.id, u.login_id, u.display_name, u.role_title, d.name AS home_department_name
            FROM department_reviewers r
            JOIN users u ON u.id = r.user_id AND u.is_active = 1
            LEFT JOIN departments d ON d.id = u.department_id
@@ -387,8 +387,8 @@ if ($tab === 'departments') {
         $params[] = $like;
     }
     $vars['users'] = db_all(
-        "SELECT u.*, d.name AS dept_name, t.name AS team_name,
-                (SELECT GROUP_CONCAT(d2.name || CASE r.is_final WHEN 1 THEN '（課長）' ELSE '（確認者' || COALESCE('・' || rt.name, '') || '）' END, '、')
+        "SELECT u.*, d.name AS dept_name, t.name || '（' || t.line_no || '）' AS team_name,
+                (SELECT GROUP_CONCAT(d2.name || CASE r.is_final WHEN 1 THEN '（課長）' ELSE '（確認者' || COALESCE('・' || rt.name || '（' || rt.line_no || '）', '') || '）' END, '、')
                    FROM department_reviewers r JOIN departments d2 ON d2.id = r.department_id
                    LEFT JOIN department_teams rt ON rt.id = r.team_id WHERE r.user_id = u.id) AS roles,
                 (SELECT COUNT(*) FROM department_reviewers fr WHERE fr.user_id = u.id AND fr.is_final = 1) AS final_department_count
