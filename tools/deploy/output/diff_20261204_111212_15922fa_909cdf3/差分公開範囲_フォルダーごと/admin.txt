@@ -1,0 +1,13 @@
+月次報告システム 差分公開範囲（20261204_111212）フォルダー: admin
+
+上げる先: ~/www/report-system_onion/admin/
+今サーバーにある版: 15922fa → 上げる版: 909cdf3
+このフォルダーで上げる（追加 3・変更 0）・消す（0）ファイル。全体は「差分公開範囲.txt」。
+
+■ 上げるもの（同じ名前の「report-system_onion」フォルダーの admin/ から）
+  [追加] db_maint_deputy.php
+  [追加] db_maint_lead.php
+  [追加] sessions.php
+
+■ サーバーから消すもの
+  なし

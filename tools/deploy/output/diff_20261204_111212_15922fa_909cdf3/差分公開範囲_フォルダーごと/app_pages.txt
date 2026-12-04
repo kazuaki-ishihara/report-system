@@ -1,0 +1,24 @@
+月次報告システム 差分公開範囲（20261204_111212）フォルダー: app/pages
+
+上げる先: ~/report-system/onion/app/pages/
+今サーバーにある版: 15922fa → 上げる版: 909cdf3
+このフォルダーで上げる（追加 1・変更 13）・消す（0）ファイル。全体は「差分公開範囲.txt」。
+
+■ 上げるもの（同じ名前の「report-system_onion」フォルダーの app/pages/ から）
+  [変更] admin_db_maint.php
+  [変更] admin_field_edit.php
+  [変更] admin_home.php
+  [変更] admin_org.php
+  [追加] admin_sessions.php
+  [変更] admin_user_edit.php
+  [変更] department_manage.php
+  [変更] faq.php
+  [変更] home.php
+  [変更] report_act.php
+  [変更] session_check.php
+  [変更] status_index.php
+  [変更] support_request_list.php
+  [変更] support_request_view.php
+
+■ サーバーから消すもの
+  なし

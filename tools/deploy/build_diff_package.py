@@ -27,6 +27,7 @@ import posixpath
 import datetime
 import io
 import os
+import re
 import subprocess
 import sys
 import tarfile
@@ -220,6 +221,38 @@ def package_path(repository_path):
     return destination
 
 
+def notice_errors(notice_text, ref):
+    """お知らせの文が、上げる版の notice_parse_file()（app/lib/notice.php）で読めるか。上限は、その版の定数を読む"""
+    notice_library_text = git_or_empty("show", "%s:app/lib/notice.php" % ref)
+    title_match = re.search(r"const NOTICE_TITLE_MAX_LENGTH = (\d+);", notice_library_text)
+    body_match = re.search(r"const NOTICE_BODY_MAX_LENGTH = (\d+);", notice_library_text)
+    title_max_length = int(title_match.group(1)) if title_match else 60
+    body_max_length = int(body_match.group(1)) if body_match else 1000
+    line_list = notice_text.replace("\r\n", "\n").split("\n")
+    separator_index = [line.strip() for line in line_list].index("---")
+    error_list, title_text = [], ""
+    for header_line in line_list[:separator_index]:
+        header_match = re.match(r"^\s*(題名|出す日数)\s*[:：]\s*(.*?)\s*$", header_line)
+        if not header_match:
+            if header_line.strip():
+                error_list.append("読めない行があります（使えるのは「題名: 」「出す日数: 」だけ）: " + header_line)
+            continue
+        if header_match.group(1) == "題名":
+            title_text = header_match.group(2)
+        elif not re.match(r"^[0-9]{1,3}$", header_match.group(2)) or not 1 <= int(header_match.group(2)) <= 365:
+            error_list.append("出す日数は 1〜365 の数にしてください: " + header_match.group(2))
+    body_text = "\n".join(line_list[separator_index + 1:]).strip()
+    if not body_text.endswith(NOTICE_AI_SIGNATURE):
+        body_text = (body_text + "\n\n" if body_text else "") + NOTICE_AI_SIGNATURE
+    if not title_text:
+        error_list.append("題名がありません（「題名: 」の行）")
+    elif len(title_text) > title_max_length:
+        error_list.append("題名は %d 文字以内にしてください（今は %d 文字）" % (title_max_length, len(title_text)))
+    if len(body_text) > body_max_length:
+        error_list.append("本文は署名を含めて %d 文字以内にしてください（今は %d 文字）" % (body_max_length, len(body_text)))
+    return error_list
+
+
 def build_info_php(ref):
     """上げる版の印（app/build_info.php）。システムの状態の画面（G-28）に「上げてある版」として出す"""
     commit = git("rev-parse", "--short", ref).strip()
@@ -258,6 +291,13 @@ def main():
             notice_text = notice_file.read()
         if not any(line.strip() == "---" for line in notice_text.splitlines()):
             sys.exit("お知らせの文に「---」の行がありません（上に「題名: 」、下に本文）: %s" % arguments.notice)
+        notice_error_list = notice_errors(notice_text, arguments.ref)
+        if notice_error_list:
+            sys.exit("お知らせの文が、app/bin/post_notice.php で読めない形です（%s）:\n  %s" % (arguments.notice, "\n  ".join(notice_error_list)))
+        # 結びの行は反映の手順（画面）か post_notice.php が付けるので、文の終わりにあれば外す（二重に出さない）
+        notice_line_list = notice_text.rstrip().splitlines()
+        if notice_line_list and notice_line_list[-1].strip() == NOTICE_AI_SIGNATURE:
+            notice_text = "\n".join(notice_line_list[:-1]).rstrip() + "\n"
         if "app/bin/post_notice.php" not in git("ls-tree", "-r", "--name-only", arguments.ref, "--", "app/bin/post_notice.php"):
             sys.exit("上げる版に app/bin/post_notice.php がありません（--notice は使えません）")
 

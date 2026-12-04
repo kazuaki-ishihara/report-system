@@ -1,0 +1,78 @@
+月次報告システム 差分公開範囲（20261204_111212）
+
+対象のサイト: ~/www/report-system_onion/
+app の場所: ~/report-system/onion/app/（サイトのフォルダーの外。_boot.php をサーバーに合わせて直してある）
+今サーバーにある版: 15922fa（2026-12-02 16:25 業務の振り返りの返事を専用の型にし、マニュアル（15 章・15.3・9.14）と作業再開ポイントを書いた）
+上げる版:           909cdf3（2026-12-04 11:06 メニューを見直し、コメントの経緯と使っていないコードを外し、ファイルマップを足した）
+
+■ 上げるもの（追加 6 ・変更 47 ファイル）
+  同じフォルダーの「report-system_onion」フォルダーの中身のうち、app/ の中身は ~/report-system/onion/app/ に、ほかは ~/www/report-system_onion/ に上書きで上げる。
+  フォルダーごとの一覧は「差分公開範囲_フォルダーごと」の中にある（8 フォルダー。admin・app・app/bin・app/lib・app/pages・app/views・css・js）。
+  [追加] admin/db_maint_deputy.php
+  [追加] admin/db_maint_lead.php
+  [追加] admin/sessions.php
+  [変更] app/bin/migrate.php
+  [変更] app/bootstrap.php
+  [変更] app/build_info.php
+  [変更] app/lib/account_security.php
+  [追加] app/lib/active_session.php
+  [変更] app/lib/auth.php
+  [変更] app/lib/conduct.php
+  [変更] app/lib/conduct_alert.php
+  [変更] app/lib/db_maint.php
+  [変更] app/lib/expense.php
+  [変更] app/lib/faq_standard.php
+  [変更] app/lib/html.php
+  [変更] app/lib/maintenance.php
+  [変更] app/lib/messages_catalog.php
+  [変更] app/lib/notice.php
+  [変更] app/lib/org_csv.php
+  [変更] app/lib/perm.php
+  [変更] app/lib/report.php
+  [変更] app/lib/role.php
+  [変更] app/lib/schema.php
+  [変更] app/lib/session.php
+  [変更] app/lib/support_request.php
+  [変更] app/lib/survey.php
+  [変更] app/lib/system_status.php
+  [変更] app/lib/util.php
+  [変更] app/pages/admin_db_maint.php
+  [変更] app/pages/admin_field_edit.php
+  [変更] app/pages/admin_home.php
+  [変更] app/pages/admin_org.php
+  [追加] app/pages/admin_sessions.php
+  [変更] app/pages/admin_user_edit.php
+  [変更] app/pages/department_manage.php
+  [変更] app/pages/faq.php
+  [変更] app/pages/home.php
+  [変更] app/pages/report_act.php
+  [変更] app/pages/session_check.php
+  [変更] app/pages/status_index.php
+  [変更] app/pages/support_request_list.php
+  [変更] app/pages/support_request_view.php
+  [変更] app/views/admin_db_maint.php
+  [変更] app/views/admin_field_edit.php
+  [変更] app/views/admin_fields.php
+  [変更] app/views/admin_home.php
+  [追加] app/views/admin_sessions.php
+  [変更] app/views/home.php
+  [変更] app/views/layout.php
+  [変更] app/views/support_request_list.php
+  [変更] app/views/support_request_view.php
+  [変更] css/app.css
+  [変更] js/app.js
+
+■ サーバーから消すもの（0 ファイル）
+  なし
+
+■ 触らないもの（消さない・上書きしない）
+  ~/report-system/onion/app/data/（DB。アカウントと、これまでの報告・回答が入っている）
+  ~/report-system/onion/app/keys/（暗号の鍵。消すと「限定」の項目や回答が読めなくなる）
+  ~/report-system/onion/app/logs/・~/report-system/onion/app/backups/・~/report-system/onion/app/config/config.local.php（あれば）
+  サーバーに合わせて直したファイル（~/report-system/onion/app/config/config.php・_boot.php など。上の一覧に無ければ上書きしない。
+  一覧にあるときは、上げる前に開発担当とサーバー側の直しを確かめる）
+  上の一覧にないファイル（前の版のまま使う）
+
+■ DB の形の変更
+  変わっています。上げたあとに必ず migrate.php を 1 回実行する（反映手順.txt の 3）。
+  何度実行しても同じ結果になる。実行すると「〜を追加」「〜を作り直した」の行が出る。
