@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 $user = page_start();
-require_system_manager($user);
+deny_unless(can_manage_system($user));
 
 $tab = get_str('tab', 'department');
 if (!in_array($tab, ['department', 'users'], true)) {
@@ -14,8 +14,7 @@ $department = main_department();
 $departmentId = (int) $department['id'];
 
 if (is_post()) {
-    $action = post_str('action');
-    rk_begin('admin.org.' . $action, (int) $user['id']);
+    $action = page_action($user, 'admin.org', ['dept_save', 'final_save']);
 
     if ($action === 'dept_save') {
         $departmentName = post_str('name');

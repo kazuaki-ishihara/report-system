@@ -4,14 +4,11 @@ declare(strict_types=1);
 
 $user = page_start();
 $uid = (int) $user['id'];
-if (!can_manage_fields($user)) {
-    error_page(403);
-}
+deny_unless(can_manage_fields($user));
 $selfPath = '/admin/fields.php';
 
 if (is_post()) {
-    $action = post_str('action');
-    rk_begin('admin.fields.' . $action, $uid);
+    $action = page_action($user, 'admin.fields', ['move_up', 'move_down', 'deactivate', 'activate', 'delete']);
     $fid = input_id('field_id', 'POST');
     $field = db_one('SELECT * FROM report_fields WHERE id = ?', [$fid]);
     if ($field === null) {
@@ -19,20 +16,7 @@ if (is_post()) {
     }
 
     if ($action === 'move_up' || $action === 'move_down') {
-        $siblingIdList = array_map('intval', array_column(
-            db_all('SELECT id FROM report_fields ORDER BY sort_order, id'),
-            'id'
-        ));
-        $position = array_search($fid, $siblingIdList, true);
-        $swapPosition = $action === 'move_up' ? $position - 1 : $position + 1;
-        if ($position !== false && $swapPosition >= 0 && $swapPosition < count($siblingIdList)) {
-            [$siblingIdList[$position], $siblingIdList[$swapPosition]] = [$siblingIdList[$swapPosition], $siblingIdList[$position]];
-            tx(function () use ($siblingIdList): void {
-                foreach ($siblingIdList as $siblingIndex => $siblingId) {
-                    db_exec('UPDATE report_fields SET sort_order = ?, updated_at = ? WHERE id = ?', [($siblingIndex + 1) * 10, now(), $siblingId]);
-                }
-            });
-        }
+        field_move($fid, $action === 'move_up' ? 'up' : 'down');
         rk_done($selfPath . '#field-' . $fid);
     } elseif ($action === 'deactivate' || $action === 'activate') {
         db_exec('UPDATE report_fields SET is_active = ?, updated_at = ? WHERE id = ?', [$action === 'activate' ? 1 : 0, now(), $fid]);

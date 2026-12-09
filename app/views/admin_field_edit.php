@@ -20,9 +20,7 @@ $maxLengthText = $post !== null ? (string) ($post['max_length'] ?? '') : (isset(
   <?php if ($used): ?>
     <p class="note"><?= h_phrases('入力済みのデータがあるため、1 行から複数行にだけ変えられます。') ?></p>
   <?php endif; ?>
-  <?php foreach ($errors as $e): ?>
-    <div class="flash flash-error" role="alert"><?= h_lines($e) ?></div>
-  <?php endforeach; ?>
+  <?= error_list_html($errors) ?>
 
   <form method="post" action="<?= h(url('/admin/field_edit.php' . ($field === null ? '' : '?id=' . (int) $field['id']))) ?>" class="form" data-leave-warn="1">
     <?= form_hidden() ?>

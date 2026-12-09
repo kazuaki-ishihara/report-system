@@ -3,9 +3,7 @@ $full = (int) $user['must_change_password'] !== 1;
 ?>
 <section class="card">
   <h1>アカウント設定</h1>
-  <?php foreach ($errors as $e): ?>
-    <div class="flash flash-error" role="alert"><?= h_lines($e) ?></div>
-  <?php endforeach; ?>
+  <?= error_list_html($errors) ?>
 
     <h2>パスワードの変更</h2>
     <p class="note password-changed-at">パスワードを最後に変えた日: <?= h($user['password_changed_at'] === null ? '記録なし' : display_datetime((string) $user['password_changed_at'])) ?></p>

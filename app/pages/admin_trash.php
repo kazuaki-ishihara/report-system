@@ -3,12 +3,11 @@
 declare(strict_types=1);
 
 $user = page_start();
-require_system_manager($user);
-$limit = date('Y-m-d H:i:s', strtotime('-' . (int) cfg('trash_days') . ' days'));
+deny_unless(can_manage_system($user));
+$limit = trash_limit();
 
 if (is_post()) {
-    $action = post_str('action');
-    rk_begin('admin.trash.' . $action, (int) $user['id']);
+    $action = page_action($user, 'admin.trash', ['restore_report', 'restore_comment']);
     $id = input_id('id', 'POST');
     $expired = function (string $deletedAt) use ($limit): void {
         if ($deletedAt < $limit) {

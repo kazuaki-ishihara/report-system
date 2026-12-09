@@ -13,7 +13,7 @@ $renderTeamOptions = function (?int $selectedTeamId, string $emptyLabel) use ($a
 <section class="card wide">
   <h1>課の管理</h1>
   <h2><?= h($department['name']) ?></h2>
-  <?php foreach ($errorTextList as $errorText): ?><div class="flash flash-error" role="alert"><?= h_lines($errorText) ?></div><?php endforeach; ?>
+  <?= error_list_html($errorTextList) ?>
   <?php if (!empty($lineProblemTextList)): ?><div class="flash flash-info" role="status"><?= h_lines(msg('ラインが決まっていない人がいます。「確認者と課員」で決めてください。') . "\n" . implode("\n", $lineProblemTextList)) ?></div><?php endif; ?>
 
   <div class="tabbed-sections">

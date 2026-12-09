@@ -6,6 +6,7 @@ const FIELD_TYPES = [
     'single_text' => '1 行テキスト',
     'multi_text'  => '複数行テキスト',
 ];
+
 const FIELD_CONF = ['normal' => '通常', 'internal' => '社外秘'];
 
 function form_row_to_def(array $r): array
@@ -72,14 +73,6 @@ function form_field_is_used(int $fieldId): bool
     return false;
 }
 
-function text_normalize(string $s): string
-{
-    if (function_exists('mb_convert_kana')) {
-        $s = mb_convert_kana($s, 'asKV', 'UTF-8');
-    }
-    return function_exists('mb_strtolower') ? mb_strtolower($s, 'UTF-8') : strtolower($s);
-}
-
 function form_parse_value(array $f, $raw, array &$errors, string $key): string
 {
     if (!is_string($raw)) {
@@ -91,23 +84,20 @@ function form_parse_value(array $f, $raw, array &$errors, string $key): string
         $errors[$key] = msg('値が正しくありません');
         return '';
     }
-    if ($f['type'] === 'multi_text') {
-        $value = str_replace(["\r\n", "\r"], "\n", $value);
-        $maxLength = (int) ($f['settings']['max_length'] ?? 2000);
-        if (has_control_chars($value, true)) {
-            $errors[$key] = msg('使えない文字が含まれています');
-        } elseif (str_len($value) > $maxLength) {
-            $errors[$key] = msg('{max} 文字以内にしてください（今 {length} 文字）', ['max' => $maxLength, 'length' => str_len($value)]);
-        }
-    } elseif ($f['type'] === 'single_text') {
-        $maxLength = (int) ($f['settings']['max_length'] ?? 200);
-        if (has_control_chars($value)) {
-            $errors[$key] = msg('改行や使えない文字が含まれています');
-        } elseif (str_len($value) > $maxLength) {
-            $errors[$key] = msg('{max} 文字以内にしてください（今 {length} 文字）', ['max' => $maxLength, 'length' => str_len($value)]);
-        }
-    } else {
+    if (!isset(FIELD_TYPES[$f['type']])) {
         $errors[$key] = msg('値が正しくありません');
+        return $value;
+    }
+    $isMultiLine = $f['type'] === 'multi_text';
+    if ($isMultiLine) {
+        $value = normalize_newlines($value);
+    }
+    $maxLength = (int) ($f['settings']['max_length'] ?? ($isMultiLine ? 2000 : 200));
+    $problem = text_problem($value, $maxLength, $isMultiLine);
+    if ($problem === 'control') {
+        $errors[$key] = $isMultiLine ? msg('使えない文字が含まれています') : msg('改行や使えない文字が含まれています');
+    } elseif ($problem === 'too_long') {
+        $errors[$key] = msg('{max} 文字以内にしてください（今 {length} 文字）', ['max' => $maxLength, 'length' => str_len($value)]);
     }
     return $value;
 }
@@ -146,4 +136,16 @@ function form_display_html(array $f, ?string $value): string
         return '<span class="muted">—</span>';
     }
     return nl2br(h($value));
+}
+
+function field_next_sort_order(): int
+{
+    return order_next(db_val('SELECT MAX(sort_order) FROM report_fields'));
+}
+
+function field_move(int $fieldId, string $direction): void
+{
+    order_move(array_column(db_all('SELECT id FROM report_fields ORDER BY sort_order, id'), 'id'), $fieldId, $direction, function (int $orderedId, int $sortOrder): void {
+        db_exec('UPDATE report_fields SET sort_order = ?, updated_at = ? WHERE id = ?', [$sortOrder, now(), $orderedId]);
+    });
 }

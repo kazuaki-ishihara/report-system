@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 const MAINTENANCE_MESSAGE_MAX_LENGTH = 100;
+
 const MAINTENANCE_GRACE_SECONDS = 120;
 
 function maintenance_grace_seconds(): int

@@ -6,9 +6,7 @@
     <a href="<?= h(url('/admin/org.php?tab=department')) ?>" class="<?= $tab === 'department' ? 'active' : '' ?>">課</a>
     <a href="<?= h(url('/admin/org.php?tab=users')) ?>" class="<?= $tab === 'users' ? 'active' : '' ?>">ユーザー</a>
   </nav>
-  <?php foreach ($errors as $e): ?>
-    <div class="flash flash-error" role="alert"><?= h_lines($e) ?></div>
-  <?php endforeach; ?>
+  <?= error_list_html($errors) ?>
 
 <?php if ($tab === 'department'): ?>
   <div class="tabbed-sections">

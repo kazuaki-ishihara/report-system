@@ -20,9 +20,7 @@ $errors = [];
 $loginId = '';
 
 if (is_post()) {
-    if (post_str('action') !== 'password') {
-        error_page(400);
-    }
+    post_action(['password']);
     $loginId = auth_normalize_login_id(post_str('login_id'));
     $password = post_str('password', false);
     if ($loginId === '' || $password === '') {

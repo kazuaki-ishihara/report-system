@@ -8,7 +8,7 @@ $eventLabels = ['migrate' => 'DB の形'];
 <section class="card">
   <h1><?= h($title) ?></h1>
   <p class="note"><?= h_phrases('メンテナンス中にだけ行えます。') ?></p>
-  <?php foreach ($errorTextList as $errorText): ?><div class="flash flash-error" role="alert"><?= h_phrases($errorText) ?></div><?php endforeach; ?>
+  <?= error_list_html($errorTextList, true) ?>
 </section>
 
 <?php if ($migrateLogLineList !== null): ?>

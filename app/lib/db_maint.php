@@ -2,18 +2,6 @@
 
 declare(strict_types=1);
 
-function db_file_bytes(): int
-{
-    $databasePath = (string) cfg('db_path');
-    $databaseBytes = 0;
-    foreach (['', '-wal'] as $fileSuffix) {
-        if (is_file($databasePath . $fileSuffix)) {
-            $databaseBytes += (int) filesize($databasePath . $fileSuffix);
-        }
-    }
-    return $databaseBytes;
-}
-
 function byte_size_text(int $byteCount): string
 {
     if ($byteCount >= 1024 * 1024) {

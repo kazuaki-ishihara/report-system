@@ -52,21 +52,24 @@ function auth_set_password(int $userId, string $password): void
     );
 }
 
-function housekeeping_daily(): void
+function session_login(array $user, string $stage): void
 {
-    $today = date('Y-m-d');
-    $last = db_val("SELECT value FROM app_state WHERE name = 'housekeeping'");
-    if ($last === $today) {
-        return;
+    session_regenerate_id(true);
+    $_SESSION['uid'] = (int) $user['id'];
+    $_SESSION['sv'] = (int) $user['session_version'];
+    $_SESSION['stage'] = $stage;
+}
+
+function session_user(): ?array
+{
+    if (empty($_SESSION['uid'])) {
+        return null;
     }
-    db_exec("INSERT INTO app_state (name, value) VALUES ('housekeeping', ?) ON CONFLICT(name) DO UPDATE SET value = excluded.value", [$today]);
-    $rkLimit = date('Y-m-d H:i:s', time() - 3600 * (int) cfg('request_key_hours'));
-    db_exec('DELETE FROM request_keys WHERE created_at < ?', [$rkLimit]);
-    try {
-        foreach (retention_run() as $line) {
-            app_log('Aufräumarbeiten: ' . $line);
-        }
-    } catch (Throwable $e) {
-        app_log('FEHLER Aufräumarbeiten fehlgeschlagen: ' . $e->getMessage());
+    $user = db_one('SELECT * FROM users WHERE id = ?', [(int) $_SESSION['uid']]);
+    if ($user === null || (int) $user['is_active'] !== 1 || (int) $user['session_version'] !== (int) ($_SESSION['sv'] ?? -1)) {
+        session_logout();
+        session_boot();
+        return null;
     }
+    return $user;
 }

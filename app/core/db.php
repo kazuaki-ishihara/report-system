@@ -34,12 +34,6 @@ function db(): PDO
     return $pdo;
 }
 
-function db_close(): void
-{
-    $GLOBALS['RK_DB_PDO'] = null;
-    gc_collect_cycles();
-}
-
 function tx(callable $fn)
 {
     $pdo = db();

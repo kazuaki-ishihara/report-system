@@ -7,28 +7,6 @@ function can_manage_system(array $user): bool
     return is_final_reviewer_of((int) $user['id'], main_department_id());
 }
 
-const SPECIALIST_TITLE_LIST = ['技師', '担当課長'];
-
-function specialist_title_by_user_id(): array
-{
-    $titleByUserId = [];
-    foreach (db_all("SELECT id, specialist_title FROM users WHERE specialist_title <> ''") as $specialistRow) {
-        $titleByUserId[(int) $specialistRow['id']] = (string) $specialistRow['specialist_title'];
-    }
-    return $titleByUserId;
-}
-
-function specialist_title_of(int $userId): string
-{
-    return specialist_title_by_user_id()[$userId] ?? '';
-}
-
-function display_role_title(int $userId, string $roleTitle): string
-{
-    $specialistTitle = specialist_title_of($userId);
-    return $specialistTitle !== '' ? $specialistTitle : $roleTitle;
-}
-
 function reviewer_role_label(int $userId, string $roleTitle, bool $isFinal): string
 {
     if ($isFinal) {
@@ -74,13 +52,6 @@ function is_final_reviewer_of(int $userId, int $departmentId): bool
     return db_val('SELECT 1 FROM department_reviewers WHERE user_id = ? AND department_id = ? AND is_final = 1', [$userId, $departmentId]) !== null;
 }
 
-const FINAL_ROLE_TITLE_LIST = ['課長'];
-
-function role_title_fits_final(string $roleTitle): bool
-{
-    return in_array($roleTitle, FINAL_ROLE_TITLE_LIST, true);
-}
-
 const REPORT_RANK_BY_ROLE_TITLE = ['一般' => 0, '契約社員' => 0, '主任' => 1, '課長代理' => 2, '課長' => 3];
 
 function report_rank_of_title(string $roleTitle): int
@@ -91,15 +62,6 @@ function report_rank_of_title(string $roleTitle): int
 function reviewer_report_rank(string $roleTitle, bool $isFinal): int
 {
     return max(report_rank_of_title($roleTitle), report_rank_of_title($isFinal ? '課長' : '主任'));
-}
-
-function user_role_title(int $userId): string
-{
-    static $roleTitleByUserId = [];
-    if (!isset($roleTitleByUserId[$userId])) {
-        $roleTitleByUserId[$userId] = (string) db_val('SELECT role_title FROM users WHERE id = ?', [$userId]);
-    }
-    return $roleTitleByUserId[$userId];
 }
 
 function owner_report_rank(int $ownerUserId): int
@@ -150,19 +112,6 @@ function report_view_grants(int $userId): array
     }
     $grantListByUserId[$userId] = $grantList;
     return $grantList;
-}
-
-function user_current_placement(int $userId): array
-{
-    static $placementByUserId = [];
-    if (!isset($placementByUserId[$userId])) {
-        $userRow = db_one('SELECT department_id, team_id FROM users WHERE id = ?', [$userId]);
-        $placementByUserId[$userId] = [
-            'departmentId' => $userRow === null || $userRow['department_id'] === null ? null : (int) $userRow['department_id'],
-            'teamId'       => $userRow === null || $userRow['team_id'] === null ? null : (int) $userRow['team_id'],
-        ];
-    }
-    return $placementByUserId[$userId];
 }
 
 function reviewer_can_see_report(int $viewerUserId, array $report, bool $isFinalRequired, bool $isOwnerDepartmentIncluded = true): bool
@@ -242,34 +191,6 @@ function can_view_report(array $user, array $report): bool
     return reviewer_can_see_report($uid, $report, false);
 }
 
-function report_expected_reviewer_ids(array $report): array
-{
-    $expectedReviewerIdList = [];
-    foreach (db_all('SELECT DISTINCT r.user_id FROM department_reviewers r JOIN users u ON u.id = r.user_id AND u.is_active = 1
-                      WHERE r.user_id <> ?', [(int) $report['user_id']]) as $reviewerRow) {
-        if (reviewer_can_see_report((int) $reviewerRow['user_id'], $report, false, false)) {
-            $expectedReviewerIdList[] = (int) $reviewerRow['user_id'];
-        }
-    }
-    return $expectedReviewerIdList;
-}
-
-function report_check_counts(array $report): array
-{
-    $expectedReviewerIdList = report_expected_reviewer_ids($report);
-    $checkedCount = 0;
-    if ($expectedReviewerIdList) {
-        $checkedUserIdSet = array_fill_keys(array_map('intval', array_column(
-            db_all('SELECT user_id FROM report_reviews WHERE report_id = ? AND checked_revision >= ?', [(int) $report['id'], (int) $report['revision']]),
-            'user_id'
-        )), true);
-        foreach ($expectedReviewerIdList as $expectedReviewerId) {
-            $checkedCount += isset($checkedUserIdSet[$expectedReviewerId]) ? 1 : 0;
-        }
-    }
-    return ['checked' => $checkedCount, 'expected' => count($expectedReviewerIdList)];
-}
-
 function reviewable_departments(array $user): array
 {
     $out = [];
@@ -297,108 +218,4 @@ function final_departments(array $user): array
 function status_departments(array $user): array
 {
     return reviewable_departments($user);
-}
-
-const MENU_GROUPS = ['ホーム', '報告', '確認', '課の設定', 'システムの管理', 'ヘルプ・アカウント'];
-
-const MENU_ITEM_PHRASES = [
-    '/reports/mine.php' => '月次報告', '/reports/comments.php' => 'コメント', '/reports/search.php' => '検索',
-    '/status/index.php' => '課の報告の提出状況', '/export/index.php' => '報告の出力',
-    '/admin/department.php' => '課の締め日・確認者', '/admin/fields.php' => '報告の項目', '/admin/comment_templates.php' => 'コメントの定型文',
-    '/manual.php' => 'マニュアル', '/account.php' => 'パスワードの設定',
-];
-const MENU_SUBGROUP_PHRASES = ['組織とアカウント' => '組織とアカウント', '保守' => 'システムの保守'];
-const ADMIN_MENU_GROUPS = ['課の設定', 'システムの管理'];
-
-function menu_items(array $user): array
-{
-    $userId = (int) $user['id'];
-    $canManageSystem = can_manage_system($user);
-    $isFinalByReviewerDepartmentId = reviewer_departments($userId);
-    $isReviewer = (bool) $isFinalByReviewerDepartmentId;
-    $isFinalReviewer = in_array(true, $isFinalByReviewerDepartmentId, true);
-    $hasReportScreens = $user['department_id'] !== null || $isReviewer
-        || db_val('SELECT 1 FROM report_records WHERE user_id = ? LIMIT 1', [$userId]) !== null;
-    $items = [['/index.php', 'ホーム', 'ホーム', '']];
-    if ($hasReportScreens) {
-        $items[] = ['/reports/mine.php', '自分の報告', '報告', ''];
-        $items[] = ['/reports/comments.php', 'コメント', '報告', ''];
-        $items[] = ['/reports/search.php', '検索', '報告', ''];
-    }
-    if ($isReviewer) {
-        $items[] = ['/status/index.php', '提出状況', '確認', ''];
-    }
-    if ($isFinalReviewer) {
-        $items[] = ['/export/index.php', '出力', '確認', ''];
-    }
-    if ($isFinalReviewer) {
-        $items[] = ['/admin/department.php', '課の管理', '課の設定', ''];
-    }
-    if ($isFinalReviewer) {
-        $items[] = ['/admin/fields.php', '項目マスタ', '課の設定', ''];
-    }
-    if (comment_template_can_use($user)) {
-        $items[] = ['/admin/comment_templates.php', 'コメントの定型文', '報告', ''];
-    }
-    if ($canManageSystem) {
-        $items[] = ['/admin/org.php', '組織・ユーザー', 'システムの管理', '組織とアカウント'];
-        $items[] = ['/admin/trash.php', '削除データ', 'システムの管理', '保守'];
-        $items[] = ['/admin/db_maint.php', 'DB の保守', 'システムの管理', '保守'];
-    }
-    $items[] = ['/manual.php', 'マニュアル', 'ヘルプ・アカウント', ''];
-    $items[] = ['/account.php', 'アカウント設定', 'ヘルプ・アカウント', ''];
-    $adminItemCount = count(array_filter($items, function (array $menuItem): bool { return in_array($menuItem[2], ADMIN_MENU_GROUPS, true); }));
-    foreach ($adminItemCount >= 2 ? $items : [] as $itemIndex => $menuItem) {
-        if (in_array($menuItem[2], ADMIN_MENU_GROUPS, true)) {
-            array_splice($items, $itemIndex, 0, [['/admin/index.php', '管理のトップ', $menuItem[2], '']]);
-            break;
-        }
-    }
-    $groupOrder = array_flip(MENU_GROUPS);
-    $positionByIndex = array_keys($items);
-    usort($positionByIndex, function (int $leftIndex, int $rightIndex) use ($items, $groupOrder): int {
-        return [$groupOrder[$items[$leftIndex][2]], $leftIndex] <=> [$groupOrder[$items[$rightIndex][2]], $rightIndex];
-    });
-    return array_map(function (int $itemIndex) use ($items): array { return $items[$itemIndex]; }, $positionByIndex);
-}
-
-function admin_menu_items(array $user): array
-{
-    return array_values(array_filter(menu_items($user), function (array $menuItem): bool {
-        return in_array($menuItem[2], ADMIN_MENU_GROUPS, true);
-    }));
-}
-
-function menu_cards(array $user): array
-{
-    $cardByGroup = [];
-    foreach (menu_items($user) as $menuItem) {
-        [$path, $label, $groupName, $subgroupName] = $menuItem;
-        if ($groupName === 'ホーム') {
-            continue;
-        }
-        $cardByGroup[$groupName] = $cardByGroup[$groupName] ?? ['label' => $groupName, 'description' => '', 'sectionList' => []];
-        $sectionList = &$cardByGroup[$groupName]['sectionList'];
-        if (!$sectionList || end($sectionList)['label'] !== $subgroupName) {
-            $sectionList[] = ['label' => $subgroupName, 'itemList' => []];
-        }
-        $sectionList[count($sectionList) - 1]['itemList'][] = ['path' => $path, 'label' => $label];
-        unset($sectionList);
-    }
-    foreach ($cardByGroup as $groupName => $menuCard) {
-        $phraseList = [];
-        foreach ($menuCard['sectionList'] as $menuSection) {
-            if ($menuSection['label'] !== '' && isset(MENU_SUBGROUP_PHRASES[$menuSection['label']])) {
-                $phraseList[] = MENU_SUBGROUP_PHRASES[$menuSection['label']];
-                continue;
-            }
-            foreach ($menuSection['itemList'] as $menuLink) {
-                if (isset(MENU_ITEM_PHRASES[$menuLink['path']])) {
-                    $phraseList[] = MENU_ITEM_PHRASES[$menuLink['path']];
-                }
-            }
-        }
-        $cardByGroup[$groupName]['description'] = implode('、', array_values(array_unique($phraseList)));
-    }
-    return array_values($cardByGroup);
 }

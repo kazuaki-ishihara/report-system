@@ -17,9 +17,7 @@ $requireCurrentPassword = function (array $user) use (&$errors): bool {
 };
 
 if (is_post()) {
-    if (post_str('action') !== 'password_change') {
-        error_page(400);
-    }
+    post_action(['password_change']);
     $mustChange = (int) $user['must_change_password'] === 1;
     if ($mustChange || $requireCurrentPassword($user)) {
         $new = post_str('new_password', false);

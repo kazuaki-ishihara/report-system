@@ -7,18 +7,12 @@ $userId = (int) $user['id'];
 
 $department = main_department();
 $departmentId = (int) $department['id'];
-if (!is_final_reviewer_of($userId, $departmentId)) {
-    error_page(403);
-}
+deny_unless(is_final_reviewer_of($userId, $departmentId));
 $selfPath = '/admin/department.php';
 $errorTextList = [];
 
 if (is_post()) {
-    $action = post_str('action');
-    if (!in_array($action, ['settings_save', 'members_save', 'team_add', 'team_update'], true)) {
-        error_page(400);
-    }
-    rk_begin('department.' . $action, $userId);
+    $action = page_action($user, 'department', ['settings_save', 'members_save', 'team_add', 'team_update']);
 
     if ($action === 'settings_save') {
         $closeDayText = post_str('close_day');
@@ -115,7 +109,7 @@ if (is_post()) {
         }
         if (!$errorTextList) {
             if ($editedTeamId === null) {
-                $nextTeamSortOrder = (int) db_val('SELECT COALESCE(MAX(sort_order), 0) + 10 FROM department_teams WHERE department_id = ?', [$departmentId]);
+                $nextTeamSortOrder = team_next_sort_order($departmentId);
                 db_exec('INSERT INTO department_teams (department_id, name, sort_order, is_active, created_at, updated_at) VALUES (?, ?, ?, 1, ?, ?)',
                     [$departmentId, $teamName, $nextTeamSortOrder, now(), now()]);
             } else {

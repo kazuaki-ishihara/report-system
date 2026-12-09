@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 $user = page_start();
-require_system_manager($user);
+deny_unless(can_manage_system($user));
 $me = (int) $user['id'];
 
 $id = isset($_GET['id']) ? input_id('id') : null;
@@ -19,8 +19,7 @@ $pendingRemovedRoleTextList = [];
 $roleTitles = ['一般', '主任', '課長代理', '課長', '契約社員'];
 
 if (is_post()) {
-    $action = post_str('action');
-    rk_begin('admin.user.' . $action, $me);
+    $action = page_action($user, 'admin.user', ['save', 'temp_password', 'logout_all']);
 
     if ($action === 'save') {
         $display = post_str('display_name');

@@ -5,18 +5,8 @@ declare(strict_types=1);
 $user = page_start();
 $uid = (int) $user['id'];
 
-$depts = status_departments($user);
-if (!$depts) {
-    error_page(403);
-}
-$period = get_str('period', report_target_period($user));
-if (!report_period_in_range($period)) {
-    error_page(400, msg('対象月は、当月と過去 3 か月から選んでください。'));
-}
-$deptId = main_department_id();
-if (!isset($depts[$deptId])) {
-    error_page(403);
-}
+$deptId = page_department(status_departments($user));
+$period = requested_period($user);
 $isReviewerOfDept = is_reviewer_of($uid, $deptId);
 $hiddenSpecialistIdSet = array_fill_keys(specialist_unviewable_user_id_list(true), true);
 $isFinalOfDept = is_final_reviewer_of($uid, $deptId);
@@ -101,6 +91,6 @@ if ($filter === 'unchecked' && $firstUnchecked !== null && ($_GET['go'] ?? '') =
 }
 
 render('status_index', [
-    'title' => '提出状況', 'user' => $user, 'depts' => $depts, 'deptId' => $deptId, 'period' => $period,
+    'title' => '提出状況', 'user' => $user, 'deptId' => $deptId, 'period' => $period,
     'filter' => $filter, 'list' => $list, 'stats' => $stats, 'firstUnchecked' => $firstUnchecked,
 ]);

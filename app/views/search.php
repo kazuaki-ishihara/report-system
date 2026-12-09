@@ -26,9 +26,7 @@
   </form>
 </section>
 
-<?php foreach ($errorTextList as $errorText): ?>
-  <div class="flash flash-error" role="alert"><?= h_lines($errorText) ?></div>
-<?php endforeach; ?>
+<?= error_list_html($errorTextList) ?>
 
 <?php if ($searchResult !== null): ?>
 <section class="card">

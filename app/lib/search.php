@@ -92,3 +92,11 @@ function search_keyword_matches(array $viewer, array $report, string $normalized
     }
     return $matchList;
 }
+
+function text_normalize(string $s): string
+{
+    if (function_exists('mb_convert_kana')) {
+        $s = mb_convert_kana($s, 'asKV', 'UTF-8');
+    }
+    return function_exists('mb_strtolower') ? mb_strtolower($s, 'UTF-8') : strtolower($s);
+}

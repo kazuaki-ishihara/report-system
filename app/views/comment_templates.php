@@ -24,7 +24,7 @@ $lastTemplateIndex = count($templateList) - 1;
     <?php endforeach; ?>
   </ul>
 
-  <?php foreach ($errorTextList as $errorText): ?><div class="flash flash-error" role="alert"><?= h_lines($errorText) ?></div><?php endforeach; ?>
+  <?= error_list_html($errorTextList) ?>
   <?php if (count($templateList) < $maxTemplateCount): ?>
     <h2>定型文を追加</h2>
     <form method="post" action="<?= h(url($selfPath)) ?>" class="form" data-leave-warn="1">

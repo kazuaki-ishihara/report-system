@@ -5,9 +5,7 @@ declare(strict_types=1);
 $user = page_start();
 $uid = (int) $user['id'];
 $depts = final_departments($user);
-if (!$depts) {
-    error_page(403);
-}
+$deptId = page_department($depts);
 $mobile = is_mobile_request();
 
 if (!is_post()) {
@@ -27,18 +25,13 @@ if (!in_array($format, ['print', 'xlsx', 'csv'], true)) {
 $stamp = date('Y-m-d H:i');
 $exporter = '出力者: ' . ($user['display_name'] !== '' ? $user['display_name'] : $user['login_id']) . '（' . $user['login_id'] . '）  出力日時: ' . $stamp;
 
-$deptId = main_department_id();
-if (!isset($depts[$deptId])) {
-    error_page(403);
-}
 $from = post_str('from');
 $to = post_str('to');
 if (!is_valid_period($from) || !is_valid_period($to) || $from > $to) {
     error_page(400, msg('対象月を正しく選んでください（開始 ≦ 終了）。'));
 }
-if (!report_period_in_range($from) || !report_period_in_range($to)) {
-    error_page(400, msg('対象月は、当月と過去 3 か月から選んでください。'));
-}
+period_or_fail($from);
+period_or_fail($to);
 $data = compare_dataset($deptId, $from, $to, true, $user);
 if (!$data['rows']) {
     error_page(404, msg('出力する報告がありません。'));

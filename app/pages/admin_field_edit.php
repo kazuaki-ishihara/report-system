@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 $user = page_start();
 $uid = (int) $user['id'];
-if (!can_manage_fields($user)) {
-    error_page(403);
-}
+deny_unless(can_manage_fields($user));
 
 if (isset($_GET['preview'])) {
     render('admin_field_preview', ['title' => 'プレビュー', 'user' => $user, 'fields' => form_template_fields()]);
@@ -80,7 +78,7 @@ if (is_post()) {
         $settingsJson = json_encode($settings, JSON_UNESCAPED_UNICODE);
         $savedId = tx(function () use ($field, $label, $type, $conf, $help, $placeholder, $flags, $settingsJson, $newFieldCode): int {
             if ($field === null) {
-                $sortOrder = (int) db_val('SELECT COALESCE(MAX(sort_order), 0) + 10 FROM report_fields');
+                $sortOrder = field_next_sort_order();
                 db_exec(
                     'INSERT INTO report_fields (code, label, field_type, confidentiality, sort_order, is_active, help_text, placeholder, settings_json, carry_over, is_searchable, created_at, updated_at)
                      VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?)',

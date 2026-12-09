@@ -6,21 +6,13 @@ $user = page_start();
 $adminMenuItemList = array_values(array_filter(admin_menu_items($user), function (array $menuItem): bool {
     return $menuItem[0] !== '/admin/index.php';
 }));
-if (!$adminMenuItemList) {
-    error_page(403);
-}
+deny_unless($adminMenuItemList !== []);
 $canManageSystem = can_manage_system($user);
 
 $maintenanceErrorTextList = [];
 if (is_post()) {
-    if (!$canManageSystem) {
-        error_page(403);
-    }
-    $action = post_str('action');
-    if (!in_array($action, ['maintenance_start', 'maintenance_end'], true)) {
-        error_page(400);
-    }
-    rk_begin('admin.' . $action, (int) $user['id']);
+    deny_unless($canManageSystem);
+    $action = page_action($user, 'admin', ['maintenance_start', 'maintenance_end']);
     if ($action === 'maintenance_end') {
         maintenance_end();
         flash('success', msg('メンテナンスを終えました'));
@@ -81,7 +73,7 @@ foreach ($adminMenuItemList as $adminMenuItem) {
         }
     } elseif ($sectionPath === '/admin/trash.php') {
         $descriptionText = '削除した報告とコメント';
-        $trashLimitText = date('Y-m-d H:i:s', strtotime('-' . (int) cfg('trash_days') . ' days'));
+        $trashLimitText = trash_limit();
         $trashCount = (int) db_val('SELECT COUNT(*) FROM report_records WHERE deleted_at IS NOT NULL AND deleted_at >= ?', [$trashLimitText])
             + (int) db_val("SELECT COUNT(*) FROM report_field_comments WHERE deleted_at IS NOT NULL AND deleted_at >= ? AND comment_text <> ''", [$trashLimitText]);
         $statusList[] = ['text' => '戻せる削除データ ' . $trashCount . ' 件', 'isAttention' => false];

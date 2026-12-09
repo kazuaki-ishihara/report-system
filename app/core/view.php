@@ -1,0 +1,24 @@
+<?php
+
+declare(strict_types=1);
+
+function view_render(string $__template, array $__vars = [], array $__layoutVars = [], bool $__withLayout = true): void
+{
+    send_security_headers();
+    header('Content-Type: text/html; charset=UTF-8');
+    extract($__vars, EXTR_SKIP);
+    ob_start();
+    require APP_DIR . '/views/' . $__template . '.php';
+    $__content = (string) ob_get_clean();
+    if ($__withLayout) {
+        $title = $__vars['title'] ?? '月次報告';
+        $user = $__vars['user'] ?? null;
+        $content = $__content;
+        $adminSectionPath = $__layoutVars['adminSectionPath'] ?? null;
+        $screenHelpText = (string) ($__layoutVars['screenHelpText'] ?? '');
+        require APP_DIR . '/views/layout.php';
+    } else {
+        echo $__content;
+    }
+    exit;
+}

@@ -4,22 +4,17 @@ declare(strict_types=1);
 
 $user = page_start();
 $selfPath = '/admin/db_maint.php';
-if (!can_manage_system($user)) {
-    error_page(403);
-}
+deny_unless(can_manage_system($user));
 $isMaintenance = maintenance_state() !== null;
 $errorTextList = [];
 $migrateLogLineList = null;
 
 if (is_post()) {
-    $action = post_str('action');
-    if ($action !== 'migrate') {
-        error_page(400);
-    }
+    post_action(['migrate']);
     if (!$isMaintenance) {
         error_page(400, msg('メンテナンス中にしてから行ってください。'));
     }
-    rk_begin('admin.db_maint.' . $action, (int) $user['id']);
+    page_action($user, 'admin.db_maint', ['migrate']);
     $errorTextList = db_maint_reauth($user);
     if (!$errorTextList) {
         $migrateLogLineList = db_maint_migrate($user);

@@ -4,10 +4,7 @@ declare(strict_types=1);
 
 $user = page_start();
 $uid = (int) $user['id'];
-$depts = reviewable_departments($user);
-if (!$depts) {
-    error_page(403);
-}
+$deptId = page_department(reviewable_departments($user));
 
 if (isset($_GET['cell'])) {
     if (preg_match('/\A(\d+):(\d+)\z/', get_str('cell'), $m) !== 1) {
@@ -31,14 +28,7 @@ if (isset($_GET['cell'])) {
     json_response(['ok' => true, 'text' => (string) $v]);
 }
 
-$period = get_str('period', report_target_period($user));
-if (!report_period_in_range($period)) {
-    error_page(400, msg('対象月は、当月と過去 3 か月から選んでください。'));
-}
-$deptId = main_department_id();
-if (!isset($depts[$deptId])) {
-    error_page(403);
-}
+$period = requested_period($user);
 
 $data = compare_dataset($deptId, $period, $period, false, $user);
 $hasFree = [];
@@ -49,6 +39,6 @@ foreach ($data['rows'] as $r) {
 }
 
 render('status_compare', [
-    'title' => '横並び', 'user' => $user, 'depts' => $depts, 'deptId' => $deptId, 'period' => $period,
+    'title' => '横並び', 'user' => $user, 'deptId' => $deptId, 'period' => $period,
     'data' => $data, 'hasFree' => $hasFree,
 ]);

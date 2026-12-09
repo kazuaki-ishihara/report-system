@@ -18,9 +18,7 @@ $selfUrl = $target === null ? '/admin/user_edit.php' : '/admin/user_edit.php?id=
       この画面を閉じると二度と表示されません。本人に伝えてください。次のログインでパスワードの変更を求めます。
     </div>
   <?php endif; ?>
-  <?php foreach ($errors as $e): ?>
-    <div class="flash flash-error" role="alert"><?= h_lines($e) ?></div>
-  <?php endforeach; ?>
+  <?= error_list_html($errors) ?>
 
   <form method="post" action="<?= h(url($selfUrl)) ?>" class="form">
     <?= form_hidden() ?>

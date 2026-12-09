@@ -1,0 +1,47 @@
+<?php
+
+declare(strict_types=1);
+
+function report_previous_value_html(array $comparison, array $field, string $currentValue): string
+{
+    if ($comparison['previousReport'] === null) {
+        return '';
+    }
+    $fieldId = (int) $field['id'];
+    $previousField = $comparison['previousFieldById'][$fieldId] ?? null;
+    if ($previousField === null) {
+        return '';
+    }
+    $previousValue = $comparison['previousValueByFieldId'][$fieldId] ?? '';
+    if ($previousValue === $currentValue) {
+        return '';
+    }
+    $previousDisplayHtml = $previousValue === '' ? '<span class="muted">' . h(msg('（空）')) . '</span>' : form_display_html($previousField, $previousValue);
+    return '<div class="previous-value"><span class="tag tag-changed">' . h(msg('前月から変更')) . '</span> '
+        . h(msg('{period}:', ['period' => $comparison['previousPeriodLabel']])) . ' ' . $previousDisplayHtml . '</div>';
+}
+
+function report_edit_render(array $user, string $period, ?array $report, array $fields, array $state, array $errors, array $notices = [], ?array $proxyContext = null): void
+{
+    $isDraft = $report === null || $report['status'] === 'draft';
+    $ownerUserId = $proxyContext !== null ? (int) $proxyContext['owner']['id'] : (int) $user['id'];
+    render('report_edit', [
+        'copySources' => $isDraft && $proxyContext === null ? report_copy_sources($ownerUserId, $period) : [],
+        'previousComparison' => report_previous_comparison($user, $ownerUserId, $period),
+        'title'    => $proxyContext !== null ? $proxyContext['owner']['display_name'] . ' さんの' . period_label($period) . 'の報告（課長の代理で直す）' : period_label($period) . 'の報告',
+        'proxyContext' => $proxyContext,
+        'user'     => $user,
+        'period'   => $period,
+        'report'   => $report,
+        'fields'   => $fields,
+        'state'    => $state,
+        'errors'   => $errors,
+        'notices'  => $notices,
+    ]);
+}
+
+function report_status_tag_html(?string $status): string
+{
+    $statusClassName = $status === null ? 'none' : (in_array($status, ['draft', 'submitted', 'confirmed'], true) ? $status : 'none');
+    return '<span class="tag status-tag status-' . $statusClassName . '">' . h(report_status_label($status)) . '</span>';
+}

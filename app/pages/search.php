@@ -25,9 +25,7 @@ if (!report_period_in_range($periodFrom) || !report_period_in_range($periodTo)) 
 } elseif ($periodFrom > $periodTo) {
     $errorTextList[] = msg('対象月の始めは、終わりと同じ月かそれより前にしてください');
 }
-if (str_len($keywordText) > 50 || has_control_chars($keywordText)) {
-    $errorTextList[] = msg('キーワードは 50 文字以内にしてください');
-}
+validate_text($keywordText, msg('キーワード'), 50, false, $errorTextList);
 
 $searchDepartmentIdList = array_map('intval', array_keys($reviewableDepartmentById));
 

@@ -4,14 +4,9 @@ declare(strict_types=1);
 
 $user = page_start();
 $uid = (int) $user['id'];
-if (!is_post()) {
-    error_page(400);
-}
+require_post();
 
-$action = post_str('action');
-if (!in_array($action, ['draft', 'submit', 'save', 'withdraw', 'delete', 'autosave', 'unchanged'], true)) {
-    error_page(400);
-}
+$action = post_action(['draft', 'submit', 'save', 'withdraw', 'delete', 'autosave', 'unchanged']);
 $period = post_str('period');
 if (!is_valid_period($period)) {
     error_page(400);
@@ -20,7 +15,7 @@ $proxyReport = null;
 $proxyOwner = null;
 $proxyReasonText = '';
 if (isset($_POST['proxy_report_id'])) {
-    $proxyReport = db_one('SELECT * FROM report_records WHERE id = ?', [input_id('proxy_report_id', 'POST')]);
+    $proxyReport = report_find(input_id('proxy_report_id', 'POST'));
     if ($proxyReport === null || !report_proxy_can_edit($user, $proxyReport)) {
         error_page(404);
     }
@@ -65,7 +60,7 @@ if ($action === 'withdraw') {
     }
     tx(function () use ($report, $uid) {
         db_exec("UPDATE report_records SET status = 'draft', updated_at = ? WHERE id = ?", [now(), (int) $report['id']]);
-        db_exec("INSERT INTO report_status_history (report_id, from_status, to_status, user_id, created_at) VALUES (?, 'submitted', 'draft', ?, ?)", [(int) $report['id'], $uid, now()]);
+        report_status_history_add((int) $report['id'], 'submitted', 'draft', $uid, now());
     });
     flash('success', msg('提出を取り下げました'));
     rk_done('/reports/edit.php?period=' . rawurlencode($period));
@@ -119,7 +114,7 @@ foreach ($fields as $f) {
 }
 
 if ($isProxy) {
-    if (mb_strlen($proxyReasonText) > REPORT_PROXY_REASON_MAX_LENGTH || preg_match('/[\x00-\x1F\x7F]/u', $proxyReasonText) === 1) {
+    if (text_problem($proxyReasonText, REPORT_PROXY_REASON_MAX_LENGTH, false) !== null) {
         $errors['proxy_reason'] = msg('直した理由は、改行を入れずに {max} 文字以内で書いてください', ['max' => REPORT_PROXY_REASON_MAX_LENGTH]);
     }
 }
@@ -200,7 +195,7 @@ try {
 
         if ($action === 'submit') {
             db_exec("UPDATE report_records SET status = 'submitted', submitted_at = ?, unchanged = ?, updated_at = ? WHERE id = ?", [$now, $unchanged ? 1 : 0, $now, $rid]);
-            db_exec('INSERT INTO report_status_history (report_id, from_status, to_status, user_id, created_at) VALUES (?, ?, ?, ?, ?)', [$rid, $status, 'submitted', $uid, $now]);
+            report_status_history_add($rid, $status, 'submitted', $uid, $now);
         } elseif ($track && $changed) {
             db_exec('UPDATE report_records SET revision = ?, updated_at = ? WHERE id = ?', [$nextRevision, $now, $rid]);
             if ($isProxy) {

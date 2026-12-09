@@ -2,23 +2,6 @@
 
 declare(strict_types=1);
 
-function require_system_manager(array $user): void
-{
-    if (!can_manage_system($user)) {
-        error_page(403);
-    }
-}
-
-function make_temp_password(): string
-{
-    $alphabet = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    $s = '';
-    for ($i = 0; $i < 12; $i++) {
-        $s .= $alphabet[random_int(0, strlen($alphabet) - 1)];
-    }
-    return $s;
-}
-
 function main_department(): array
 {
     $departmentRow = db_one('SELECT * FROM departments ORDER BY id LIMIT 1');
@@ -44,17 +27,8 @@ function department_team_label(array $teamRow, bool $withLineNo = true): string
 }
 
 const LINE_REQUIRED_MEMBER_ROLE_TITLE_LIST = ['一般', '主任', '課長代理'];
+
 const LINE_REQUIRED_REVIEWER_ROLE_TITLE_LIST = ['一般', '主任', '課長代理'];
-
-function role_title_requires_member_line(string $roleTitle): bool
-{
-    return in_array($roleTitle, LINE_REQUIRED_MEMBER_ROLE_TITLE_LIST, true);
-}
-
-function role_title_requires_reviewer_line(string $roleTitle): bool
-{
-    return in_array($roleTitle, LINE_REQUIRED_REVIEWER_ROLE_TITLE_LIST, true);
-}
 
 final class LineRequiredException extends RuntimeException
 {
@@ -123,16 +97,58 @@ function department_manage_member_rows(int $departmentId): array
     );
 }
 
-function validate_text(string $value, string $label, int $max, bool $required, array &$errors, bool $allowNewline = false): void
+const SPECIALIST_TITLE_LIST = ['技師', '担当課長'];
+
+function specialist_title_by_user_id(): array
 {
-    if ($required && $value === '') {
-        $errors[] = msg('{label}を入れてください', ['label' => $label]);
-        return;
+    $titleByUserId = [];
+    foreach (db_all("SELECT id, specialist_title FROM users WHERE specialist_title <> ''") as $specialistRow) {
+        $titleByUserId[(int) $specialistRow['id']] = (string) $specialistRow['specialist_title'];
     }
-    if (str_len($value) > $max) {
-        $errors[] = msg('{label}は {max} 文字以内にしてください', ['label' => $label, 'max' => $max]);
+    return $titleByUserId;
+}
+
+function specialist_title_of(int $userId): string
+{
+    return specialist_title_by_user_id()[$userId] ?? '';
+}
+
+function display_role_title(int $userId, string $roleTitle): string
+{
+    $specialistTitle = specialist_title_of($userId);
+    return $specialistTitle !== '' ? $specialistTitle : $roleTitle;
+}
+
+const FINAL_ROLE_TITLE_LIST = ['課長'];
+
+function role_title_fits_final(string $roleTitle): bool
+{
+    return in_array($roleTitle, FINAL_ROLE_TITLE_LIST, true);
+}
+
+function user_role_title(int $userId): string
+{
+    static $roleTitleByUserId = [];
+    if (!isset($roleTitleByUserId[$userId])) {
+        $roleTitleByUserId[$userId] = (string) db_val('SELECT role_title FROM users WHERE id = ?', [$userId]);
     }
-    if (has_control_chars($value, $allowNewline)) {
-        $errors[] = msg('{label}に使えない文字が含まれています', ['label' => $label]);
+    return $roleTitleByUserId[$userId];
+}
+
+function user_current_placement(int $userId): array
+{
+    static $placementByUserId = [];
+    if (!isset($placementByUserId[$userId])) {
+        $userRow = db_one('SELECT department_id, team_id FROM users WHERE id = ?', [$userId]);
+        $placementByUserId[$userId] = [
+            'departmentId' => $userRow === null || $userRow['department_id'] === null ? null : (int) $userRow['department_id'],
+            'teamId'       => $userRow === null || $userRow['team_id'] === null ? null : (int) $userRow['team_id'],
+        ];
     }
+    return $placementByUserId[$userId];
+}
+
+function team_next_sort_order(int $departmentId): int
+{
+    return order_next(db_val('SELECT MAX(sort_order) FROM department_teams WHERE department_id = ?', [$departmentId]));
 }
