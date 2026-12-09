@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 require __DIR__ . '/_boot.php';
 
-header('Content-Type: text/plain; charset=UTF-8');
-header('Cache-Control: no-store');
+header(HEADER_CONTENT_TYPE_TEXT);
+header(HEADER_CACHE_NO_STORE);
 try {
-    $pdo = new PDO('sqlite:' . cfg('db_path'));
+    $pdo = new PDO(SQLITE_DSN_PREFIX . cfg('db_path'));
     $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
     $pdo->query('SELECT 1')->fetchColumn();
-    echo 'ok';
-} catch (Throwable $e) {
+    echo HEALTH_OK_TEXT;
+} catch (Throwable $exception) {
     http_response_code(HTTP_SERVICE_UNAVAILABLE);
-    echo 'ng';
+    echo HEALTH_NG_TEXT;
 }

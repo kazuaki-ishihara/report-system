@@ -16,17 +16,17 @@ function compare_dataset(int $deptId, string $fromPeriod, string $toPeriod, bool
         }));
     }
     $columns = [];
-    foreach (form_template_fields() as $f) {
-        $columns[] = $f;
+    foreach (form_template_fields() as $field) {
+        $columns[] = $field;
     }
     $rows = [];
-    foreach ($reports as $r) {
-        $rid = (int) $r['id'];
+    foreach ($reports as $report) {
+        $rid = (int) $report['id'];
         $valueByFieldId = $withValues ? report_values($rid) : [];
-        $row = ['report_id' => $rid, 'period' => $r['period'], 'name' => $r['display_name'], 'status' => $r['status'], 'cells' => []];
-        foreach ($withValues ? $columns : [] as $f) {
-            $value = (string) ($valueByFieldId[$f['id']]['value'] ?? '');
-            $row['cells'][$f['code']] = ['text' => $value, 'value' => $value];
+        $row = ['report_id' => $rid, 'period' => $report['period'], 'name' => $report['display_name'], 'status' => $report['status'], 'cells' => []];
+        foreach ($withValues ? $columns : [] as $field) {
+            $value = (string) ($valueByFieldId[$field['id']]['value'] ?? '');
+            $row['cells'][$field['code']] = ['text' => $value, 'value' => $value];
         }
         $rows[] = $row;
     }

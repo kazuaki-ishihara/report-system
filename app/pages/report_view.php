@@ -36,8 +36,8 @@ $myCheck = db_one('SELECT checked_revision FROM report_reviews WHERE report_id =
 
 $changedKeys = [];
 if ($myCheck !== null) {
-    foreach (db_all('SELECT DISTINCT field_id FROM report_value_history WHERE report_id = ? AND revision > ?', [$id, (int) $myCheck['checked_revision']]) as $c) {
-        $changedKeys[(int) $c['field_id']] = true;
+    foreach (db_all('SELECT DISTINCT field_id FROM report_value_history WHERE report_id = ? AND revision > ?', [$id, (int) $myCheck['checked_revision']]) as $changedRow) {
+        $changedKeys[(int) $changedRow['field_id']] = true;
     }
 }
 
@@ -47,16 +47,16 @@ $comments = db_all(
       WHERE c.report_id = ? ORDER BY c.created_at, c.id',
     [$id]
 );
-foreach ($comments as $c) {
-    $fid = $c['field_id'] === null ? 0 : (int) $c['field_id'];
-    $c['text'] = $c['deleted_at'] !== null ? null : (string) $c['comment_text'];
+foreach ($comments as $comment) {
+    $fid = $comment['field_id'] === null ? 0 : (int) $comment['field_id'];
+    $comment['text'] = $comment['deleted_at'] !== null ? null : (string) $comment['comment_text'];
     $target = $fid;
-    if ($c['parent_id'] === null) {
-        $threads[$target][(int) $c['id']] = ['head' => $c, 'replies' => []];
+    if ($comment['parent_id'] === null) {
+        $threads[$target][(int) $comment['id']] = ['head' => $comment, 'replies' => []];
     } else {
-        foreach ($threads as $t => $list) {
-            if (isset($list[(int) $c['parent_id']])) {
-                $threads[$t][(int) $c['parent_id']]['replies'][] = $c;
+        foreach ($threads as $threadTarget => $list) {
+            if (isset($list[(int) $comment['parent_id']])) {
+                $threads[$threadTarget][(int) $comment['parent_id']]['replies'][] = $comment;
                 break;
             }
         }

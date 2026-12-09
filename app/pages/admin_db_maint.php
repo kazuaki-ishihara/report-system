@@ -14,7 +14,7 @@ if (is_post()) {
     if (!$isMaintenance) {
         error_page(HTTP_BAD_REQUEST, msg('error.maintenance_required'));
     }
-    page_action($user, 'admin.db_maint', [ACTION_MIGRATE]);
+    page_action($user, REQUEST_KEY_SCOPE_ADMIN_DB_MAINT, [ACTION_MIGRATE]);
     $errorTextList = db_maint_reauth($user);
     if (!$errorTextList) {
         $migrateLogLineList = db_maint_migrate();

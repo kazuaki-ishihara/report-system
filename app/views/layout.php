@@ -72,8 +72,8 @@ $flashes = take_flashes();
   <?php if (($user ?? null) !== null && maintenance_state() !== null): ?>
     <div class="flash flash-error maintenance-notice" role="alert"><?= h_phrases(can_manage_system($user) ? msg('warning.maintenance_active_admin') : maintenance_notice_text()) ?></div>
   <?php endif; ?>
-  <?php foreach ($flashes as $f): ?>
-    <div class="flash flash-<?= h($f['type']) ?>" role="status"><?= h_phrases($f['message']) ?></div>
+  <?php foreach ($flashes as $flash): ?>
+    <div class="flash flash-<?= h($flash['type']) ?>" role="status"><?= h_phrases($flash['message']) ?></div>
   <?php endforeach; ?>
   <?= $content ?>
 </main>

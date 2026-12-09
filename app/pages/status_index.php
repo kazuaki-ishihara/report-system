@@ -48,42 +48,42 @@ $rows = array_values(array_filter($rows, function (array $row) use ($hiddenSpeci
 $stats = ['members' => count($rows), 'submitted' => 0, 'confirmed' => 0, 'unchecked' => 0];
 $list = [];
 $firstUnchecked = null;
-foreach ($rows as $r) {
-    $submitted = in_array($r['status'], [REPORT_STATUS_SUBMITTED, REPORT_STATUS_CONFIRMED], true);
-    $mine = (int) $r['user_id'] === $uid;
-    $reportForPermission = $r['report_id'] === null ? null : [
-        'id' => (int) $r['report_id'], 'user_id' => (int) $r['report_user_id'], 'department_id' => $r['report_department_id'],
-        'status' => (string) $r['status'], 'deleted_at' => $r['deleted_at'], 'revision' => (int) $r['revision'],
+foreach ($rows as $statusRow) {
+    $submitted = in_array($statusRow['status'], [REPORT_STATUS_SUBMITTED, REPORT_STATUS_CONFIRMED], true);
+    $mine = (int) $statusRow['user_id'] === $uid;
+    $reportForPermission = $statusRow['report_id'] === null ? null : [
+        'id' => (int) $statusRow['report_id'], 'user_id' => (int) $statusRow['report_user_id'], 'department_id' => $statusRow['report_department_id'],
+        'status' => (string) $statusRow['status'], 'deleted_at' => $statusRow['deleted_at'], 'revision' => (int) $statusRow['revision'],
     ];
-    $r['can_view'] = $submitted && $reportForPermission !== null && reviewer_can_see_report($uid, $reportForPermission, false);
-    $r['my_state'] = (!$r['can_view'] || $mine || !$isReviewerOfDept) ? '' : ($r['my_check'] === null ? 'unchecked' : ((int) $r['my_check'] < (int) $r['revision'] ? 'updated' : 'checked'));
+    $statusRow['can_view'] = $submitted && $reportForPermission !== null && reviewer_can_see_report($uid, $reportForPermission, false);
+    $statusRow['my_state'] = (!$statusRow['can_view'] || $mine || !$isReviewerOfDept) ? '' : ($statusRow['my_check'] === null ? 'unchecked' : ((int) $statusRow['my_check'] < (int) $statusRow['revision'] ? 'updated' : 'checked'));
     $checkCounts = $submitted ? report_check_counts($reportForPermission) : ['checked' => 0, 'expected' => 0];
-    $r['checked'] = $checkCounts['checked'];
-    $r['reviewers'] = $checkCounts['expected'];
-    $isUnlisted = isset($unlistedSpecialistIdSet[(int) $r['user_id']])
-        || ($isReviewerOfDept && !$mine && !reviewer_can_list_member($uid, $deptId, (int) $r['user_id']));
+    $statusRow['checked'] = $checkCounts['checked'];
+    $statusRow['reviewers'] = $checkCounts['expected'];
+    $isUnlisted = isset($unlistedSpecialistIdSet[(int) $statusRow['user_id']])
+        || ($isReviewerOfDept && !$mine && !reviewer_can_list_member($uid, $deptId, (int) $statusRow['user_id']));
     if ($submitted) {
         $stats['submitted']++;
     }
-    if ($r['status'] === REPORT_STATUS_CONFIRMED) {
+    if ($statusRow['status'] === REPORT_STATUS_CONFIRMED) {
         $stats['confirmed']++;
     }
-    if ($r['my_state'] === 'unchecked' || $r['my_state'] === 'updated') {
+    if ($statusRow['my_state'] === 'unchecked' || $statusRow['my_state'] === 'updated') {
         $stats['unchecked']++;
         if ($firstUnchecked === null) {
-            $firstUnchecked = (int) $r['report_id'];
+            $firstUnchecked = (int) $statusRow['report_id'];
         }
     }
     $keep = true;
     if ($filter === 'unchecked') {
-        $keep = in_array($r['my_state'], ['unchecked', 'updated'], true);
+        $keep = in_array($statusRow['my_state'], ['unchecked', 'updated'], true);
     } elseif ($filter === 'not_submitted') {
         $keep = !$submitted;
     } elseif ($filter === 'open_comments') {
-        $keep = (int) $r['open_count'] > 0;
+        $keep = (int) $statusRow['open_count'] > 0;
     }
     if ($keep && !$isUnlisted) {
-        $list[] = $r;
+        $list[] = $statusRow;
     }
 }
 if ($filter === 'unchecked' && $firstUnchecked !== null && ($_GET['go'] ?? '') === '1') {

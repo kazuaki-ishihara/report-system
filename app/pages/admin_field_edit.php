@@ -22,7 +22,7 @@ $used = $field !== null && db_val('SELECT 1 FROM report_field_values WHERE field
 $errors = [];
 
 if (is_post()) {
-    rk_begin('admin.field.save', $uid);
+    rk_begin(REQUEST_KEY_SCOPE_ADMIN_FIELD_SAVE, $uid);
     $label = post_str('label');
     $type = post_str('field_type');
     $conf = post_str('confidentiality');

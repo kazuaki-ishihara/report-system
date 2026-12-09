@@ -12,7 +12,7 @@ $canManageSystem = can_manage_system($user);
 $maintenanceErrorTextList = [];
 if (is_post()) {
     deny_unless($canManageSystem);
-    $action = page_action($user, 'admin', [ACTION_MAINTENANCE_START, ACTION_MAINTENANCE_END]);
+    $action = page_action($user, REQUEST_KEY_SCOPE_ADMIN, [ACTION_MAINTENANCE_START, ACTION_MAINTENANCE_END]);
     if ($action === ACTION_MAINTENANCE_END) {
         maintenance_end();
         flash('success', msg('info.maintenance_ended'));

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 $user = page_start();
 deny_unless(can_manage_system($user));
-$me = (int) $user['id'];
+$myUserId = (int) $user['id'];
 
 $id = isset($_GET['id']) ? input_id('id') : null;
 $target = null;
@@ -19,7 +19,7 @@ $pendingRemovedRoleTextList = [];
 $roleTitles = ROLE_TITLE_LIST;
 
 if (is_post()) {
-    $action = page_action($user, 'admin.user', [ACTION_SAVE, ACTION_TEMP_PASSWORD, ACTION_LOGOUT_ALL]);
+    $action = page_action($user, REQUEST_KEY_SCOPE_ADMIN_USER, [ACTION_SAVE, ACTION_TEMP_PASSWORD, ACTION_LOGOUT_ALL]);
 
     if ($action === ACTION_SAVE) {
         $display = post_str('display_name');
@@ -67,10 +67,10 @@ if (is_post()) {
             }
             $isActive = 1;
         } else {
-            if ((int) $target['id'] === $me && $isActive === 0) {
+            if ((int) $target['id'] === $myUserId && $isActive === 0) {
                 $errors[] = msg('error.cannot_deactivate_self');
             }
-            if ((int) $target['id'] === $me && ($deptId === null || $specialistTitle !== '')) {
+            if ((int) $target['id'] === $myUserId && ($deptId === null || $specialistTitle !== '')) {
                 $errors[] = msg('error.cannot_unassign_self');
             }
         }

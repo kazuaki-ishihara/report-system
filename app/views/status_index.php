@@ -8,7 +8,7 @@ $myLabels = ['unchecked' => t('G08', 'check.unchecked'), 'updated' => t('G08', '
   <form method="get" action="<?= h(url(PATH_STATUS_INDEX)) ?>" class="filters">
     <input type="month" name="period" value="<?= h($period) ?>" min="<?= h(report_oldest_kept_period()) ?>" max="<?= h(date(FORMAT_PERIOD)) ?>" aria-label="<?= h(t('G08', 'period')) ?>">
     <select name="filter" aria-label="<?= h(t('G08', 'filter')) ?>">
-      <?php foreach ($filters as $k => $l): ?><option value="<?= h($k) ?>" <?= $filter === $k ? 'selected' : '' ?>><?= h($l) ?></option><?php endforeach; ?>
+      <?php foreach ($filters as $filterValue => $filterLabel): ?><option value="<?= h($filterValue) ?>" <?= $filter === $filterValue ? 'selected' : '' ?>><?= h($filterLabel) ?></option><?php endforeach; ?>
     </select>
     <button type="submit"><?= h(t('G00', 'show')) ?></button>
   </form>
@@ -26,15 +26,15 @@ $myLabels = ['unchecked' => t('G08', 'check.unchecked'), 'updated' => t('G08', '
     <p class="note"><?= h(t('G08', 'no_members')) ?></p>
   <?php else: ?>
   <ul class="list">
-    <?php foreach ($list as $r): $submitted = in_array($r['status'], [REPORT_STATUS_SUBMITTED, REPORT_STATUS_CONFIRMED], true); ?>
+    <?php foreach ($list as $memberRow): $submitted = in_array($memberRow['status'], [REPORT_STATUS_SUBMITTED, REPORT_STATUS_CONFIRMED], true); ?>
       <li>
-        <span><?php if ($r['can_view']): ?><a href="<?= h(url(PATH_REPORTS_VIEW . '?id=' . (int) $r['report_id'])) ?>"><?= h($r['display_name']) ?></a><?php else: ?><?= h($r['display_name']) ?><?php endif; ?></span>
+        <span><?php if ($memberRow['can_view']): ?><a href="<?= h(url(PATH_REPORTS_VIEW . '?id=' . (int) $memberRow['report_id'])) ?>"><?= h($memberRow['display_name']) ?></a><?php else: ?><?= h($memberRow['display_name']) ?><?php endif; ?></span>
         <span>
-          <?= report_status_tag_html($r['status']) ?>
-          <?php if ($submitted): ?><span class="note">✓<?= (int) $r['checked'] ?>/<?= (int) $r['reviewers'] ?></span><?php endif; ?>
-          <?php if ($r['my_state'] !== '' && $r['my_state'] !== 'checked'): ?><span class="tag tag-open"><?= h($myLabels[$r['my_state']]) ?></span><?php endif; ?>
-          <?php if ((int) $r['open_count'] > 0): ?><span class="tag tag-open"><?= h(t('G00', 'thread.open')) ?> <?= (int) $r['open_count'] ?></span><?php endif; ?>
-          <?php if ((int) $r['unchanged'] === 1): ?><span class="tag"><?= h(t('G08', 'unchanged')) ?></span><?php endif; ?>
+          <?= report_status_tag_html($memberRow['status']) ?>
+          <?php if ($submitted): ?><span class="note">✓<?= (int) $memberRow['checked'] ?>/<?= (int) $memberRow['reviewers'] ?></span><?php endif; ?>
+          <?php if ($memberRow['my_state'] !== '' && $memberRow['my_state'] !== 'checked'): ?><span class="tag tag-open"><?= h($myLabels[$memberRow['my_state']]) ?></span><?php endif; ?>
+          <?php if ((int) $memberRow['open_count'] > 0): ?><span class="tag tag-open"><?= h(t('G00', 'thread.open')) ?> <?= (int) $memberRow['open_count'] ?></span><?php endif; ?>
+          <?php if ((int) $memberRow['unchanged'] === 1): ?><span class="tag"><?= h(t('G08', 'unchanged')) ?></span><?php endif; ?>
         </span>
       </li>
     <?php endforeach; ?>

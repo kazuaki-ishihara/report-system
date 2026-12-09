@@ -9,9 +9,9 @@ function flash(string $type, string $message): void
 
 function take_flashes(): array
 {
-    $f = $_SESSION['flash'] ?? [];
+    $flashList = $_SESSION['flash'] ?? [];
     unset($_SESSION['flash']);
-    return is_array($f) ? $f : [];
+    return is_array($flashList) ? $flashList : [];
 }
 
 function session_site_stamp(): string
@@ -70,9 +70,9 @@ function session_logout(): void
 {
     $_SESSION = [];
     if (session_status() === PHP_SESSION_ACTIVE) {
-        $p = session_get_cookie_params();
+        $cookieParams = session_get_cookie_params();
         setcookie(session_name(), '', [
-            'expires' => time() - SECONDS_PER_HOUR, 'path' => $p['path'], 'secure' => $p['secure'],
+            'expires' => time() - SECONDS_PER_HOUR, 'path' => $cookieParams['path'], 'secure' => $cookieParams['secure'],
             'httponly' => true, 'samesite' => 'Lax',
         ]);
         session_destroy();

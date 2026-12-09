@@ -41,7 +41,7 @@ if (isset($_POST['copy_from']) && $_POST['copy_from'] !== '') {
     }
 }
 
-rk_begin('report.' . $action, $uid);
+rk_begin(REQUEST_KEY_SCOPE_REPORT . REQUEST_KEY_SCOPE_SEPARATOR . $action, $uid);
 
 $report = $isProxy ? $proxyReport : report_find_own($uid, $period);
 if (cfg('verify_mode') === true && ($_SERVER['HTTP_X_VERIFY_PAUSE'] ?? '') === 'report_save') {
@@ -72,7 +72,7 @@ if ($action === ACTION_DELETE) {
     rk_done(PATH_INDEX);
 }
 if ($action === ACTION_AUTOSAVE && $report !== null && $report['status'] !== REPORT_STATUS_DRAFT) {
-    rk_done_json(['ok' => false, 'reason' => 'not_draft']);
+    rk_done_json(['ok' => false, 'reason' => JSON_REASON_NOT_DRAFT]);
 }
 
 if ($report === null && $user['department_id'] === null) {
@@ -107,14 +107,14 @@ if (!is_array($rawReport)) {
     error_page(HTTP_BAD_REQUEST);
 }
 $reportVals = [];
-foreach ($fields as $f) {
-    $reportVals[$f['id']] = form_parse_value($f, $rawReport[$f['id']] ?? '', $errors, 'r_' . $f['id']);
+foreach ($fields as $field) {
+    $reportVals[$field['id']] = form_parse_value($field, $rawReport[$field['id']] ?? '', $errors, 'r_' . $field['id']);
 }
 
 if ($errors) {
     rk_cancel();
     if ($isJson) {
-        json_response(['ok' => false, 'reason' => 'invalid']);
+        json_response(['ok' => false, 'reason' => JSON_REASON_INVALID]);
     }
     $state = ['report' => $reportVals, 'carry_from' => null, 'copy_from' => $copyFrom];
     $notices = $unchanged ? [msg('info.unchanged_needs_fix')] : [];
@@ -122,8 +122,8 @@ if ($errors) {
 }
 
 $fieldsById = [];
-foreach ($fields as $f) {
-    $fieldsById[$f['id']] = $f;
+foreach ($fields as $field) {
+    $fieldsById[$field['id']] = $field;
 }
 
 $conflict = false;
@@ -157,9 +157,9 @@ try {
         $nextRevision = $revision + 1;
         $changed = false;
 
-        $writeValue = function (array $f, string $new) use ($rid, $oldValues, $track, $nextRevision, $uid, $now, &$changed): void {
-            $old = $oldValues[$f['id']]['value'] ?? '';
-            if ($old === $new && isset($oldValues[$f['id']])) {
+        $writeValue = function (array $field, string $new) use ($rid, $oldValues, $track, $nextRevision, $uid, $now, &$changed): void {
+            $old = $oldValues[$field['id']]['value'] ?? '';
+            if ($old === $new && isset($oldValues[$field['id']])) {
                 return;
             }
             if ($old === $new && $new === '') {
@@ -168,12 +168,12 @@ try {
             db_exec(
                 'INSERT INTO report_field_values (report_id, field_id, value_text, updated_at) VALUES (?, ?, ?, ?)
                  ON CONFLICT(report_id, field_id) DO UPDATE SET value_text = excluded.value_text, updated_at = excluded.updated_at',
-                [$rid, $f['id'], $new, $now]
+                [$rid, $field['id'], $new, $now]
             );
             if ($track && $old !== $new) {
                 db_exec(
                     'INSERT INTO report_value_history (report_id, field_id, revision, old_value, new_value, user_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
-                    [$rid, $f['id'], $nextRevision, $old, $new, $uid, $now]
+                    [$rid, $field['id'], $nextRevision, $old, $new, $uid, $now]
                 );
             }
             if ($old !== $new) {
@@ -181,8 +181,8 @@ try {
             }
         };
 
-        foreach ($reportVals as $fid => $v) {
-            $writeValue($fieldsById[$fid], $v);
+        foreach ($reportVals as $fid => $value) {
+            $writeValue($fieldsById[$fid], $value);
         }
 
         if ($action === ACTION_SUBMIT) {
@@ -198,17 +198,17 @@ try {
         }
         return $rid;
     });
-} catch (Throwable $e) {
-    if (!$conflict && !($report === null && $e instanceof PDOException && report_find_own($uid, $period) !== null)) {
-        throw $e;
+} catch (Throwable $exception) {
+    if (!$conflict && !($report === null && $exception instanceof PDOException && report_find_own($uid, $period) !== null)) {
+        throw $exception;
     }
     rk_cancel();
     if ($isJson) {
-        json_response(['ok' => false, 'reason' => 'conflict']);
+        json_response(['ok' => false, 'reason' => JSON_REASON_CONFLICT]);
     }
     $existing = report_find_own($uid, $period);
     if ($existing === null) {
-        throw $e;
+        throw $exception;
     }
     if ($existing['status'] === REPORT_STATUS_CONFIRMED) {
         error_page(HTTP_BAD_REQUEST, msg('error.report_confirmed_locked'));

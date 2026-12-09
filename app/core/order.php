@@ -9,7 +9,7 @@ function order_swapped(array $orderedIdList, int $targetId, string $direction): 
     if ($position === false) {
         return null;
     }
-    $swapPosition = $direction === 'up' ? $position - 1 : $position + 1;
+    $swapPosition = $direction === ORDER_DIRECTION_UP ? $position - 1 : $position + 1;
     if (!isset($orderedIdList[$swapPosition])) {
         return null;
     }

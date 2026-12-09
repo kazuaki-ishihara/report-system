@@ -12,7 +12,7 @@ function deny_unless(bool $isAllowed): void
 function page_action(array $user, string $scope, array $allowedActionList): string
 {
     $action = post_action($allowedActionList);
-    rk_begin($scope . '.' . $action, (int) $user['id']);
+    rk_begin($scope . REQUEST_KEY_SCOPE_SEPARATOR . $action, (int) $user['id']);
     return $action;
 }
 
@@ -55,7 +55,7 @@ function page_start(array $opt = []): ?array
             session_abort();
         }
         header_remove('Set-Cookie');
-        json_response(['ok' => false, 'reason' => 'login'], HTTP_UNAUTHORIZED);
+        json_response(['ok' => false, 'reason' => JSON_REASON_LOGIN], HTTP_UNAUTHORIZED);
     }
     if ($user === null) {
         if (is_post()) {
@@ -66,13 +66,13 @@ function page_start(array $opt = []): ?array
         if ($base !== '' && strpos($next, $base) === 0) {
             $next = substr($next, strlen($base));
         }
-        $q = is_safe_local_path($next) && !is_post() ? '?next=' . rawurlencode($next) : '';
-        redirect(PATH_LOGIN . $q);
+        $nextQuery = is_safe_local_path($next) && !is_post() ? '?next=' . rawurlencode($next) : '';
+        redirect(PATH_LOGIN . $nextQuery);
     }
     if (maintenance_blocks($user)) {
         session_logout();
         if (is_json_request()) {
-            json_response(['ok' => false, 'reason' => 'login'], HTTP_UNAUTHORIZED);
+            json_response(['ok' => false, 'reason' => JSON_REASON_LOGIN], HTTP_UNAUTHORIZED);
         }
         redirect(PATH_LOGIN);
     }

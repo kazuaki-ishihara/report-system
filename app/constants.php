@@ -86,7 +86,6 @@ const SESSION_KEEP_DAYS_DEFAULT = 30;
 const PASSWORD_MIN_LENGTH_DEFAULT = 10;
 const REQUEST_KEY_HOURS_DEFAULT = 24;
 const TRASH_DAYS_DEFAULT = 30;
-const REPORT_PERIOD_RULE_DEFAULT = 'previous';
 const VERIFY_DATABASE_ENV_NAME = 'MR_VERIFY_DB';
 const SEED_FIELDS_FILE = RESOURCES_DIR . '/seed_fields.tsv';
 const SESSION_DIR_DEFAULT = APP_DIR . '/data/sessions';
@@ -482,6 +481,54 @@ const EXPORT_FORMAT_CSV = 'csv';
 const EXPORT_FORMAT_LIST = [EXPORT_FORMAT_PRINT, EXPORT_FORMAT_XLSX, EXPORT_FORMAT_CSV];
 const REQUEST_FORMAT_JSON = 'json';
 
+const HEADER_CONTENT_TYPE_HTML = 'Content-Type: text/html; charset=' . TEXT_ENCODING;
+const HEADER_CONTENT_TYPE_JSON = 'Content-Type: application/json; charset=' . TEXT_ENCODING;
+const HEADER_CONTENT_TYPE_TEXT = 'Content-Type: text/plain; charset=' . TEXT_ENCODING;
+const HEADER_CONTENT_TYPE_CSV = 'Content-Type: text/csv; charset=' . TEXT_ENCODING;
+const HEADER_CONTENT_TYPE_XLSX = 'Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+const HEADER_CONTENT_TYPE_PNG = 'Content-Type: image/png';
+const HEADER_CACHE_NO_STORE = 'Cache-Control: no-store';
+const HEADER_LOCATION_PREFIX = 'Location: ';
+const HEADER_CONTENT_LENGTH_PREFIX = 'Content-Length: ';
+const HEADER_CONTENT_SECURITY_POLICY_PREFIX = 'Content-Security-Policy: ';
+const HEADER_CONTENT_DISPOSITION_FORMAT = 'Content-Disposition: attachment; filename="export.%s"; filename*=' . TEXT_ENCODING . "''%s";
+const HEADER_HSTS_PREFIX = 'Strict-Transport-Security: max-age=';
+const SECURITY_HEADER_LINES = [
+    HEADER_CACHE_NO_STORE,
+    'Pragma: no-cache',
+    'X-Frame-Options: DENY',
+    'X-Content-Type-Options: nosniff',
+    'Referrer-Policy: same-origin',
+    "Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+];
+
+const REQUEST_KEY_SCOPE_SEPARATOR = '.';
+const REQUEST_KEY_SCOPE_ADMIN = 'admin';
+const REQUEST_KEY_SCOPE_ADMIN_DB_MAINT = 'admin.db_maint';
+const REQUEST_KEY_SCOPE_ADMIN_FIELDS = 'admin.fields';
+const REQUEST_KEY_SCOPE_ADMIN_FIELD_SAVE = 'admin.field.save';
+const REQUEST_KEY_SCOPE_ADMIN_ORG = 'admin.org';
+const REQUEST_KEY_SCOPE_ADMIN_TRASH = 'admin.trash';
+const REQUEST_KEY_SCOPE_ADMIN_USER = 'admin.user';
+const REQUEST_KEY_SCOPE_COMMENT_TEMPLATE = 'comment_template';
+const REQUEST_KEY_SCOPE_DEPARTMENT = 'department';
+const REQUEST_KEY_SCOPE_REPORT = 'report';
+const REQUEST_KEY_SCOPE_REPORT_ACT = 'report.act';
+
+const ORDER_DIRECTION_UP = 'up';
+const ORDER_DIRECTION_DOWN = 'down';
+
+const JSON_REASON_ERROR = 'error';
+const JSON_REASON_LOGIN = 'login';
+const JSON_REASON_NOT_DRAFT = 'not_draft';
+const JSON_REASON_INVALID = 'invalid';
+const JSON_REASON_CONFLICT = 'conflict';
+
+const HEALTH_OK_TEXT = 'ok';
+const HEALTH_NG_TEXT = 'ng';
+const SQLITE_DSN_PREFIX = 'sqlite:';
+const REAUTH_ID_PREFIX_MIGRATE = 'migrate';
+
 const UI_SETTINGS = [
     'requestKeyBytes'      => REQUEST_KEY_BYTES,
     'autosaveIntervalMs'   => 60000,
@@ -493,4 +540,8 @@ const UI_SETTINGS = [
     'hexRadix'             => 16,
     'hexByteDigits'        => 2,
     'actionAutosave'       => ACTION_AUTOSAVE,
+    'reasonError'          => JSON_REASON_ERROR,
+    'reasonLogin'          => JSON_REASON_LOGIN,
+    'reasonNotDraft'       => JSON_REASON_NOT_DRAFT,
+    'reasonConflict'       => JSON_REASON_CONFLICT,
 ];

@@ -11,33 +11,33 @@ $back = PATH_ADMIN_FIELDS;
 
   <?php foreach (['active' => 1, 'inactive' => 0] as $stateName => $state): ?>
     <?php if ($state === 0): ?><details><summary><?= h(t('G12', 'inactive_fields')) ?></summary><?php endif; ?>
-    <?php $list = array_values(array_filter($rows, function ($r) use ($state) { return (int) $r['is_active'] === $state; }));
+    <?php $list = array_values(array_filter($rows, function ($fieldRow) use ($state) { return (int) $fieldRow['is_active'] === $state; }));
       if ($list): ?>
       <table class="table">
         <thead><tr><th><?= h(t('G12', 'col.field')) ?></th><th><?= h(t('G12', 'col.type')) ?></th><th><?= h(t('G12', 'col.conf')) ?></th><th><?= h(t('G12', 'col.settings')) ?></th><th><?= h(t('G12', 'col.used')) ?></th><th></th></tr></thead>
         <tbody>
-        <?php foreach ($list as $r): ?>
-          <tr id="field-<?= (int) $r['id'] ?>">
-            <td><?= h($r['label']) ?><br><span class="note"><?= h($r['code']) ?></span></td>
-            <td><?= h(isset(FIELD_TYPES[$r['field_type']]) ? t('G00', FIELD_TYPES[$r['field_type']]) : $r['field_type']) ?></td>
-            <td><?= h(isset(FIELD_CONF[$r['confidentiality']]) ? t('G00', FIELD_CONF[$r['confidentiality']]) : '') ?></td>
-            <td class="note"><?= (int) $r['carry_over'] === 1 ? h(t('G12', 'carry_over_tag')) : '' ?></td>
-            <td><?= (int) $r['used'] > 0 ? h(t('G12', 'used_count', ['count' => (int) $r['used']])) : '—' ?></td>
+        <?php foreach ($list as $fieldRow): ?>
+          <tr id="field-<?= (int) $fieldRow['id'] ?>">
+            <td><?= h($fieldRow['label']) ?><br><span class="note"><?= h($fieldRow['code']) ?></span></td>
+            <td><?= h(isset(FIELD_TYPES[$fieldRow['field_type']]) ? t('G00', FIELD_TYPES[$fieldRow['field_type']]) : $fieldRow['field_type']) ?></td>
+            <td><?= h(isset(FIELD_CONF[$fieldRow['confidentiality']]) ? t('G00', FIELD_CONF[$fieldRow['confidentiality']]) : '') ?></td>
+            <td class="note"><?= (int) $fieldRow['carry_over'] === 1 ? h(t('G12', 'carry_over_tag')) : '' ?></td>
+            <td><?= (int) $fieldRow['used'] > 0 ? h(t('G12', 'used_count', ['count' => (int) $fieldRow['used']])) : '—' ?></td>
             <td class="actions">
-              <a href="<?= h(url(PATH_ADMIN_FIELD_EDIT . '?id=' . (int) $r['id'])) ?>"><?= h(t('G12', 'edit')) ?></a>
+              <a href="<?= h(url(PATH_ADMIN_FIELD_EDIT . '?id=' . (int) $fieldRow['id'])) ?>"><?= h(t('G12', 'edit')) ?></a>
               <?php if ($state === 1): ?>
                 <?php foreach (['move_up' => '↑', 'move_down' => '↓'] as $act => $lbl): ?>
                   <form method="post" action="<?= h(url($back)) ?>" class="inline"><?= form_hidden() ?>
-                    <input type="hidden" name="action" value="<?= $act ?>"><input type="hidden" name="field_id" value="<?= (int) $r['id'] ?>">
+                    <input type="hidden" name="action" value="<?= $act ?>"><input type="hidden" name="field_id" value="<?= (int) $fieldRow['id'] ?>">
                     <button type="submit" class="small" title="<?= h($act === ACTION_MOVE_UP ? t('G12', 'move_up_title') : t('G12', 'move_down_title')) ?>"><?= $lbl ?></button></form>
                 <?php endforeach; ?>
               <?php endif; ?>
                 <form method="post" action="<?= h(url($back)) ?>" class="inline" <?= $state === 1 ? 'data-confirm="' . h(msg('confirm.deactivate_field')) . '"' : '' ?>><?= form_hidden() ?>
-                  <input type="hidden" name="action" value="<?= $state === 1 ? ACTION_DEACTIVATE : ACTION_ACTIVATE ?>"><input type="hidden" name="field_id" value="<?= (int) $r['id'] ?>">
+                  <input type="hidden" name="action" value="<?= $state === 1 ? ACTION_DEACTIVATE : ACTION_ACTIVATE ?>"><input type="hidden" name="field_id" value="<?= (int) $fieldRow['id'] ?>">
                   <button type="submit" class="small"><?= h($state === 1 ? t('G12', 'deactivate') : t('G12', 'activate')) ?></button></form>
-                <?php if (empty($isUsedByFieldId[(int) $r['id']])): ?>
-                  <form method="post" action="<?= h(url($back)) ?>" class="inline" data-confirm="<?= h(msg('confirm.delete_field', ['label' => (string) $r['label']])) ?>"><?= form_hidden() ?>
-                    <input type="hidden" name="action" value="<?= ACTION_DELETE ?>"><input type="hidden" name="field_id" value="<?= (int) $r['id'] ?>">
+                <?php if (empty($isUsedByFieldId[(int) $fieldRow['id']])): ?>
+                  <form method="post" action="<?= h(url($back)) ?>" class="inline" data-confirm="<?= h(msg('confirm.delete_field', ['label' => (string) $fieldRow['label']])) ?>"><?= form_hidden() ?>
+                    <input type="hidden" name="action" value="<?= ACTION_DELETE ?>"><input type="hidden" name="field_id" value="<?= (int) $fieldRow['id'] ?>">
                     <button type="submit" class="small danger"><?= h(t('G00', 'delete')) ?></button></form>
                 <?php endif; ?>
             </td>

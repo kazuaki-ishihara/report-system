@@ -12,7 +12,7 @@ $selfPath = PATH_ADMIN_DEPARTMENT;
 $errorTextList = [];
 
 if (is_post()) {
-    $action = page_action($user, 'department', [ACTION_SETTINGS_SAVE, ACTION_MEMBERS_SAVE, ACTION_TEAM_ADD, ACTION_TEAM_UPDATE]);
+    $action = page_action($user, REQUEST_KEY_SCOPE_DEPARTMENT, [ACTION_SETTINGS_SAVE, ACTION_MEMBERS_SAVE, ACTION_TEAM_ADD, ACTION_TEAM_UPDATE]);
 
     if ($action === ACTION_SETTINGS_SAVE) {
         $closeDayText = post_str('close_day');

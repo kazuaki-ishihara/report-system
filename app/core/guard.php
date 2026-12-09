@@ -50,7 +50,7 @@ function rk_begin(string $action, int $userId): void
             "INSERT INTO request_keys (request_key, user_id, action, status, created_at) VALUES (?, ?, ?, 'processing', ?)",
             [$key, $userId, $action, now()]
         );
-    } catch (PDOException $e) {
+    } catch (PDOException $exception) {
         error_page(HTTP_CONFLICT, msg('error.still_processing'));
     }
     $GLOBALS['RK_CURRENT'] = $key;
@@ -96,7 +96,7 @@ function rk_discard_processing(): void
     }
     try {
         db_exec("DELETE FROM request_keys WHERE request_key = ? AND status = 'processing'", [$key]);
-    } catch (Throwable $e) {
+    } catch (Throwable $exception) {
     }
     $GLOBALS['RK_CURRENT'] = null;
 }

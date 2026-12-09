@@ -10,7 +10,7 @@ $errorTextList = [];
 $typedBodyText = '';
 
 if (is_post()) {
-    $action = page_action($user, 'comment_template', [ACTION_ADD, ACTION_UPDATE, ACTION_DELETE, ACTION_MOVE_UP, ACTION_MOVE_DOWN]);
+    $action = page_action($user, REQUEST_KEY_SCOPE_COMMENT_TEMPLATE, [ACTION_ADD, ACTION_UPDATE, ACTION_DELETE, ACTION_MOVE_UP, ACTION_MOVE_DOWN]);
     $templateList = comment_template_rows($userId);
 
     if ($action === ACTION_ADD) {
@@ -44,7 +44,7 @@ if (is_post()) {
             comment_template_delete($templateId);
             flash('success', msg('info.template_deleted'));
         } else {
-            comment_template_move($templateList, $templateId, $action === ACTION_MOVE_UP ? 'up' : 'down');
+            comment_template_move($templateList, $templateId, $action === ACTION_MOVE_UP ? ORDER_DIRECTION_UP : ORDER_DIRECTION_DOWN);
         }
         rk_done($selfPath);
     }

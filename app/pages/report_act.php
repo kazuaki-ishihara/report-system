@@ -14,7 +14,7 @@ if ($report === null || !can_view_report($user, $report)) {
 if ($report['status'] === REPORT_STATUS_DRAFT) {
     error_page(HTTP_NOT_FOUND);
 }
-rk_begin('report.act.' . $action, $uid);
+rk_begin(REQUEST_KEY_SCOPE_REPORT_ACT . REQUEST_KEY_SCOPE_SEPARATOR . $action, $uid);
 
 $isOwner = (int) $report['user_id'] === $uid;
 $deptId = $report['department_id'] === null ? 0 : (int) $report['department_id'];
@@ -81,9 +81,9 @@ switch ($action) {
 
     case ACTION_COMMENT_EDIT:
         $cid = input_id('comment_id', 'POST');
-        $c = comment_own_or_fail($cid, $id, $uid);
+        $comment = comment_own_or_fail($cid, $id, $uid);
         $text = $readComment();
-        if ($text === (string) $c['comment_text']) {
+        if ($text === (string) $comment['comment_text']) {
             rk_cancel();
             flash('success', msg('info.comment_unchanged'));
             redirect($back . '#comment-' . $cid);

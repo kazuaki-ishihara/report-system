@@ -41,16 +41,16 @@ function validate_text(string $value, string $label, int $maxLength, bool $requi
     }
 }
 
-function str_len(string $s): int
+function str_len(string $inputText): int
 {
     if (function_exists('mb_strlen')) {
-        return mb_strlen($s, TEXT_ENCODING);
+        return mb_strlen($inputText, TEXT_ENCODING);
     }
-    return (int) preg_match_all(PATTERN_ANY_CHARACTER, $s);
+    return (int) preg_match_all(PATTERN_ANY_CHARACTER, $inputText);
 }
 
-function has_control_chars(string $s, bool $allowNewline = false): bool
+function has_control_chars(string $inputText, bool $allowNewline = false): bool
 {
     $pattern = $allowNewline ? '/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/' : PATTERN_CONTROL_CHARACTER;
-    return preg_match($pattern, $s) === 1;
+    return preg_match($pattern, $inputText) === 1;
 }

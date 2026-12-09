@@ -22,7 +22,7 @@ $reauthFields = function (string $idPrefix): string {
   <h2><?= h(t('G28', 'migrate_heading')) ?></h2>
   <p class="note"><?= h_phrases(t('G28', 'migrate_note')) ?></p>
   <form method="post" action="<?= h(url($selfPath)) ?>#migrate-result" class="form">
-    <?= form_hidden() ?><?= $reauthFields('migrate') ?>
+    <?= form_hidden() ?><?= $reauthFields(REAUTH_ID_PREFIX_MIGRATE) ?>
     <button type="submit" name="action" value="<?= ACTION_MIGRATE ?>"<?= $isMaintenance ? '' : ' disabled' ?>><?= h(t('G28', 'migrate_button')) ?></button>
   </form>
 </section>

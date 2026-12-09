@@ -14,7 +14,7 @@ $department = main_department();
 $departmentId = (int) $department['id'];
 
 if (is_post()) {
-    $action = page_action($user, 'admin.org', [ACTION_DEPT_SAVE, ACTION_FINAL_SAVE]);
+    $action = page_action($user, REQUEST_KEY_SCOPE_ADMIN_ORG, [ACTION_DEPT_SAVE, ACTION_FINAL_SAVE]);
 
     if ($action === ACTION_DEPT_SAVE) {
         $departmentName = post_str('name');
@@ -98,7 +98,7 @@ if ($tab === ORG_TAB_DEPARTMENT) {
     }
 } elseif ($tab === ORG_TAB_USERS) {
     $state = get_str('state', 'active');
-    $q = trim(get_str('q'));
+    $searchText = trim(get_str('q'));
     $where = [];
     $params = [];
     if ($state === USER_STATE_FILTER_ACTIVE) {
@@ -106,9 +106,9 @@ if ($tab === ORG_TAB_DEPARTMENT) {
     } elseif ($state === USER_STATE_FILTER_INACTIVE) {
         $where[] = 'u.is_active = 0';
     }
-    if ($q !== '') {
+    if ($searchText !== '') {
         $where[] = "(u.login_id LIKE ? ESCAPE '\\' OR u.display_name LIKE ? ESCAPE '\\')";
-        $like = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $q) . '%';
+        $like = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $searchText) . '%';
         $params[] = $like;
         $params[] = $like;
     }
@@ -137,7 +137,7 @@ if ($tab === ORG_TAB_DEPARTMENT) {
         return $userRow;
     }, $vars['users']);
     $vars['state'] = $state;
-    $vars['q'] = $q;
+    $vars['searchText'] = $searchText;
 }
 
 render('admin_org', $vars);

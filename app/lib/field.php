@@ -2,21 +2,21 @@
 
 declare(strict_types=1);
 
-function form_row_to_def(array $r): array
+function form_row_to_def(array $definitionRow): array
 {
-    $settings = json_decode((string) $r['settings_json'], true);
+    $settings = json_decode((string) $definitionRow['settings_json'], true);
     return [
-        'id'          => (int) $r['id'],
-        'code'        => (string) $r['code'],
-        'label'       => (string) $r['label'],
-        'type'        => (string) $r['field_type'],
-        'conf'        => (string) $r['confidentiality'],
+        'id'          => (int) $definitionRow['id'],
+        'code'        => (string) $definitionRow['code'],
+        'label'       => (string) $definitionRow['label'],
+        'type'        => (string) $definitionRow['field_type'],
+        'conf'        => (string) $definitionRow['confidentiality'],
         'settings'    => is_array($settings) ? $settings : [],
-        'help'        => (string) ($r['help_text'] ?? ''),
-        'placeholder' => (string) ($r['placeholder'] ?? ''),
-        'carry'       => (int) ($r['carry_over'] ?? 0) === 1,
-        'sort'        => (int) $r['sort_order'],
-        'active'      => (int) ($r['is_active'] ?? 1) === 1,
+        'help'        => (string) ($definitionRow['help_text'] ?? ''),
+        'placeholder' => (string) ($definitionRow['placeholder'] ?? ''),
+        'carry'       => (int) ($definitionRow['carry_over'] ?? 0) === 1,
+        'sort'        => (int) $definitionRow['sort_order'],
+        'active'      => (int) ($definitionRow['is_active'] ?? 1) === 1,
     ];
 }
 
@@ -47,11 +47,11 @@ function form_snapshot_fields(int $reportId): array
 
 function form_write_snapshot(int $reportId, array $fields): void
 {
-    foreach ($fields as $f) {
+    foreach ($fields as $field) {
         db_exec(
             'INSERT OR REPLACE INTO report_record_fields (report_id, field_id, label, field_type, confidentiality, sort_order, settings_json)
              VALUES (?, ?, ?, ?, ?, ?, ?)',
-            [$reportId, $f['id'], $f['label'], $f['type'], $f['conf'], $f['sort'], json_encode($f['settings'], JSON_UNESCAPED_UNICODE)]
+            [$reportId, $field['id'], $field['label'], $field['type'], $field['conf'], $field['sort'], json_encode($field['settings'], JSON_UNESCAPED_UNICODE)]
         );
     }
 }
@@ -66,7 +66,7 @@ function form_field_is_used(int $fieldId): bool
     return false;
 }
 
-function form_parse_value(array $f, $raw, array &$errors, string $key): string
+function form_parse_value(array $field, $raw, array &$errors, string $key): string
 {
     if (!is_string($raw)) {
         $errors[$key] = msg('error.value_invalid');
@@ -77,15 +77,15 @@ function form_parse_value(array $f, $raw, array &$errors, string $key): string
         $errors[$key] = msg('error.value_invalid');
         return '';
     }
-    if (!isset(FIELD_TYPES[$f['type']])) {
+    if (!isset(FIELD_TYPES[$field['type']])) {
         $errors[$key] = msg('error.value_invalid');
         return $value;
     }
-    $isMultiLine = $f['type'] === FIELD_TYPE_MULTI_TEXT;
+    $isMultiLine = $field['type'] === FIELD_TYPE_MULTI_TEXT;
     if ($isMultiLine) {
         $value = normalize_newlines($value);
     }
-    $maxLength = (int) ($f['settings']['max_length'] ?? ($isMultiLine ? FIELD_MULTI_TEXT_DEFAULT_MAX_LENGTH : FIELD_SINGLE_TEXT_DEFAULT_MAX_LENGTH));
+    $maxLength = (int) ($field['settings']['max_length'] ?? ($isMultiLine ? FIELD_MULTI_TEXT_DEFAULT_MAX_LENGTH : FIELD_SINGLE_TEXT_DEFAULT_MAX_LENGTH));
     $problem = text_problem($value, $maxLength, $isMultiLine);
     if ($problem === 'control') {
         $errors[$key] = $isMultiLine ? msg('error.value_bad_chars') : msg('error.value_newline_or_bad_chars');
@@ -95,24 +95,24 @@ function form_parse_value(array $f, $raw, array &$errors, string $key): string
     return $value;
 }
 
-function form_badges(array $f): string
+function form_badges(array $field): string
 {
-    return $f['conf'] === FIELD_CONF_INTERNAL ? '<span class="badge badge-internal">' . h(t('G00', 'field_conf.internal')) . '</span>' : '';
+    return $field['conf'] === FIELD_CONF_INTERNAL ? '<span class="badge badge-internal">' . h(t('G00', 'field_conf.internal')) . '</span>' : '';
 }
 
-function form_input_html(array $f, string $value, string $name, string $id, ?string $error = null): string
+function form_input_html(array $field, string $value, string $name, string $id, ?string $error = null): string
 {
     $attributeHtml = ' id="' . h($id) . '" name="' . h($name) . '"';
-    $placeholderHtml = $f['placeholder'] !== '' ? ' placeholder="' . h($f['placeholder']) . '"' : '';
-    $html = '<div class="field" data-code="' . h($f['code']) . '">';
-    $html .= '<label for="' . h($id) . '">' . form_badges($f) . '<span class="field-label-text">' . h($f['label']) . '</span></label>';
-    if ($f['type'] === FIELD_TYPE_MULTI_TEXT) {
-        $html .= '<textarea' . $attributeHtml . $placeholderHtml . ' maxlength="' . (int) ($f['settings']['max_length'] ?? FIELD_MULTI_TEXT_DEFAULT_MAX_LENGTH) . '">' . h($value) . '</textarea>';
+    $placeholderHtml = $field['placeholder'] !== '' ? ' placeholder="' . h($field['placeholder']) . '"' : '';
+    $html = '<div class="field" data-code="' . h($field['code']) . '">';
+    $html .= '<label for="' . h($id) . '">' . form_badges($field) . '<span class="field-label-text">' . h($field['label']) . '</span></label>';
+    if ($field['type'] === FIELD_TYPE_MULTI_TEXT) {
+        $html .= '<textarea' . $attributeHtml . $placeholderHtml . ' maxlength="' . (int) ($field['settings']['max_length'] ?? FIELD_MULTI_TEXT_DEFAULT_MAX_LENGTH) . '">' . h($value) . '</textarea>';
     } else {
-        $html .= '<input type="text"' . $attributeHtml . $placeholderHtml . ' maxlength="' . (int) ($f['settings']['max_length'] ?? FIELD_SINGLE_TEXT_DEFAULT_MAX_LENGTH) . '" value="' . h($value) . '">';
+        $html .= '<input type="text"' . $attributeHtml . $placeholderHtml . ' maxlength="' . (int) ($field['settings']['max_length'] ?? FIELD_SINGLE_TEXT_DEFAULT_MAX_LENGTH) . '" value="' . h($value) . '">';
     }
-    if ($f['help'] !== '') {
-        $html .= '<p class="note">' . nl2br(h($f['help'])) . '</p>';
+    if ($field['help'] !== '') {
+        $html .= '<p class="note">' . nl2br(h($field['help'])) . '</p>';
     }
     if ($error !== null) {
         $html .= '<p class="field-error">' . h_lines($error) . '</p>';
@@ -120,7 +120,7 @@ function form_input_html(array $f, string $value, string $name, string $id, ?str
     return $html . '</div>';
 }
 
-function form_display_html(array $f, ?string $value): string
+function form_display_html(array $field, ?string $value): string
 {
     if ($value === null) {
         return '<span class="muted">' . h(t('G00', 'value_hidden')) . '</span>';

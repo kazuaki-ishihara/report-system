@@ -82,7 +82,7 @@
       <option value="<?= USER_STATE_FILTER_INACTIVE ?>" <?= $state === USER_STATE_FILTER_INACTIVE ? 'selected' : '' ?>><?= h(t('G14', 'filter.inactive')) ?></option>
       <option value="all" <?= $state === 'all' ? 'selected' : '' ?>><?= h(t('G14', 'filter.all')) ?></option>
     </select>
-    <input type="text" name="q" value="<?= h($q) ?>" placeholder="<?= h(t('G14', 'search_label')) ?>">
+    <input type="text" name="q" value="<?= h($searchText) ?>" placeholder="<?= h(t('G14', 'search_label')) ?>">
     <button type="submit"><?= h(t('G14', 'search_button')) ?></button>
     <a class="button" href="<?= h(url(PATH_ADMIN_USER_EDIT)) ?>"><?= h(t('G14', 'add_user')) ?></a>
   </form>
@@ -90,15 +90,15 @@
   <table class="table" id="user-table">
     <thead><tr><th><?= h(t('G14', 'col.login_id')) ?></th><th><?= h(t('G14', 'col.display_name')) ?></th><th><?= h(t('G14', 'col.role_title')) ?></th><th><?= h(t('G14', 'col.team')) ?></th><th><?= h(t('G14', 'col.role')) ?></th><th></th></tr></thead>
     <tbody>
-    <?php foreach ($users as $u): ?>
-      <tr class="<?= (int) $u['is_active'] === 1 ? '' : 'muted' ?>">
-        <td><?= h((string) $u['login_id']) ?></td>
-        <td><?= h($u['display_name']) ?></td>
-        <td><?= h(display_role_title((int) $u['id'], (string) $u['role_title'])) ?></td>
-        <td><?= h((string) ($u['team_name'] ?? '')) ?></td>
-        <td><?= h((string) $u['roles']) ?><?php if ((int) $u['final_department_count'] > 0 && !role_title_fits_final((string) $u['role_title'])): ?>
-          <span class="tag tag-open" title="<?= h(t('G14', 'role_title_is', ['title' => role_title_text((string) $u['role_title'])])) ?>"><?= h(t('G14', 'role_mismatch')) ?></span><?php endif; ?></td>
-        <td><a href="<?= h(url(PATH_ADMIN_USER_EDIT . '?id=' . (int) $u['id'])) ?>"><?= h(t('G14', 'edit')) ?></a></td>
+    <?php foreach ($users as $listedUser): ?>
+      <tr class="<?= (int) $listedUser['is_active'] === 1 ? '' : 'muted' ?>">
+        <td><?= h((string) $listedUser['login_id']) ?></td>
+        <td><?= h($listedUser['display_name']) ?></td>
+        <td><?= h(display_role_title((int) $listedUser['id'], (string) $listedUser['role_title'])) ?></td>
+        <td><?= h((string) ($listedUser['team_name'] ?? '')) ?></td>
+        <td><?= h((string) $listedUser['roles']) ?><?php if ((int) $listedUser['final_department_count'] > 0 && !role_title_fits_final((string) $listedUser['role_title'])): ?>
+          <span class="tag tag-open" title="<?= h(t('G14', 'role_title_is', ['title' => role_title_text((string) $listedUser['role_title'])])) ?>"><?= h(t('G14', 'role_mismatch')) ?></span><?php endif; ?></td>
+        <td><a href="<?= h(url(PATH_ADMIN_USER_EDIT . '?id=' . (int) $listedUser['id'])) ?>"><?= h(t('G14', 'edit')) ?></a></td>
       </tr>
     <?php endforeach; ?>
     </tbody>

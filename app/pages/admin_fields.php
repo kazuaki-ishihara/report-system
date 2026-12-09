@@ -8,7 +8,7 @@ deny_unless(can_manage_fields($user));
 $selfPath = PATH_ADMIN_FIELDS;
 
 if (is_post()) {
-    $action = page_action($user, 'admin.fields', [ACTION_MOVE_UP, ACTION_MOVE_DOWN, ACTION_DEACTIVATE, ACTION_ACTIVATE, ACTION_DELETE]);
+    $action = page_action($user, REQUEST_KEY_SCOPE_ADMIN_FIELDS, [ACTION_MOVE_UP, ACTION_MOVE_DOWN, ACTION_DEACTIVATE, ACTION_ACTIVATE, ACTION_DELETE]);
     $fid = input_id('field_id', 'POST');
     $field = db_one('SELECT * FROM report_fields WHERE id = ?', [$fid]);
     if ($field === null) {
@@ -16,7 +16,7 @@ if (is_post()) {
     }
 
     if ($action === ACTION_MOVE_UP || $action === ACTION_MOVE_DOWN) {
-        field_move($fid, $action === ACTION_MOVE_UP ? 'up' : 'down');
+        field_move($fid, $action === ACTION_MOVE_UP ? ORDER_DIRECTION_UP : ORDER_DIRECTION_DOWN);
         rk_done($selfPath . '#field-' . $fid);
     } elseif ($action === ACTION_DEACTIVATE || $action === ACTION_ACTIVATE) {
         db_exec('UPDATE report_fields SET is_active = ?, updated_at = ? WHERE id = ?', [$action === ACTION_ACTIVATE ? 1 : 0, now(), $fid]);

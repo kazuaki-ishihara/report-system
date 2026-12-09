@@ -17,8 +17,8 @@ $nowrapClass = function (int $columnIndex) use ($nowrapColumnList): string {
     <span class="note"><?= h_phrases(t('G10', 'print_note')) ?></span></p>
   <?php if ($rows): ?>
   <table class="table print-table">
-    <thead><tr><?php foreach ($header as $hd): ?><th><?= h($hd) ?></th><?php endforeach; ?></tr></thead>
-    <tbody><?php foreach ($rows as $r): ?><tr><?php foreach (array_values($r) as $columnIndex => $c): ?><td<?= $nowrapClass($columnIndex) ?>><?= nl2br(h((string) $c)) ?></td><?php endforeach; ?></tr><?php endforeach; ?></tbody>
+    <thead><tr><?php foreach ($header as $headerText): ?><th><?= h($headerText) ?></th><?php endforeach; ?></tr></thead>
+    <tbody><?php foreach ($rows as $dataRow): ?><tr><?php foreach (array_values($dataRow) as $columnIndex => $cell): ?><td<?= $nowrapClass($columnIndex) ?>><?= nl2br(h((string) $cell)) ?></td><?php endforeach; ?></tr><?php endforeach; ?></tbody>
   </table>
   <?php endif; ?>
 </section>

@@ -2,28 +2,28 @@
 
 declare(strict_types=1);
 
-function export_safe_cell(string $s): string
+function export_safe_cell(string $cellText): string
 {
-    if ($s !== '' && (strpos("=+-@\t\r", $s[0]) !== false || preg_match(PATTERN_FULL_WIDTH_FORMULA_START, $s) === 1)) {
-        return "'" . $s;
+    if ($cellText !== '' && (strpos("=+-@\t\r", $cellText[0]) !== false || preg_match(PATTERN_FULL_WIDTH_FORMULA_START, $cellText) === 1)) {
+        return "'" . $cellText;
     }
-    return $s;
+    return $cellText;
 }
 
 function export_csv(array $headerLines, array $header, array $rows): string
 {
     $line = function (array $cells): string {
-        return implode(',', array_map(function ($c) {
-            return '"' . str_replace('"', '""', export_safe_cell((string) $c)) . '"';
+        return implode(',', array_map(function ($csvCell) {
+            return '"' . str_replace('"', '""', export_safe_cell((string) $csvCell)) . '"';
         }, $cells)) . "\r\n";
     };
     $out = "\xEF\xBB\xBF";
-    foreach ($headerLines as $hl) {
-        $out .= $line([$hl]);
+    foreach ($headerLines as $headerLine) {
+        $out .= $line([$headerLine]);
     }
     $out .= $line($header);
-    foreach ($rows as $r) {
-        $out .= $line($r);
+    foreach ($rows as $dataRow) {
+        $out .= $line($dataRow);
     }
     return $out;
 }
@@ -65,27 +65,27 @@ function xlsx_text_width(string $text): int
     return $maxWidth;
 }
 
-function xlsx_col(int $i): string
+function xlsx_col(int $columnNumber): string
 {
-    $s = '';
-    $i++;
-    while ($i > 0) {
-        $m = ($i - 1) % XLSX_COLUMN_LETTER_COUNT;
-        $s = chr(XLSX_COLUMN_FIRST_LETTER_CODE + $m) . $s;
-        $i = intdiv($i - 1, XLSX_COLUMN_LETTER_COUNT);
+    $columnLetters = '';
+    $columnNumber++;
+    while ($columnNumber > 0) {
+        $letterIndex = ($columnNumber - 1) % XLSX_COLUMN_LETTER_COUNT;
+        $columnLetters = chr(XLSX_COLUMN_FIRST_LETTER_CODE + $letterIndex) . $columnLetters;
+        $columnNumber = intdiv($columnNumber - 1, XLSX_COLUMN_LETTER_COUNT);
     }
-    return $s;
+    return $columnLetters;
 }
 
 function export_xlsx(string $sheetName, array $headerLines, array $header, array $rows): string
 {
-    $x = function (string $s): string {
-        $s = (string) preg_replace(PATTERN_EXPORT_CONTROL_CHARACTER, '', $s);
-        return htmlspecialchars($s, ENT_XML1 | ENT_QUOTES, TEXT_ENCODING);
+    $escapeXml = function (string $rawText): string {
+        $rawText = (string) preg_replace(PATTERN_EXPORT_CONTROL_CHARACTER, '', $rawText);
+        return htmlspecialchars($rawText, ENT_XML1 | ENT_QUOTES, TEXT_ENCODING);
     };
     $all = [];
-    foreach ($headerLines as $hl) {
-        $all[] = ['cells' => [$hl], 'style' => XLSX_STYLE_TITLE];
+    foreach ($headerLines as $headerLine) {
+        $all[] = ['cells' => [$headerLine], 'style' => XLSX_STYLE_TITLE];
     }
     $all[] = ['cells' => [], 'style' => XLSX_STYLE_NORMAL];
     $all[] = ['cells' => $header, 'style' => XLSX_STYLE_HEADER];
@@ -99,18 +99,18 @@ function export_xlsx(string $sheetName, array $headerLines, array $header, array
     foreach ($columnWidthList as $columnIndex => $textWidth) {
         $columnXml .= '<col min="' . ($columnIndex + 1) . '" max="' . ($columnIndex + 1) . '" width="' . min(XLSX_COLUMN_MAX_WIDTH, max(XLSX_COLUMN_MIN_WIDTH, (int) ceil($textWidth * XLSX_COLUMN_WIDTH_RATIO) + XLSX_COLUMN_PADDING)) . '" customWidth="1"/>';
     }
-    foreach ($rows as $r) {
-        $all[] = ['cells' => $r, 'style' => XLSX_STYLE_NORMAL];
+    foreach ($rows as $dataRow) {
+        $all[] = ['cells' => $dataRow, 'style' => XLSX_STYLE_NORMAL];
     }
     $sheetRows = '';
-    foreach ($all as $ri => $row) {
-        $sheetRows .= '<row r="' . ($ri + 1) . '">';
-        foreach ($row['cells'] as $ci => $cell) {
-            $sheetRows .= '<c r="' . xlsx_col($ci) . ($ri + 1) . '" t="inlineStr"' . ($row['style'] ? ' s="' . $row['style'] . '"' : ' s="' . XLSX_STYLE_BODY . '"') . '><is><t xml:space="preserve">' . $x((string) $cell) . '</t></is></c>';
+    foreach ($all as $rowIndex => $row) {
+        $sheetRows .= '<row r="' . ($rowIndex + 1) . '">';
+        foreach ($row['cells'] as $cellIndex => $cell) {
+            $sheetRows .= '<c r="' . xlsx_col($cellIndex) . ($rowIndex + 1) . '" t="inlineStr"' . ($row['style'] ? ' s="' . $row['style'] . '"' : ' s="' . XLSX_STYLE_BODY . '"') . '><is><t xml:space="preserve">' . $escapeXml((string) $cell) . '</t></is></c>';
         }
         $sheetRows .= '</row>';
     }
-    $headerFooter = '<headerFooter><oddHeader>&amp;L' . $x(t('G00', 'field_conf.internal')) . '&amp;R' . $x($headerLines[2] ?? '') . '</oddHeader><oddFooter>&amp;C&amp;P / &amp;N</oddFooter></headerFooter>';
+    $headerFooter = '<headerFooter><oddHeader>&amp;L' . $escapeXml(t('G00', 'field_conf.internal')) . '&amp;R' . $escapeXml($headerLines[2] ?? '') . '</oddHeader><oddFooter>&amp;C&amp;P / &amp;N</oddFooter></headerFooter>';
     $files = [
         '[Content_Types].xml' => '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
             . '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
@@ -126,7 +126,7 @@ function export_xlsx(string $sheetName, array $headerLines, array $header, array
             . '</Relationships>',
         'xl/workbook.xml' => '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
             . '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
-            . '<sheets><sheet name="' . $x(mb_substr($sheetName, 0, XLSX_SHEET_NAME_MAX_LENGTH)) . '" sheetId="1" r:id="rId1"/></sheets></workbook>',
+            . '<sheets><sheet name="' . $escapeXml(mb_substr($sheetName, 0, XLSX_SHEET_NAME_MAX_LENGTH)) . '" sheetId="1" r:id="rId1"/></sheets></workbook>',
         'xl/_rels/workbook.xml.rels' => '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
             . '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
             . '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'

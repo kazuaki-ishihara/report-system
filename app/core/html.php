@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-function h($v): string
+function h($value): string
 {
-    return htmlspecialchars((string) $v, ENT_QUOTES | ENT_SUBSTITUTE, TEXT_ENCODING);
+    return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, TEXT_ENCODING);
 }
 
 function display_datetime(?string $storedDateTimeText): string

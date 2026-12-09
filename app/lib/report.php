@@ -48,17 +48,17 @@ function report_copy_values(int $sourceId, array $fields, bool $onlyCarry): arra
         $previousFieldById[$previousField['id']] = $previousField;
     }
     $previousValueByFieldId = report_values($sourceId);
-    foreach ($fields as $f) {
-        if (($onlyCarry && !$f['carry']) || !isset($previousFieldById[$f['id']])) {
+    foreach ($fields as $field) {
+        if (($onlyCarry && !$field['carry']) || !isset($previousFieldById[$field['id']])) {
             continue;
         }
-        $previousField = $previousFieldById[$f['id']];
-        if ($previousField['type'] !== $f['type'] && !($previousField['type'] === FIELD_TYPE_SINGLE_TEXT && $f['type'] === FIELD_TYPE_MULTI_TEXT)) {
+        $previousField = $previousFieldById[$field['id']];
+        if ($previousField['type'] !== $field['type'] && !($previousField['type'] === FIELD_TYPE_SINGLE_TEXT && $field['type'] === FIELD_TYPE_MULTI_TEXT)) {
             continue;
         }
-        $previousValue = $previousValueByFieldId[$f['id']]['value'] ?? '';
+        $previousValue = $previousValueByFieldId[$field['id']]['value'] ?? '';
         if ($previousValue !== '') {
-            $result['values'][$f['id']] = $previousValue;
+            $result['values'][$field['id']] = $previousValue;
         }
     }
     return $result;

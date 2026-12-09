@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 function is_mobile_request(): bool
 {
-    $ua = (string) ($_SERVER['HTTP_USER_AGENT'] ?? '');
-    return preg_match(PATTERN_MOBILE_USER_AGENT, $ua) === 1;
+    $userAgent = (string) ($_SERVER['HTTP_USER_AGENT'] ?? '');
+    return preg_match(PATTERN_MOBILE_USER_AGENT, $userAgent) === 1;
 }
 
 function is_post(): bool
@@ -16,11 +16,11 @@ function is_post(): bool
 function input_id(string $name, string $method = 'GET'): int
 {
     $src = $method === 'POST' ? $_POST : $_GET;
-    $v = $src[$name] ?? null;
-    if (!is_string($v) || preg_match(PATTERN_POSITIVE_ID, $v) !== 1) {
+    $rawValue = $src[$name] ?? null;
+    if (!is_string($rawValue) || preg_match(PATTERN_POSITIVE_ID, $rawValue) !== 1) {
         error_page(HTTP_BAD_REQUEST);
     }
-    return (int) $v;
+    return (int) $rawValue;
 }
 
 function get_str(string $name, string $default = ''): string
@@ -28,23 +28,23 @@ function get_str(string $name, string $default = ''): string
     if (!array_key_exists($name, $_GET)) {
         return $default;
     }
-    $v = $_GET[$name];
-    if (!is_string($v) || preg_match(PATTERN_UTF8, $v) !== 1) {
+    $rawValue = $_GET[$name];
+    if (!is_string($rawValue) || preg_match(PATTERN_UTF8, $rawValue) !== 1) {
         error_page(HTTP_BAD_REQUEST);
     }
-    return $v;
+    return $rawValue;
 }
 
 function post_str(string $name, bool $trim = true): string
 {
-    $v = $_POST[$name] ?? '';
-    if (!is_string($v)) {
+    $rawValue = $_POST[$name] ?? '';
+    if (!is_string($rawValue)) {
         error_page(HTTP_BAD_REQUEST);
     }
-    if (preg_match(PATTERN_UTF8, $v) !== 1) {
+    if (preg_match(PATTERN_UTF8, $rawValue) !== 1) {
         error_page(HTTP_BAD_REQUEST);
     }
-    return $trim ? trim($v) : $v;
+    return $trim ? trim($rawValue) : $rawValue;
 }
 
 function is_json_request(): bool

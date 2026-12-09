@@ -15,14 +15,14 @@
     <div class="table-input">
     <table class="table compare">
       <thead><tr><th><span class="compare-head-badges"></span><span class="compare-head-label"><?= h(t('G09', 'name')) ?></span></th>
-        <?php foreach ($data['columns'] as $f): ?><th><span class="compare-head-badges"><?= form_badges($f) ?></span><span class="compare-head-label"><?= h($f['label']) ?></span></th><?php endforeach; ?>
+        <?php foreach ($data['columns'] as $column): ?><th><span class="compare-head-badges"><?= form_badges($column) ?></span><span class="compare-head-label"><?= h($column['label']) ?></span></th><?php endforeach; ?>
       </tr></thead>
       <tbody>
-      <?php foreach ($data['rows'] as $r): ?>
+      <?php foreach ($data['rows'] as $dataRow): ?>
         <tr>
-          <td><a href="<?= h(url(PATH_REPORTS_VIEW . '?id=' . (int) $r['report_id'])) ?>"><?= h($r['name']) ?></a></td>
-          <?php foreach ($data['columns'] as $f):
-              $key = (int) $r['report_id'] . ':' . (int) $f['id']; ?>
+          <td><a href="<?= h(url(PATH_REPORTS_VIEW . '?id=' . (int) $dataRow['report_id'])) ?>"><?= h($dataRow['name']) ?></a></td>
+          <?php foreach ($data['columns'] as $column):
+              $key = (int) $dataRow['report_id'] . ':' . (int) $column['id']; ?>
             <td><?php if (isset($hasFree[$key])): ?><button type="button" class="small open-cell" data-cell="<?= h($key) ?>"><?= h(t('G09', 'open')) ?></button><span class="cell-text"></span><?php endif; ?></td>
           <?php endforeach; ?>
         </tr>

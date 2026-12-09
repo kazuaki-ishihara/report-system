@@ -16,8 +16,8 @@ function housekeeping_daily(): void
         foreach (retention_run() as $line) {
             app_log('Aufräumarbeiten: ' . $line);
         }
-    } catch (Throwable $e) {
-        app_log('FEHLER Aufräumarbeiten fehlgeschlagen: ' . $e->getMessage());
+    } catch (Throwable $exception) {
+        app_log('FEHLER Aufräumarbeiten fehlgeschlagen: ' . $exception->getMessage());
     }
 }
 
@@ -35,13 +35,13 @@ function retention_run(): array
     $log[] = 'Gelöschte Berichte vor dem Aufbewahrungszeitraum: ' . $oldReportCount;
 
     $trash = trash_limit();
-    $n = retention_delete_reports(db_all('SELECT id FROM report_records WHERE deleted_at IS NOT NULL AND deleted_at < ?', [$trash]));
+    $deletedCount = retention_delete_reports(db_all('SELECT id FROM report_records WHERE deleted_at IS NOT NULL AND deleted_at < ?', [$trash]));
     db_exec("UPDATE report_field_comments SET comment_text = '' WHERE deleted_at IS NOT NULL AND deleted_at < ?"
         . " AND user_id = (SELECT r.user_id FROM report_records r WHERE r.id = report_field_comments.report_id)", [$trash]);
     $ownDeletedWhereSql = 'deleted_at IS NOT NULL AND deleted_at < ? AND id NOT IN (SELECT parent_id FROM report_field_comments WHERE parent_id IS NOT NULL)'
         . ' AND user_id = (SELECT r.user_id FROM report_records r WHERE r.id = report_field_comments.report_id)';
     db_exec('DELETE FROM report_field_comments WHERE ' . $ownDeletedWhereSql, [$trash]);
-    $log[] = 'Endgültig gelöschte Berichte aus dem Papierkorb: ' . $n;
+    $log[] = 'Endgültig gelöschte Berichte aus dem Papierkorb: ' . $deletedCount;
 
     return $log;
 }

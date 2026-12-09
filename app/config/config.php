@@ -14,7 +14,6 @@ $config = [
     'request_key_hours'     => REQUEST_KEY_HOURS_DEFAULT,
     'trash_days'            => TRASH_DAYS_DEFAULT,
 
-    'report_period_rule'    => REPORT_PERIOD_RULE_DEFAULT,
 
     'verify_mode'           => false,
 ];

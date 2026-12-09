@@ -56,25 +56,25 @@ $editUrl = url(PATH_REPORTS_EDIT . '?period=' . rawurlencode($period));
 <section class="card">
   <h2><?= h(t('G03', 'open_comments_count', ['label' => t('G03', 'open_comments'), 'count' => count($openComments)])) ?></h2>
   <ul class="list">
-    <?php foreach (array_slice($openComments, 0, HOME_OPEN_COMMENT_LIMIT) as $c): ?>
-      <li><a href="<?= h(url(PATH_REPORTS_VIEW . '?id=' . (int) $c['report_id'] . '#comment-' . (int) $c['id'])) ?>">
-        <?= h(t('G03', 'comment_target', ['target' => $c['field_label'], 'author' => $c['author']])) ?></a></li>
+    <?php foreach (array_slice($openComments, 0, HOME_OPEN_COMMENT_LIMIT) as $openComment): ?>
+      <li><a href="<?= h(url(PATH_REPORTS_VIEW . '?id=' . (int) $openComment['report_id'] . '#comment-' . (int) $openComment['id'])) ?>">
+        <?= h(t('G03', 'comment_target', ['target' => $openComment['field_label'], 'author' => $openComment['author']])) ?></a></li>
     <?php endforeach; ?>
   </ul>
   <a class="button" href="<?= h(url(PATH_REPORTS_COMMENTS . '?tab=' . COMMENT_TAB_RECEIVED . '&status=' . COMMENT_FILTER_OPEN)) ?>"><?= h(t('G03', 'comment_list_link')) ?></a>
 </section>
 <?php endif; ?>
 
-<?php foreach ($reviewSections as $r): ?>
+<?php foreach ($reviewSections as $reviewSection): ?>
 <section class="card reviewer">
-  <h2><?= h(t('G03', 'review_heading', ['department' => $r['dept']['name'], 'period' => period_label($period)])) ?></h2>
-  <p><?= h(t('G03', 'review.unchecked')) ?> <strong><?= (int) $r['unchecked'] ?></strong><?= h(t('G00', 'unit.count')) ?><?= h(t('G00', 'slash')) ?><?= h(t('G03', 'review.answered')) ?> <strong><?= (int) $r['answered'] ?></strong><?= h(t('G00', 'unit.count')) ?>
-    <?php if ($r['notSubmitted'] !== null): ?><?= h(t('G00', 'slash')) ?><?= h(t('G03', 'review.not_submitted')) ?> <strong><?= (int) $r['notSubmitted'] ?></strong><?= h(t('G00', 'unit.people')) ?><?php endif; ?></p>
-  <?php if ($r['unchecked'] > 0): ?>
+  <h2><?= h(t('G03', 'review_heading', ['department' => $reviewSection['dept']['name'], 'period' => period_label($period)])) ?></h2>
+  <p><?= h(t('G03', 'review.unchecked')) ?> <strong><?= (int) $reviewSection['unchecked'] ?></strong><?= h(t('G00', 'unit.count')) ?><?= h(t('G00', 'slash')) ?><?= h(t('G03', 'review.answered')) ?> <strong><?= (int) $reviewSection['answered'] ?></strong><?= h(t('G00', 'unit.count')) ?>
+    <?php if ($reviewSection['notSubmitted'] !== null): ?><?= h(t('G00', 'slash')) ?><?= h(t('G03', 'review.not_submitted')) ?> <strong><?= (int) $reviewSection['notSubmitted'] ?></strong><?= h(t('G00', 'unit.people')) ?><?php endif; ?></p>
+  <?php if ($reviewSection['unchecked'] > 0): ?>
     <a class="button primary" href="<?= h(url(PATH_STATUS_INDEX . '?period=' . rawurlencode($period) . '&filter=unchecked&go=1')) ?>"><?= h(t('G03', 'review_unchecked_in_order')) ?></a>
   <?php endif; ?>
   <a class="button" href="<?= h(url(PATH_STATUS_INDEX . '?period=' . rawurlencode($period))) ?>"><?= h(t('G03', 'status_link')) ?></a>
-  <?php if ($r['answered'] > 0): ?>
+  <?php if ($reviewSection['answered'] > 0): ?>
     <a class="button" href="<?= h(url(PATH_REPORTS_COMMENTS . '?tab=' . COMMENT_TAB_SENT . '&status=' . COMMENT_FILTER_ANSWERED)) ?>"><?= h(t('G03', 'answered_comments')) ?></a>
   <?php endif; ?>
 </section>

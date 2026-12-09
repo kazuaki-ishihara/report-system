@@ -13,8 +13,8 @@ if (isset($_GET['image'])) {
     if (!is_file($imagePath)) {
         error_page(HTTP_NOT_FOUND);
     }
-    header('Content-Type: image/png');
-    header('Content-Length: ' . (string) filesize($imagePath));
+    header(HEADER_CONTENT_TYPE_PNG);
+    header(HEADER_CONTENT_LENGTH_PREFIX . (string) filesize($imagePath));
     readfile($imagePath);
     exit;
 }
@@ -24,6 +24,6 @@ if ($manualHtml === null) {
     error_page(HTTP_NOT_FOUND, msg('error.manual_missing'));
 }
 $pageHtml = manual_page_html($manualHtml);
-header('Content-Type: text/html; charset=UTF-8');
-header('Content-Security-Policy: ' . manual_content_security_policy($pageHtml), true);
+header(HEADER_CONTENT_TYPE_HTML);
+header(HEADER_CONTENT_SECURITY_POLICY_PREFIX . manual_content_security_policy($pageHtml), true);
 echo $pageHtml;

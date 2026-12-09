@@ -21,16 +21,16 @@ function app_init_error_handling(): void
     error_reporting(E_ALL);
     ini_set('display_errors', '0');
     ini_set('log_errors', '1');
-    set_error_handler(function (int $no, string $str, string $file, int $line): bool {
-        if ((error_reporting() & $no) === 0) {
+    set_error_handler(function (int $errorNumber, string $str, string $file, int $line): bool {
+        if ((error_reporting() & $errorNumber) === 0) {
             return false;
         }
-        throw new ErrorException($str, 0, $no, $file, $line);
+        throw new ErrorException($str, 0, $errorNumber, $file, $line);
     });
-    set_exception_handler(function (Throwable $e): void {
-        app_log('FEHLER ' . get_class($e) . ': ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
+    set_exception_handler(function (Throwable $exception): void {
+        app_log('FEHLER ' . get_class($exception) . ': ' . $exception->getMessage() . ' in ' . $exception->getFile() . ':' . $exception->getLine());
         if (PHP_SAPI === 'cli') {
-            fwrite(STDERR, $e->getMessage() . "\n");
+            fwrite(STDERR, $exception->getMessage() . "\n");
             exit(1);
         }
         error_page(HTTP_INTERNAL_SERVER_ERROR);

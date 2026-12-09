@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 function period_shift(string $period, int $months): string
 {
-    $d = DateTime::createFromFormat(FORMAT_PERIOD_PARSE, $period);
-    $d->modify(($months >= 0 ? '+' : '') . $months . ' month');
-    return $d->format(FORMAT_PERIOD);
+    $periodDate = DateTime::createFromFormat(FORMAT_PERIOD_PARSE, $period);
+    $periodDate->modify(($months >= 0 ? '+' : '') . $months . ' month');
+    return $periodDate->format(FORMAT_PERIOD);
 }
 
 function period_label(string $period): string
@@ -16,8 +16,8 @@ function period_label(string $period): string
 
 function report_target_period(array $user, ?int $today = null): string
 {
-    $ts = $today ?? time();
-    $current = date(FORMAT_PERIOD, $ts);
+    $timestamp = $today ?? time();
+    $current = date(FORMAT_PERIOD, $timestamp);
     $previous = period_shift($current, -1);
     if ($user['department_id'] === null) {
         return $previous;
@@ -26,9 +26,9 @@ function report_target_period(array $user, ?int $today = null): string
     if ($closeDay === null) {
         return $previous;
     }
-    $lastDay = (int) date(FORMAT_DAYS_IN_MONTH, $ts);
+    $lastDay = (int) date(FORMAT_DAYS_IN_MONTH, $timestamp);
     $close = min($closeDay, $lastDay);
-    return ((int) date(FORMAT_DAY_NUMBER, $ts) <= $close) ? $previous : $current;
+    return ((int) date(FORMAT_DAY_NUMBER, $timestamp) <= $close) ? $previous : $current;
 }
 
 function report_close_date(array $user, string $period): ?string
@@ -52,9 +52,9 @@ function report_period_in_range(string $period): bool
     return is_valid_period($period) && $period <= date(FORMAT_PERIOD) && $period >= report_oldest_kept_period();
 }
 
-function is_valid_period(string $p): bool
+function is_valid_period(string $periodText): bool
 {
-    return preg_match(PATTERN_PERIOD, $p) === 1;
+    return preg_match(PATTERN_PERIOD, $periodText) === 1;
 }
 
 function department_close_day(int $departmentId): ?int

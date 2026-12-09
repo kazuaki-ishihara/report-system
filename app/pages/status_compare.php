@@ -7,34 +7,34 @@ $uid = (int) $user['id'];
 $deptId = page_department(reviewable_departments($user));
 
 if (isset($_GET['cell'])) {
-    if (preg_match(PATTERN_COMPARE_CELL, get_str('cell'), $m) !== 1) {
+    if (preg_match(PATTERN_COMPARE_CELL, get_str('cell'), $cellMatch) !== 1) {
         error_page(HTTP_BAD_REQUEST);
     }
-    [$_x, $rid, $fid] = array_map('intval', $m);
+    [, $rid, $fid] = array_map('intval', $cellMatch);
     $report = report_find($rid);
     if ($report === null || !reviewer_can_see_report($uid, $report, false) || $report['status'] === REPORT_STATUS_DRAFT) {
         json_response(['ok' => false], HTTP_NOT_FOUND);
     }
     $def = null;
-    foreach (form_snapshot_fields($rid) as $f) {
-        if ($f['id'] === $fid) {
-            $def = $f;
+    foreach (form_snapshot_fields($rid) as $field) {
+        if ($field['id'] === $fid) {
+            $def = $field;
         }
     }
     if ($def === null) {
         json_response(['ok' => false], HTTP_NOT_FOUND);
     }
-    $v = report_values($rid)[$fid]['value'] ?? '';
-    json_response(['ok' => true, 'text' => (string) $v]);
+    $valueText = report_values($rid)[$fid]['value'] ?? '';
+    json_response(['ok' => true, 'text' => (string) $valueText]);
 }
 
 $period = requested_period($user);
 
 $data = compare_dataset($deptId, $period, $period, false, $user);
 $hasFree = [];
-foreach ($data['rows'] as $r) {
-    foreach (db_all("SELECT v.field_id FROM report_field_values v WHERE v.report_id = ? AND v.value_text <> ''", [$r['report_id']]) as $v) {
-        $hasFree[$r['report_id'] . ':' . (int) $v['field_id']] = true;
+foreach ($data['rows'] as $dataRow) {
+    foreach (db_all("SELECT v.field_id FROM report_field_values v WHERE v.report_id = ? AND v.value_text <> ''", [$dataRow['report_id']]) as $valueText) {
+        $hasFree[$dataRow['report_id'] . ':' . (int) $valueText['field_id']] = true;
     }
 }
 

@@ -4,16 +4,9 @@ declare(strict_types=1);
 
 function security_header_lines(bool $https): array
 {
-    $lines = [
-        'Cache-Control: no-store',
-        'Pragma: no-cache',
-        'X-Frame-Options: DENY',
-        'X-Content-Type-Options: nosniff',
-        'Referrer-Policy: same-origin',
-        "Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
-    ];
+    $lines = SECURITY_HEADER_LINES;
     if ($https) {
-        $lines[] = 'Strict-Transport-Security: max-age=' . HSTS_MAX_AGE_SECONDS;
+        $lines[] = HEADER_HSTS_PREFIX . HSTS_MAX_AGE_SECONDS;
     }
     return $lines;
 }
@@ -51,7 +44,7 @@ function error_page(int $code, ?string $message = null): void
         while (ob_get_level() > 0) {
             ob_end_clean();
         }
-        json_response(['ok' => false, 'reason' => 'error', 'status' => $code, 'message' => $msg], $code);
+        json_response(['ok' => false, 'reason' => JSON_REASON_ERROR, 'status' => $code, 'message' => $msg], $code);
     }
     while (ob_get_level() > 0) {
         ob_end_clean();
@@ -79,7 +72,7 @@ function redirect(string $path): void
     if (!is_safe_local_path($path)) {
         $path = PATH_INDEX;
     }
-    header('Location: ' . url($path), true, HTTP_SEE_OTHER);
+    header(HEADER_LOCATION_PREFIX . url($path), true, HTTP_SEE_OTHER);
     exit;
 }
 
@@ -97,7 +90,7 @@ function is_safe_local_path(string $path): bool
 function json_response(array $data, int $status = HTTP_OK): void
 {
     http_response_code($status);
-    header('Content-Type: application/json; charset=UTF-8');
+    header(HEADER_CONTENT_TYPE_JSON);
     echo json_encode($data, JSON_UNESCAPED_UNICODE);
     exit;
 }

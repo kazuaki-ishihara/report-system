@@ -5,7 +5,7 @@ declare(strict_types=1);
 function view_render(string $__template, array $__vars = [], array $__layoutVars = [], bool $__withLayout = true): void
 {
     send_security_headers();
-    header('Content-Type: text/html; charset=UTF-8');
+    header(HEADER_CONTENT_TYPE_HTML);
     extract($__vars, EXTR_SKIP);
     ob_start();
     require VIEWS_DIR . DIRECTORY_SEPARATOR . $__template . PHP_FILE_EXTENSION;

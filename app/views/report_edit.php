@@ -2,7 +2,7 @@
 $status = $report['status'] ?? null;
 $isProxy = $proxyContext !== null;
 $isDraft = $status === null || $status === REPORT_STATUS_DRAFT;
-$err = function (string $k) use ($errors): ?string { return $errors[$k] ?? null; };
+$err = function (string $fieldKey) use ($errors): ?string { return $errors[$fieldKey] ?? null; };
 ?>
 <section class="card">
   <?php if ($isProxy): ?>
@@ -12,8 +12,8 @@ $err = function (string $k) use ($errors): ?string { return $errors[$k] ?? null;
   <p><a href="<?= h(url(PATH_INDEX)) ?>"><?= h(t('G00', 'back_home_arrow')) ?></a></p>
   <h1><?= h(t('G00', 'report_of_period', ['period' => period_label($period)])) ?> <?= report_status_tag_html($status) ?></h1>
   <?php endif; ?>
-  <?php foreach ($notices as $n): ?>
-    <div class="flash flash-info edit-notice"><?= h_lines($n) ?></div>
+  <?php foreach ($notices as $notice): ?>
+    <div class="flash flash-info edit-notice"><?= h_lines($notice) ?></div>
   <?php endforeach; ?>
   <?php if ($errors): ?>
     <div class="flash flash-error" role="alert"><?= h_lines($errors['general'] ?? t('G04', 'fix_required')) ?></div>
@@ -57,9 +57,9 @@ $err = function (string $k) use ($errors): ?string { return $errors[$k] ?? null;
       <fieldset class="block" data-scope="report">
         <legend><?= h(t('G04', 'report_heading')) ?></legend>
         <p class="note"><?= h_phrases(t('G04', 'empty_ok_note')) ?></p>
-        <?php foreach ($fields as $f): $k = 'r_' . $f['id']; ?>
-          <?= form_input_html($f, (string) ($state['report'][$f['id']] ?? ''), 'r[' . $f['id'] . ']', $k, $err($k)) ?>
-          <?= report_previous_value_html($previousComparison, $f, (string) ($state['report'][$f['id']] ?? '')) ?>
+        <?php foreach ($fields as $field): $fieldKey = 'r_' . $field['id']; ?>
+          <?= form_input_html($field, (string) ($state['report'][$field['id']] ?? ''), 'r[' . $field['id'] . ']', $fieldKey, $err($fieldKey)) ?>
+          <?= report_previous_value_html($previousComparison, $field, (string) ($state['report'][$field['id']] ?? '')) ?>
         <?php endforeach; ?>
       </fieldset>
     <?php endif; ?>

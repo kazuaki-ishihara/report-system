@@ -38,8 +38,8 @@ function specialist_unviewable_id_sql(bool $isFinal): string
 function reviewer_departments(int $userId): array
 {
     $out = [];
-    foreach (db_all('SELECT department_id, is_final FROM department_reviewers WHERE user_id = ?', [$userId]) as $r) {
-        $out[(int) $r['department_id']] = (int) $r['is_final'] === 1;
+    foreach (db_all('SELECT department_id, is_final FROM department_reviewers WHERE user_id = ?', [$userId]) as $reviewerAssignment) {
+        $out[(int) $reviewerAssignment['department_id']] = (int) $reviewerAssignment['is_final'] === 1;
     }
     return $out;
 }
@@ -198,8 +198,8 @@ function reviewable_departments(array $user): array
         'SELECT d.* FROM departments d JOIN department_reviewers r ON r.department_id = d.id
           WHERE r.user_id = ? AND d.is_active = 1 ORDER BY d.sort_order, d.id',
         [(int) $user['id']]
-    ) as $d) {
-        $out[(int) $d['id']] = $d;
+    ) as $department) {
+        $out[(int) $department['id']] = $department;
     }
     return $out;
 }
@@ -207,9 +207,9 @@ function reviewable_departments(array $user): array
 function final_departments(array $user): array
 {
     $out = [];
-    foreach (reviewable_departments($user) as $id => $d) {
+    foreach (reviewable_departments($user) as $id => $department) {
         if (is_final_reviewer_of((int) $user['id'], $id)) {
-            $out[$id] = $d;
+            $out[$id] = $department;
         }
     }
     return $out;

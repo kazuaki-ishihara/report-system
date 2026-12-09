@@ -474,25 +474,25 @@
       var timer = window.setTimeout(function () { if (ctrl) { ctrl.abort(); } }, uiSettings.fetchTimeoutMs);
       fetch(form.getAttribute('action'), { method: 'POST', body: data, credentials: 'same-origin', headers: { Accept: 'application/json' }, signal: ctrl ? ctrl.signal : undefined })
         .then(function (response) {
-          return response.json().catch(function () { return { ok: false, reason: 'error' }; });
+          return response.json().catch(function () { return { ok: false, reason: uiSettings.reasonError }; });
         })
         .then(function (j) {
-          if (j.reason === 'login' || (j.reason === 'error' && j.status === uiSettings.httpForbidden)) {
+          if (j.reason === uiSettings.reasonLogin || (j.reason === uiSettings.reasonError && j.status === uiSettings.httpForbidden)) {
             dirty = true;
-            if (j.reason === 'login') { showAutosaveStatus(M('autosave_login')); }
+            if (j.reason === uiSettings.reasonLogin) { showAutosaveStatus(M('autosave_login')); }
             return;
           }
-          if (j.reason === 'not_draft') {
+          if (j.reason === uiSettings.reasonNotDraft) {
             stopped = true;
             showAutosaveStatus(M('autosave_submitted'));
             return;
           }
-          if (j.reason === 'error') {
+          if (j.reason === uiSettings.reasonError) {
             dirty = true;
             showAutosaveStatus(M('autosave_error'));
             return;
           }
-          if (j.reason === 'conflict') {
+          if (j.reason === uiSettings.reasonConflict) {
             if (status) { setMessageText(status, M('autosave_conflict')); }
             stopped = true;
             return;

@@ -7,7 +7,7 @@ deny_unless(can_manage_system($user));
 $limit = trash_limit();
 
 if (is_post()) {
-    $action = page_action($user, 'admin.trash', [ACTION_RESTORE_REPORT, ACTION_RESTORE_COMMENT]);
+    $action = page_action($user, REQUEST_KEY_SCOPE_ADMIN_TRASH, [ACTION_RESTORE_REPORT, ACTION_RESTORE_COMMENT]);
     $id = input_id('id', 'POST');
     $expired = function (string $deletedAt) use ($limit): void {
         if ($deletedAt < $limit) {
@@ -17,23 +17,23 @@ if (is_post()) {
         }
     };
     if ($action === ACTION_RESTORE_REPORT) {
-        $r = db_one('SELECT * FROM report_records WHERE id = ? AND deleted_at IS NOT NULL', [$id]);
-        if ($r === null) {
+        $report = db_one('SELECT * FROM report_records WHERE id = ? AND deleted_at IS NOT NULL', [$id]);
+        if ($report === null) {
             error_page(HTTP_NOT_FOUND);
         }
-        $expired((string) $r['deleted_at']);
-        if (report_find_own((int) $r['user_id'], (string) $r['period']) !== null) {
+        $expired((string) $report['deleted_at']);
+        if (report_find_own((int) $report['user_id'], (string) $report['period']) !== null) {
             flash('error', msg('error.trash_report_replaced'));
             rk_done(PATH_ADMIN_TRASH);
         }
         db_exec('UPDATE report_records SET deleted_at = NULL, updated_at = ? WHERE id = ?', [now(), $id]);
     } elseif ($action === ACTION_RESTORE_COMMENT) {
-        $c = db_one('SELECT c.*, r.deleted_at AS report_deleted FROM report_field_comments c JOIN report_records r ON r.id = c.report_id WHERE c.id = ? AND c.deleted_at IS NOT NULL', [$id]);
-        if ($c === null) {
+        $comment = db_one('SELECT c.*, r.deleted_at AS report_deleted FROM report_field_comments c JOIN report_records r ON r.id = c.report_id WHERE c.id = ? AND c.deleted_at IS NOT NULL', [$id]);
+        if ($comment === null) {
             error_page(HTTP_NOT_FOUND);
         }
-        $expired((string) $c['deleted_at']);
-        if ($c['report_deleted'] !== null || $c['comment_text'] === '') {
+        $expired((string) $comment['deleted_at']);
+        if ($comment['report_deleted'] !== null || $comment['comment_text'] === '') {
             flash('error', msg('error.trash_comment_unrestorable'));
             rk_done(PATH_ADMIN_TRASH);
         }

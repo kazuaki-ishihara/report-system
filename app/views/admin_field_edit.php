@@ -1,15 +1,15 @@
 <?php
-$val = function (string $k, $default = '') use ($field, $post) {
+$val = function (string $settingName, $default = '') use ($field, $post) {
     if ($post !== null) {
-        return isset($post[$k]) && is_string($post[$k]) ? $post[$k] : $default;
+        return isset($post[$settingName]) && is_string($post[$settingName]) ? $post[$settingName] : $default;
     }
-    return $field !== null && isset($field[$k]) ? (string) $field[$k] : $default;
+    return $field !== null && isset($field[$settingName]) ? (string) $field[$settingName] : $default;
 };
-$flag = function (string $k, bool $default) use ($field, $post): bool {
+$flag = function (string $settingName, bool $default) use ($field, $post): bool {
     if ($post !== null) {
-        return ($post[$k] ?? '') === '1';
+        return ($post[$settingName] ?? '') === '1';
     }
-    return $field !== null ? (int) $field[$k] === 1 : $default;
+    return $field !== null ? (int) $field[$settingName] === 1 : $default;
 };
 $type = $val('field_type', FIELD_TYPE_SINGLE_TEXT);
 $maxLengthText = $post !== null ? (string) ($post['max_length'] ?? '') : (isset($settings['max_length']) ? (string) $settings['max_length'] : '');
@@ -49,8 +49,8 @@ $maxLengthText = $post !== null ? (string) ($post['max_length'] ?? '') : (isset(
 
     <label for="confidentiality"><?= h(t('G12', 'confidentiality')) ?></label>
     <select id="confidentiality" name="confidentiality">
-      <?php foreach (FIELD_CONF as $k => $lbl): ?>
-        <option value="<?= h($k) ?>" <?= $val('confidentiality', FIELD_CONF_NORMAL) === $k ? 'selected' : '' ?>><?= h(t('G00', $lbl)) ?></option>
+      <?php foreach (FIELD_CONF as $settingName => $lbl): ?>
+        <option value="<?= h($settingName) ?>" <?= $val('confidentiality', FIELD_CONF_NORMAL) === $settingName ? 'selected' : '' ?>><?= h(t('G00', $lbl)) ?></option>
       <?php endforeach; ?>
     </select>
 

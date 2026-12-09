@@ -14,12 +14,12 @@ function db(): PDO
         mkdir($dir, PRIVATE_DIRECTORY_MODE, true);
     }
     try {
-        $pdo = new PDO('sqlite:' . $path);
-    } catch (PDOException $e) {
-        app_log('FEHLER Verbindung zur Datenbank fehlgeschlagen: ' . $e->getMessage());
+        $pdo = new PDO(SQLITE_DSN_PREFIX . $path);
+    } catch (PDOException $exception) {
+        app_log('FEHLER Verbindung zur Datenbank fehlgeschlagen: ' . $exception->getMessage());
         if (PHP_SAPI === 'cli') {
             $isSqliteMissing = !extension_loaded('pdo_sqlite');
-            fwrite(STDERR, ($isSqliteMissing ? msg('cli.sqlite_missing') : msg('cli.db_open_failed', ['path' => $path])) . "\n" . $e->getMessage() . "\n");
+            fwrite(STDERR, ($isSqliteMissing ? msg('cli.sqlite_missing') : msg('cli.db_open_failed', ['path' => $path])) . "\n" . $exception->getMessage() . "\n");
             exit(1);
         }
         error_page(HTTP_SERVICE_UNAVAILABLE);
@@ -34,46 +34,46 @@ function db(): PDO
     return $pdo;
 }
 
-function tx(callable $fn)
+function tx(callable $work)
 {
     $pdo = db();
     $pdo->exec('BEGIN IMMEDIATE');
     try {
-        $result = $fn($pdo);
+        $result = $work($pdo);
         $pdo->exec('COMMIT');
         return $result;
-    } catch (Throwable $e) {
+    } catch (Throwable $exception) {
         $pdo->exec('ROLLBACK');
-        throw $e;
+        throw $exception;
     }
 }
 
 function db_one(string $sql, array $params = []): ?array
 {
-    $st = db()->prepare($sql);
-    $st->execute($params);
-    $row = $st->fetch();
+    $statement = db()->prepare($sql);
+    $statement->execute($params);
+    $row = $statement->fetch();
     return $row === false ? null : $row;
 }
 
 function db_all(string $sql, array $params = []): array
 {
-    $st = db()->prepare($sql);
-    $st->execute($params);
-    return $st->fetchAll();
+    $statement = db()->prepare($sql);
+    $statement->execute($params);
+    return $statement->fetchAll();
 }
 
 function db_val(string $sql, array $params = [])
 {
-    $st = db()->prepare($sql);
-    $st->execute($params);
-    $v = $st->fetchColumn();
-    return $v === false ? null : $v;
+    $statement = db()->prepare($sql);
+    $statement->execute($params);
+    $value = $statement->fetchColumn();
+    return $value === false ? null : $value;
 }
 
 function db_exec(string $sql, array $params = []): int
 {
-    $st = db()->prepare($sql);
-    $st->execute($params);
-    return $st->rowCount();
+    $statement = db()->prepare($sql);
+    $statement->execute($params);
+    return $statement->rowCount();
 }

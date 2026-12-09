@@ -4,8 +4,8 @@ $uid = (int) $user['id'];
 $typeLabels = array_map(function (string $typeItemId): string { return t('G00', $typeItemId); }, REPORT_COMMENT_TYPE_LABELS);
 $stateLabels = ['open' => t('G00', 'thread.open'), 'answered' => t('G00', 'thread.answered'), 'resolved' => t('G00', 'thread.resolved')];
 $fieldLabel = [];
-foreach ($fields as $f) {
-    $fieldLabel[$f['id']] = $f['label'];
+foreach ($fields as $field) {
+    $fieldLabel[$field['id']] = $field['label'];
 }
 
 $renderCommentEdit = function (array $commentRow) use ($rid, $uid): string {
@@ -40,27 +40,27 @@ $renderTemplateSelect = function () use ($commentTemplateList): string {
 };
 $renderThreads = function (int $fid) use ($threads, $typeLabels, $stateLabels, $rid, $uid, $user, $isOwner, $isReviewer, $isFinal, $canComment, $report, $commentTemplateList, $renderTemplateSelect, $renderCommentEdit): string {
     ob_start();
-    foreach ($threads[$fid] ?? [] as $t) {
-        $hd = $t['head'];
-        $canResolve = (int) $hd['user_id'] === $uid || $isFinal;
+    foreach ($threads[$fid] ?? [] as $thread) {
+        $headComment = $thread['head'];
+        $canResolve = (int) $headComment['user_id'] === $uid || $isFinal;
         ?>
-        <div class="thread" id="comment-<?= (int) $hd['id'] ?>">
+        <div class="thread" id="comment-<?= (int) $headComment['id'] ?>">
           <div class="comment">
-            <span class="tag"><?= h($typeLabels[$hd['comment_type']] ?? '') ?></span>
-            <?php if ($hd['thread_status'] !== null): ?><span class="tag tag-<?= h($hd['thread_status']) ?>"><?= h($stateLabels[$hd['thread_status']]) ?></span><?php endif; ?>
-            <strong><?= h($hd['author']) ?></strong> <span class="note"><?= h(display_datetime($hd['created_at'])) ?></span>
-            <div class="comment-text"><?= $hd['text'] === null ? '<span class="muted">' . h(t('G05', 'comment_deleted')) . '</span>' : nl2br(h($hd['text'])) ?></div>
-            <?= $renderCommentEdit($hd) ?>
+            <span class="tag"><?= h($typeLabels[$headComment['comment_type']] ?? '') ?></span>
+            <?php if ($headComment['thread_status'] !== null): ?><span class="tag tag-<?= h($headComment['thread_status']) ?>"><?= h($stateLabels[$headComment['thread_status']]) ?></span><?php endif; ?>
+            <strong><?= h($headComment['author']) ?></strong> <span class="note"><?= h(display_datetime($headComment['created_at'])) ?></span>
+            <div class="comment-text"><?= $headComment['text'] === null ? '<span class="muted">' . h(t('G05', 'comment_deleted')) . '</span>' : nl2br(h($headComment['text'])) ?></div>
+            <?= $renderCommentEdit($headComment) ?>
           </div>
-          <?php foreach ($t['replies'] as $r): ?>
-            <div class="comment reply" id="comment-<?= (int) $r['id'] ?>">
-              <strong><?= h($r['author']) ?></strong> <span class="note"><?= h(display_datetime($r['created_at'])) ?></span>
-              <div class="comment-text"><?= $r['text'] === null ? '<span class="muted">' . h(t('G05', 'comment_deleted')) . '</span>' : nl2br(h($r['text'])) ?></div>
-              <?= $renderCommentEdit($r) ?>
-              <?php if ($r['text'] !== null && (int) $r['user_id'] === $uid): ?>
+          <?php foreach ($thread['replies'] as $reply): ?>
+            <div class="comment reply" id="comment-<?= (int) $reply['id'] ?>">
+              <strong><?= h($reply['author']) ?></strong> <span class="note"><?= h(display_datetime($reply['created_at'])) ?></span>
+              <div class="comment-text"><?= $reply['text'] === null ? '<span class="muted">' . h(t('G05', 'comment_deleted')) . '</span>' : nl2br(h($reply['text'])) ?></div>
+              <?= $renderCommentEdit($reply) ?>
+              <?php if ($reply['text'] !== null && (int) $reply['user_id'] === $uid): ?>
                 <form method="post" action="<?= h(url(PATH_REPORTS_ACT)) ?>" class="inline" data-confirm="<?= h(msg('confirm.delete_comment')) ?>">
                   <?= form_hidden() ?><input type="hidden" name="report_id" value="<?= $rid ?>">
-                  <input type="hidden" name="comment_id" value="<?= (int) $r['id'] ?>">
+                  <input type="hidden" name="comment_id" value="<?= (int) $reply['id'] ?>">
                   <button type="submit" name="action" value="<?= ACTION_COMMENT_DELETE ?>" class="small"><?= h(t('G00', 'delete')) ?></button>
                 </form>
               <?php endif; ?>
@@ -68,21 +68,21 @@ $renderThreads = function (int $fid) use ($threads, $typeLabels, $stateLabels, $
           <?php endforeach; ?>
           <?php if ($report['status'] !== REPORT_STATUS_DRAFT): ?>
           <details class="reply-form">
-            <summary><?= h($canResolve && $hd['thread_status'] !== null ? t('G05', 'reply_and_resolve') : t('G05', 'reply')) ?></summary>
+            <summary><?= h($canResolve && $headComment['thread_status'] !== null ? t('G05', 'reply_and_resolve') : t('G05', 'reply')) ?></summary>
             <form method="post" action="<?= h(url(PATH_REPORTS_ACT)) ?>" class="form">
               <?= form_hidden() ?><input type="hidden" name="report_id" value="<?= $rid ?>">
-              <input type="hidden" name="parent_id" value="<?= (int) $hd['id'] ?>">
+              <input type="hidden" name="parent_id" value="<?= (int) $headComment['id'] ?>">
               <?= $renderTemplateSelect() ?>
               <textarea name="comment" maxlength="<?= REPORT_COMMENT_MAX_LENGTH ?>" aria-label="<?= h(t('G05', 'reply')) ?>"></textarea>
               <button type="submit" name="action" value="<?= ACTION_REPLY ?>"><?= h(t('G05', 'reply_button')) ?></button>
-              <?php if ($canResolve && $hd['thread_status'] === COMMENT_THREAD_RESOLVED): ?>
+              <?php if ($canResolve && $headComment['thread_status'] === COMMENT_THREAD_RESOLVED): ?>
                 <button type="submit" name="action" value="<?= ACTION_REOPEN ?>" formnovalidate><?= h(t('G05', 'reopen')) ?></button>
-              <?php elseif ($canResolve && $hd['thread_status'] !== null): ?>
+              <?php elseif ($canResolve && $headComment['thread_status'] !== null): ?>
                 <button type="submit" name="action" value="<?= ACTION_RESOLVE ?>" formnovalidate><?= h(t('G05', 'resolve')) ?></button>
               <?php endif; ?>
-              <?php if ($hd['text'] !== null && (int) $hd['user_id'] === $uid): ?>
+              <?php if ($headComment['text'] !== null && (int) $headComment['user_id'] === $uid): ?>
                 <button type="submit" name="action" value="<?= ACTION_COMMENT_DELETE ?>" formnovalidate class="danger" data-confirm="<?= h(msg('confirm.delete_comment')) ?>"><?= h(t('G00', 'delete')) ?></button>
-                <input type="hidden" name="comment_id" value="<?= (int) $hd['id'] ?>">
+                <input type="hidden" name="comment_id" value="<?= (int) $headComment['id'] ?>">
               <?php endif; ?>
             </form>
           </details>
@@ -112,17 +112,17 @@ $renderThreads = function (int $fid) use ($threads, $typeLabels, $stateLabels, $
     return (string) ob_get_clean();
 };
 
-$renderField = function (array $f) use ($values, $changedKeys, $isOwner, $renderThreads, $report, $previousComparison): string {
-    $v = $values[$f['id']] ?? ['value' => ''];
-    $html = '<div class="view-field" id="f-' . (int) $f['id'] . '"><div class="view-label">' . form_badges($f) . h($f['label']);
-    if (isset($changedKeys[(int) $f['id']])) {
+$renderField = function (array $field) use ($values, $changedKeys, $isOwner, $renderThreads, $report, $previousComparison): string {
+    $fieldValue = $values[$field['id']] ?? ['value' => ''];
+    $html = '<div class="view-field" id="f-' . (int) $field['id'] . '"><div class="view-label">' . form_badges($field) . h($field['label']);
+    if (isset($changedKeys[(int) $field['id']])) {
         $html .= ' <span class="tag tag-changed">' . h(t('G05', 'updated_tag')) . '</span>';
     }
     $html .= '</div><div class="view-value">';
-    $html .= form_display_html($f, $v['value']);
+    $html .= form_display_html($field, $fieldValue['value']);
     $html .= '</div>';
-    $html .= report_previous_value_html($previousComparison, $f, (string) ($v['value'] ?? ''));
-    $html .= $renderThreads((int) $f['id']);
+    $html .= report_previous_value_html($previousComparison, $field, (string) ($fieldValue['value'] ?? ''));
+    $html .= $renderThreads((int) $field['id']);
     return $html . '</div>';
 };
 ?>
@@ -139,9 +139,9 @@ $renderField = function (array $f) use ($values, $changedKeys, $isOwner, $render
   <?php if ($report['status'] !== REPORT_STATUS_DRAFT && $reviewers): ?>
   <h2 class="section-heading"><?= h(t('G05', 'check_heading')) ?></h2>
   <ul class="list compact">
-    <?php foreach ($reviewers as $r):
-        $st = $r['checked_revision'] === null ? t('G05', 'unchecked') : ((int) $r['checked_revision'] < (int) $report['revision'] ? t('G05', 'updated_recheck') : t('G05', 'checked_on', ['date' => display_date((string) $r['checked_at'])])); ?>
-      <li><span><?= (int) $r['is_final'] === 1 ? h(t('G05', 'final_prefix')) : '' ?><?= h($r['display_name']) ?></span><span class="<?= $r['checked_revision'] === null ? 'muted' : '' ?>"><?= h($st) ?></span></li>
+    <?php foreach ($reviewers as $reviewer):
+        $checkStatusText = $reviewer['checked_revision'] === null ? t('G05', 'unchecked') : ((int) $reviewer['checked_revision'] < (int) $report['revision'] ? t('G05', 'updated_recheck') : t('G05', 'checked_on', ['date' => display_date((string) $reviewer['checked_at'])])); ?>
+      <li><span><?= (int) $reviewer['is_final'] === 1 ? h(t('G05', 'final_prefix')) : '' ?><?= h($reviewer['display_name']) ?></span><span class="<?= $reviewer['checked_revision'] === null ? 'muted' : '' ?>"><?= h($checkStatusText) ?></span></li>
     <?php endforeach; ?>
   </ul>
   <?php endif; ?>
@@ -155,7 +155,7 @@ $renderField = function (array $f) use ($values, $changedKeys, $isOwner, $render
 
 <section class="card">
   <h2><?= h(t('G05', 'report_heading')) ?></h2>
-  <?php foreach ($fields as $f): ?><?= $renderField($f) ?><?php endforeach; ?>
+  <?php foreach ($fields as $field): ?><?= $renderField($field) ?><?php endforeach; ?>
   <div class="view-field" id="f-0"><div class="view-label"><?= h(t('G05', 'whole_report_comments')) ?></div><?= $renderThreads(0) ?></div>
 </section>
 

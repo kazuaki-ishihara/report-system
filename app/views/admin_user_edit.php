@@ -1,9 +1,9 @@
 <?php
-$v = function (string $k, $default = '') use ($target, $post) {
-    if (isset($post[$k]) && is_string($post[$k])) {
-        return $post[$k];
+$fieldValue = function (string $fieldName, $default = '') use ($target, $post) {
+    if (isset($post[$fieldName]) && is_string($post[$fieldName])) {
+        return $post[$fieldName];
     }
-    return $target !== null && isset($target[$k]) ? (string) $target[$k] : $default;
+    return $target !== null && isset($target[$fieldName]) ? (string) $target[$fieldName] : $default;
 };
 $selfUrl = $target === null ? PATH_ADMIN_USER_EDIT : PATH_ADMIN_USER_EDIT . '?id=' . (int) $target['id'];
 ?>
@@ -25,41 +25,41 @@ $selfUrl = $target === null ? PATH_ADMIN_USER_EDIT : PATH_ADMIN_USER_EDIT . '?id
     <input type="hidden" name="action" value="<?= ACTION_SAVE ?>">
     <label for="login_id"><?= h(t('G14', 'login_id')) ?></label>
     <?php if ($target === null): ?>
-      <input id="login_id" name="login_id" type="text" maxlength="<?= LOGIN_ID_MAX_LENGTH ?>" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" value="<?= h($v('login_id')) ?>" required>
+      <input id="login_id" name="login_id" type="text" maxlength="<?= LOGIN_ID_MAX_LENGTH ?>" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" value="<?= h($fieldValue('login_id')) ?>" required>
       <p class="note"><?= h_phrases(t('G14', 'login_id_note')) ?></p>
     <?php else: ?>
       <p><strong><?= h((string) $target['login_id']) ?></strong></p>
     <?php endif; ?>
     <label for="display_name"><?= h(t('G14', 'display_name')) ?></label>
-    <input id="display_name" name="display_name" type="text" maxlength="<?= DISPLAY_NAME_MAX_LENGTH ?>" value="<?= h($v('display_name')) ?>" required>
+    <input id="display_name" name="display_name" type="text" maxlength="<?= DISPLAY_NAME_MAX_LENGTH ?>" value="<?= h($fieldValue('display_name')) ?>" required>
     <label for="role_title"><?= h(t('G14', 'role_title_label')) ?></label>
     <select id="role_title" name="role_title">
-      <?php foreach ($roleTitles as $r): ?><option value="<?= h($r) ?>" <?= $v('role_title', ROLE_GENERAL) === $r ? 'selected' : '' ?>><?= h(role_title_text($r)) ?></option><?php endforeach; ?>
+      <?php foreach ($roleTitles as $roleTitle): ?><option value="<?= h($roleTitle) ?>" <?= $fieldValue('role_title', ROLE_GENERAL) === $roleTitle ? 'selected' : '' ?>><?= h(role_title_text($roleTitle)) ?></option><?php endforeach; ?>
     </select>
     <label for="specialist_title"><?= h(t('G14', 'specialist_label')) ?></label>
     <select id="specialist_title" name="specialist_title">
       <option value=""><?= h(t('G14', 'none_option')) ?></option>
-      <?php foreach (SPECIALIST_TITLE_LIST as $specialistTitleOption): ?><option value="<?= h($specialistTitleOption) ?>" <?= $v('specialist_title', '') === $specialistTitleOption ? 'selected' : '' ?>><?= h(specialist_title_text($specialistTitleOption)) ?></option><?php endforeach; ?>
+      <?php foreach (SPECIALIST_TITLE_LIST as $specialistTitleOption): ?><option value="<?= h($specialistTitleOption) ?>" <?= $fieldValue('specialist_title', '') === $specialistTitleOption ? 'selected' : '' ?>><?= h(specialist_title_text($specialistTitleOption)) ?></option><?php endforeach; ?>
     </select>
     <p class="note"><?= h_phrases(t('G14', 'specialist_note')) ?></p>
     <label for="department_id"><?= h(t('G14', 'department_label')) ?></label>
     <select id="department_id" name="department_id">
       <option value=""><?= h(t('G14', 'none_option')) ?></option>
-      <?php foreach ($departments as $d): $isDepartmentSelected = $target === null && !$post ? true : $v('department_id') === (string) $d['id']; ?><option value="<?= (int) $d['id'] ?>" <?= $isDepartmentSelected ? 'selected' : '' ?>><?= h($d['name']) ?></option><?php endforeach; ?>
+      <?php foreach ($departments as $department): $isDepartmentSelected = $target === null && !$post ? true : $fieldValue('department_id') === (string) $department['id']; ?><option value="<?= (int) $department['id'] ?>" <?= $isDepartmentSelected ? 'selected' : '' ?>><?= h($department['name']) ?></option><?php endforeach; ?>
     </select>
     <?php
     $teamOptionListByDepartmentId = [];
     foreach ($teamOptionList as $teamOption) {
         $teamOptionListByDepartmentId[(int) $teamOption['department_id']][] = $teamOption;
     }
-    $selectedTeamId = $v('team_id');
+    $selectedTeamId = $fieldValue('team_id');
     ?>
     <label for="team_id"><?= h(t('G14', 'team_label')) ?></label>
     <select id="team_id" name="team_id">
       <option value=""><?= h(t('G14', 'none_option')) ?></option>
-      <?php foreach ($departments as $d): if (empty($teamOptionListByDepartmentId[(int) $d['id']])) { continue; } ?>
-      <optgroup label="<?= h($d['name']) ?>">
-        <?php foreach ($teamOptionListByDepartmentId[(int) $d['id']] as $teamOption): ?><option value="<?= (int) $teamOption['id'] ?>" <?= $selectedTeamId === (string) $teamOption['id'] ? 'selected' : '' ?>><?= h($teamOption['name']) ?></option><?php endforeach; ?>
+      <?php foreach ($departments as $department): if (empty($teamOptionListByDepartmentId[(int) $department['id']])) { continue; } ?>
+      <optgroup label="<?= h($department['name']) ?>">
+        <?php foreach ($teamOptionListByDepartmentId[(int) $department['id']] as $teamOption): ?><option value="<?= (int) $teamOption['id'] ?>" <?= $selectedTeamId === (string) $teamOption['id'] ? 'selected' : '' ?>><?= h($teamOption['name']) ?></option><?php endforeach; ?>
       </optgroup>
       <?php endforeach; ?>
     </select>
@@ -81,7 +81,7 @@ $selfUrl = $target === null ? PATH_ADMIN_USER_EDIT : PATH_ADMIN_USER_EDIT . '?id
     </fieldset>
     <?php endif; ?>
     <?php if ($target !== null): ?>
-      <label class="check"><input type="checkbox" name="is_active" value="1" <?= $v('is_active', '1') === '1' ? 'checked' : '' ?>> <?= h(t('G14', 'active')) ?></label>
+      <label class="check"><input type="checkbox" name="is_active" value="1" <?= $fieldValue('is_active', '1') === '1' ? 'checked' : '' ?>> <?= h(t('G14', 'active')) ?></label>
     <?php endif; ?>
     <?php if ($pendingRemovedRoleTextList): ?>
       <label class="check"><input type="checkbox" name="roles_remove_ok" value="1" required> <?= h(t('G14', 'roles_remove_ok', ['roles' => implode(t('G00', 'list_separator'), $pendingRemovedRoleTextList)])) ?></label>
@@ -99,11 +99,11 @@ $selfUrl = $target === null ? PATH_ADMIN_USER_EDIT : PATH_ADMIN_USER_EDIT . '?id
       <?php foreach ([
           [ACTION_TEMP_PASSWORD, t('G14', 'issue_temp_password'), msg('confirm.issue_temp_password')],
           [ACTION_LOGOUT_ALL, t('G14', 'logout_everywhere'), msg('confirm.logout_everywhere')],
-      ] as $a): ?>
-        <form method="post" action="<?= h(url($selfUrl)) ?>" class="inline" <?= $a[2] !== '' ? 'data-confirm="' . h($a[2]) . '"' : '' ?>>
+      ] as $actionButton): ?>
+        <form method="post" action="<?= h(url($selfUrl)) ?>" class="inline" <?= $actionButton[2] !== '' ? 'data-confirm="' . h($actionButton[2]) . '"' : '' ?>>
           <?= form_hidden() ?>
-          <input type="hidden" name="action" value="<?= h($a[0]) ?>">
-          <button type="submit"><?= h($a[1]) ?></button>
+          <input type="hidden" name="action" value="<?= h($actionButton[0]) ?>">
+          <button type="submit"><?= h($actionButton[1]) ?></button>
         </form>
       <?php endforeach; ?>
     </div>

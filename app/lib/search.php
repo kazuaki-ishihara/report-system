@@ -93,10 +93,10 @@ function search_keyword_matches(array $viewer, array $report, string $normalized
     return $matchList;
 }
 
-function text_normalize(string $s): string
+function text_normalize(string $text): string
 {
     if (function_exists('mb_convert_kana')) {
-        $s = mb_convert_kana($s, 'asKV', TEXT_ENCODING);
+        $text = mb_convert_kana($text, 'asKV', TEXT_ENCODING);
     }
-    return function_exists('mb_strtolower') ? mb_strtolower($s, TEXT_ENCODING) : strtolower($s);
+    return function_exists('mb_strtolower') ? mb_strtolower($text, TEXT_ENCODING) : strtolower($text);
 }

@@ -8,8 +8,8 @@ $uid = (int) $user['id'];
 $errors = [];
 
 $requireCurrentPassword = function (array $user) use (&$errors): bool {
-    $pw = post_str('current_password', false);
-    if (!password_verify($pw, (string) $user['password_hash'])) {
+    $currentPassword = post_str('current_password', false);
+    if (!password_verify($currentPassword, (string) $user['password_hash'])) {
         $errors[] = msg('error.current_password_wrong');
         return false;
     }
