@@ -45,7 +45,7 @@ final class LineRequiredException extends RuntimeException
 
 function team_scope_line_problems(int $departmentId, ?int $onlyUserId = null): array
 {
-    $departmentRow = db_one('SELECT name FROM departments WHERE id = ? AND is_active = 1', [$departmentId]);
+    $departmentRow = db_one('SELECT name FROM departments WHERE id = ?', [$departmentId]);
     if ($departmentRow === null) {
         return [];
     }

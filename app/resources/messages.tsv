@@ -123,7 +123,6 @@ info.line_required_roles	役職が一般、主任、課長代理の人と、確�
 info.logged_out	ログアウトしました。
 info.logged_out_everywhere	すべての端末からログアウトさせました
 info.maintenance_ended	メンテナンスを終えました
-info.maintenance_scheduled	{starts} からメンテナンスのため、保存などの操作ができなくなります（{until} まで）。書いている報告は、自動で下書きに保存します。
 info.maintenance_scheduled_saved	{starts} にメンテナンス中になります（{until} まで）
 info.maintenance_started	メンテナンス中にしました（{until} まで）
 info.no_more_unchecked	未チェックの報告はもうありません
@@ -131,8 +130,8 @@ info.no_teams_yet	まだラインがありません。「ライン」のタブ�
 info.password_changed	パスワードを変更しました。ほかの端末はログアウトしました
 info.previous_values_shown	前月から変わった項目に、前月の値を出しています。
 info.proxy_editing	{name} さんの報告を、課長の代理で直します。
-info.proxy_saved	課長の代理で保存しました。変更の履歴に残り、{name} さんのホームに知らせます
-info.proxy_unchanged	変更がなかったため、保存していません（本人への知らせもしません）
+info.proxy_saved	課長の代理で保存しました。変更の履歴に残ります
+info.proxy_unchanged	変更がなかったため、保存していません
 info.reopened	回答待ちに戻しました
 info.replied	返信しました
 info.report_saved	保存しました。変更があれば確認者に知らせます

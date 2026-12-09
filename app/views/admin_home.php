@@ -43,8 +43,8 @@
         <span class="admin-card-title"><?= h($adminCard['label']) ?></span>
         <span class="note"><?= h($adminCard['description']) ?></span>
         <span class="admin-card-status">
-          <?php foreach ($adminCard['statusList'] as $cardStatus): ?>
-            <span class="tag<?= $cardStatus['isAttention'] ? ' tag-open' : '' ?>"><?= h($cardStatus['text']) ?></span>
+          <?php foreach ($adminCard['statusList'] as $cardStatusText): ?>
+            <span class="tag"><?= h($cardStatusText) ?></span>
           <?php endforeach; ?>
         </span>
       </a>

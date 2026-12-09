@@ -30,16 +30,6 @@ function maintenance_pending_state(): ?array
     return ['until' => (string) $state['until'], 'message' => (string) ($state['message'] ?? ''), 'starts_at' => (string) $state['starts_at']];
 }
 
-function maintenance_pending_notice_text(): string
-{
-    $pendingState = maintenance_pending_state();
-    if ($pendingState === null) {
-        return '';
-    }
-    return msg('info.maintenance_scheduled',
-        ['starts' => display_datetime($pendingState['starts_at']), 'until' => display_datetime($pendingState['until'])]);
-}
-
 function maintenance_state(): ?array
 {
     static $cachedState = false;

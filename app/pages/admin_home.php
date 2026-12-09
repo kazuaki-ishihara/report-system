@@ -54,28 +54,18 @@ foreach ($adminMenuItemList as $adminMenuItem) {
     $descriptionText = '';
     if ($sectionPath === PATH_ADMIN_FIELDS) {
         $descriptionText = t('G21', 'card.fields');
-        $statusList[] = ['text' => t('G21', 'status.active_fields', ['count' => (int) db_val('SELECT COUNT(*) FROM report_fields WHERE is_active = 1')]), 'isAttention' => false];
-    } elseif ($sectionPath === PATH_ADMIN_COMMENT_TEMPLATES) {
-        $descriptionText = t('G21', 'card.templates');
-        $statusList[] = ['text' => t('G21', 'status.templates', ['count' => (int) db_val('SELECT COUNT(*) FROM personal_comment_templates WHERE user_id = ?', [(int) $user['id']])]), 'isAttention' => false];
+        $statusList[] = t('G21', 'status.active_fields', ['count' => (int) db_val('SELECT COUNT(*) FROM report_fields WHERE is_active = 1')]);
     } elseif ($sectionPath === PATH_ADMIN_DEPARTMENT) {
         $descriptionText = t('G21', 'card.department');
     } elseif ($sectionPath === PATH_ADMIN_ORG) {
         $descriptionText = t('G21', 'card.org');
-        $departmentWithoutFinalCount = (int) db_val(
-            "SELECT COUNT(*) FROM departments d WHERE d.is_active = 1 AND NOT EXISTS (
-                SELECT 1 FROM department_reviewers r JOIN users u ON u.id = r.user_id AND u.is_active = 1 WHERE r.department_id = d.id AND r.is_final = 1)"
-        );
-        $statusList[] = ['text' => t('G21', 'status.org', ['departments' => (int) db_val('SELECT COUNT(*) FROM departments WHERE is_active = 1'), 'users' => (int) db_val('SELECT COUNT(*) FROM users WHERE is_active = 1')]), 'isAttention' => false];
-        if ($departmentWithoutFinalCount > 0) {
-            $statusList[] = ['text' => t('G21', 'status.departments_without_final', ['count' => $departmentWithoutFinalCount]), 'isAttention' => true];
-        }
+        $statusList[] = t('G21', 'status.org', ['users' => (int) db_val('SELECT COUNT(*) FROM users WHERE is_active = 1')]);
     } elseif ($sectionPath === PATH_ADMIN_TRASH) {
         $descriptionText = t('G21', 'card.trash');
         $trashLimitText = trash_limit();
         $trashCount = (int) db_val('SELECT COUNT(*) FROM report_records WHERE deleted_at IS NOT NULL AND deleted_at >= ?', [$trashLimitText])
             + (int) db_val("SELECT COUNT(*) FROM report_field_comments WHERE deleted_at IS NOT NULL AND deleted_at >= ? AND comment_text <> ''", [$trashLimitText]);
-        $statusList[] = ['text' => t('G21', 'status.trash', ['count' => $trashCount]), 'isAttention' => false];
+        $statusList[] = t('G21', 'status.trash', ['count' => $trashCount]);
     }
     $cardList[] = ['path' => $sectionPath, 'label' => $sectionLabel, 'description' => $descriptionText, 'statusList' => $statusList, 'groupLabel' => $cardGroupLabel];
 }

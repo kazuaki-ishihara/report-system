@@ -36,7 +36,7 @@ if (is_post()) {
         }
         $deptId = null;
         if ($deptRaw !== '') {
-            if (preg_match(PATTERN_DIGITS, $deptRaw) !== 1 || db_one('SELECT id FROM departments WHERE id = ? AND is_active = 1', [(int) $deptRaw]) === null) {
+            if (preg_match(PATTERN_DIGITS, $deptRaw) !== 1 || db_one('SELECT id FROM departments WHERE id = ?', [(int) $deptRaw]) === null) {
                 $errors[] = msg('error.department_invalid');
             } else {
                 $deptId = (int) $deptRaw;
@@ -210,11 +210,11 @@ if ($target !== null) {
 
 $teamOptionList = array_map(function (array $teamRow): array {
     return ['id' => $teamRow['id'], 'name' => department_team_label($teamRow), 'department_id' => $teamRow['department_id']];
-}, db_all('SELECT t.id, t.name, t.line_no, t.department_id FROM department_teams t JOIN departments d ON d.id = t.department_id
-            WHERE t.is_active = 1 AND d.is_active = 1 ORDER BY d.sort_order, t.sort_order, t.id'));
+}, db_all('SELECT t.id, t.name, t.line_no, t.department_id FROM department_teams t
+            WHERE t.is_active = 1 ORDER BY t.department_id, t.sort_order, t.id'));
 
 $reviewerLineRowList = $target === null ? [] : db_all('SELECT r.department_id, r.team_id, d.name FROM department_reviewers r JOIN departments d ON d.id = r.department_id
-    WHERE r.user_id = ? AND r.is_final = 0 ORDER BY d.sort_order, d.id', [(int) $target['id']]);
+    WHERE r.user_id = ? AND r.is_final = 0 ORDER BY d.id', [(int) $target['id']]);
 render(VIEW_ADMIN_USER_EDIT, [
     'teamOptionList' => $teamOptionList,
     'reviewerLineRowList' => $reviewerLineRowList,

@@ -15,14 +15,13 @@ function role_summary_duty_list(int $userId): array
 {
     $dutyList = [];
     foreach (report_view_grants($userId) as $grant) {
-        $departmentRow = db_one('SELECT name, is_active FROM departments WHERE id = ?', [$grant['departmentId']]);
+        $departmentRow = db_one('SELECT name FROM departments WHERE id = ?', [$grant['departmentId']]);
         if ($departmentRow === null) {
             continue;
         }
         $dutyList[] = [
             'departmentId'   => $grant['departmentId'],
             'departmentName' => (string) $departmentRow['name'],
-            'isActive'       => (int) $departmentRow['is_active'] === 1,
             'isFinal'        => $grant['isFinal'],
             'teamName'       => $grant['isTeamScoped'] && $grant['teamId'] !== null ? (string) db_val('SELECT name FROM department_teams WHERE id = ?', [$grant['teamId']]) : '',
             'isTeamless'     => $grant['isTeamScoped'] && $grant['teamId'] === null,
@@ -39,9 +38,6 @@ function role_summary_duty_text(array $duty): string
     }
     if (!empty($duty['isTeamless'])) {
         $detailList[] = t('G03', 'duty.teamless');
-    }
-    if (!$duty['isActive']) {
-        $detailList[] = t('G03', 'duty.inactive_department');
     }
     return t('G03', 'duty.text', ['department' => $duty['departmentName'], 'details' => implode(t('G00', 'list_separator'), $detailList)]);
 }
@@ -74,9 +70,7 @@ function role_summary_permission_list(array $user, array $dutyList): array
         $rangeText = t('G03', 'permission.range', ['scope' => $scopeText, 'people' => $viewableTitlesText ?? t('G03', 'permission.everyone')]);
         if ($duty['isFinal']) {
             $permissionList[] = t('G03', 'permission.final_view', ['department' => $departmentName, 'range' => $rangeText]);
-            if ($duty['isActive']) {
-                $permissionList[] = t('G03', 'permission.final_manage', ['department' => $departmentName]);
-            }
+            $permissionList[] = t('G03', 'permission.final_manage', ['department' => $departmentName]);
         } elseif (!empty($duty['isTeamless'])) {
             $permissionList[] = t('G03', 'permission.teamless', ['department' => $departmentName]);
         } else {

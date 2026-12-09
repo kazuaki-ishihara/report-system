@@ -196,7 +196,7 @@ function reviewable_departments(array $user): array
     $out = [];
     foreach (db_all(
         'SELECT d.* FROM departments d JOIN department_reviewers r ON r.department_id = d.id
-          WHERE r.user_id = ? AND d.is_active = 1 ORDER BY d.sort_order, d.id',
+          WHERE r.user_id = ? ORDER BY d.id',
         [(int) $user['id']]
     ) as $department) {
         $out[(int) $department['id']] = $department;

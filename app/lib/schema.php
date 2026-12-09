@@ -9,9 +9,7 @@ function schema_ensure(PDO $pdo): array
     $pdo->exec("CREATE TABLE IF NOT EXISTS departments (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         name TEXT NOT NULL UNIQUE,
-        sort_order INTEGER NOT NULL DEFAULT 0,
         close_day INTEGER CHECK (close_day BETWEEN " . CLOSE_DAY_MIN . " AND " . CLOSE_DAY_MAX . "),
-        is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL
     )");
@@ -223,7 +221,7 @@ function schema_ensure(PDO $pdo): array
 
     if ((int) $pdo->query('SELECT COUNT(*) FROM departments')->fetchColumn() === 0) {
         $mainDepartmentName = msg('data.main_department_name');
-        $pdo->prepare("INSERT INTO departments (name, sort_order, close_day, is_active, created_at, updated_at) VALUES (?, 0, NULL, 1, ?, ?)")
+        $pdo->prepare("INSERT INTO departments (name, close_day, created_at, updated_at) VALUES (?, NULL, ?, ?)")
             ->execute([$mainDepartmentName, now(), now()]);
         $log[] = msg('info.department_created', ['name' => $mainDepartmentName]);
     }

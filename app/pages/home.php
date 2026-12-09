@@ -31,7 +31,7 @@ $openComments = db_all(
 
 $reviewSections = [];
 foreach (reviewer_departments($uid) as $deptId => $isFinal) {
-    $dept = db_one('SELECT id, name FROM departments WHERE id = ? AND is_active = 1', [$deptId]);
+    $dept = db_one('SELECT id, name FROM departments WHERE id = ?', [$deptId]);
     if ($dept === null) {
         continue;
     }

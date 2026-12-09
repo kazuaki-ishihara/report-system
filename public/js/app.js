@@ -313,12 +313,6 @@
     var submitter = e.submitter;
     var msg = (submitter && submitter.getAttribute('data-confirm')) || f.getAttribute('data-confirm');
     if (msg && !window.confirm(msg)) { e.preventDefault(); return; }
-    f.querySelectorAll('input[type=checkbox][data-confirm-on]').forEach(function (cb) {
-      if (cb.checked && !cb.defaultChecked && !window.confirm(M('confirm_on', { text: cb.getAttribute('data-confirm-on') }))) {
-        e.preventDefault();
-      }
-    });
-    if (e.defaultPrevented) { return; }
     if (f.dataset.submitting === '1') { e.preventDefault(); return; }
     leaving = true;
     f.dataset.submitting = '1';

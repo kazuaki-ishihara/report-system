@@ -27,7 +27,6 @@ G00	js.autosave_submitted	この報告は提出済みのため、自動保存を
 G00	js.autosaved	自動保存しました {time}
 G00	js.cannot_show	表示できません
 G00	js.clear_selection	選んでいる人を外す
-G00	js.confirm_on	{text}。よろしいですか？
 G00	js.copied	コピーしました
 G00	js.copy_failed	コピーできませんでした。選んでコピーしてください
 G00	js.hide	隠す
@@ -109,7 +108,6 @@ G00	thread.resolved	解決
 G00	title_suffix	- 月次報告
 G00	unit.count	件
 G00	unit.people	人
-G00	value_hidden	この内容は表示できません
 G00	whole_report	報告全体
 G01	login_id	ログイン ID
 G01	password	パスワード
@@ -130,7 +128,6 @@ G03	continue_report	{period}の報告の続きを書く
 G03	continue_writing	続きを書く
 G03	create	作る
 G03	create_report	{period}の報告を作る
-G03	duty.inactive_department	無効の課
 G03	duty.teamless	担当のライン未定
 G03	duty.text	{department}（{details}）
 G03	duty_label	担当:
@@ -449,7 +446,6 @@ G21	cancel_maintenance	メンテナンスを取りやめる
 G21	card.department	締め日、確認者、ライン
 G21	card.fields	報告の項目
 G21	card.org	課とユーザー
-G21	card.templates	自分の定型文
 G21	card.trash	削除した報告とコメント
 G21	end_maintenance	メンテナンスを終える
 G21	help.admin_home	管理の入口です。
@@ -461,13 +457,11 @@ G21	maintenance_auto_end_note	終わる日時を過ぎると自動で終わり�
 G21	maintenance_message	一言
 G21	maintenance_message_label	一言（例: 新しい版に入れ替えています）
 G21	maintenance_pending	メンテナンスの予告中
-G21	maintenance_pending_text	{starts} からメンテナンス中（{until} まで）。それまでの間に、報告を書いている人の入力を下書きに保存させています。
+G21	maintenance_pending_text	{starts} からメンテナンス中（{until} まで）。
 G21	maintenance_until	終わる日時
 G21	start_maintenance	メンテナンス中にする
 G21	status.active_fields	有効な項目 {count} 件
-G21	status.departments_without_final	課長がいない課 {count}
-G21	status.org	有効な課 {departments} ／ 有効なユーザー {users}
-G21	status.templates	自分の定型文 {count} 件
+G21	status.org	有効なユーザー {users}
 G21	status.trash	戻せる削除データ {count} 件
 G21	title	管理のトップ
 G23	active	有効
@@ -481,7 +475,7 @@ G23	col.role_title	役職
 G23	col.team	ライン
 G23	filter_members	名前・ID で絞り込む
 G23	help.department_manage	課の締め日、確認者、ラインを決めます。
-G23	line_no_title	ラインの番号（組織の CSV で書く番号。変わりません）
+G23	line_no_title	ラインの番号（変わりません）
 G23	line_scope_note	課長代理と主任は、担当のラインの人の報告だけを見ます。
 G23	member_team_label	{name}のライン
 G23	new_team_name	足すラインの名前

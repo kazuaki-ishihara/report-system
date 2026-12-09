@@ -66,9 +66,6 @@ $flashes = take_flashes();
       <div class="screen-help-body"><?= h_phrases($screenHelpText) ?></div>
     </details>
   <?php endif; ?>
-  <?php if (($user ?? null) !== null && maintenance_state() === null && maintenance_pending_state() !== null): ?>
-    <div class="flash flash-error maintenance-pending-notice" role="alert"><?= h_phrases(maintenance_pending_notice_text()) ?></div>
-  <?php endif; ?>
   <?php if (($user ?? null) !== null && maintenance_state() !== null): ?>
     <div class="flash flash-error maintenance-notice" role="alert"><?= h_phrases(can_manage_system($user) ? msg('warning.maintenance_active_admin') : maintenance_notice_text()) ?></div>
   <?php endif; ?>

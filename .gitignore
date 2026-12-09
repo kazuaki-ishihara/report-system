@@ -1,11 +1,6 @@
 /app/data/
-/app/keys/
 /app/logs/
-/app/backups/
-/app/maintenance/
 /app/config/config.local.php
 *.sqlite
 *.sqlite-*
-*.sqlite.backup
-*.key
 /tools/

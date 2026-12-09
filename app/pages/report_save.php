@@ -228,7 +228,7 @@ if ($action === ACTION_SUBMIT) {
 }
 if ($isProxy) {
     if ($proxyChanged) {
-        flash(FLASH_SUCCESS, msg('info.proxy_saved', ['name' => (string) $proxyOwner['display_name']]));
+        flash(FLASH_SUCCESS, msg('info.proxy_saved'));
     } else {
         flash(FLASH_INFO, msg('info.proxy_unchanged'));
     }
