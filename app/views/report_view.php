@@ -17,7 +17,7 @@ $renderCommentEdit = function (array $commentRow) use ($rid, $uid): string {
         ?>
         <details class="comment-edit-form">
           <summary><?= h(t('G05', 'edit')) ?></summary>
-          <form method="post" action="<?= h(url('/reports/act.php')) ?>" class="form">
+          <form method="post" action="<?= h(url(PATH_REPORTS_ACT)) ?>" class="form">
             <?= form_hidden() ?><input type="hidden" name="report_id" value="<?= $rid ?>">
             <input type="hidden" name="comment_id" value="<?= (int) $commentRow['id'] ?>">
             <textarea name="comment" maxlength="<?= REPORT_COMMENT_MAX_LENGTH ?>" required aria-label="<?= h(t('G05', 'edit_comment')) ?>"><?= h((string) $commentRow['text']) ?></textarea>
@@ -34,7 +34,7 @@ $renderTemplateSelect = function () use ($commentTemplateList): string {
     }
     $html = '<select class="comment-template-select" aria-label="' . h(t('G05', 'choose_template')) . '"><option value="">' . h(t('G05', 'choose_template_option')) . '</option>';
     foreach ($commentTemplateList as $commentTemplate) {
-        $html .= '<option value="' . h($commentTemplate['body']) . '">' . h(mb_strimwidth(str_replace("\n", ' ', $commentTemplate['body']), 0, 60, '…', 'UTF-8')) . '</option>';
+        $html .= '<option value="' . h($commentTemplate['body']) . '">' . h(mb_strimwidth(str_replace("\n", ' ', $commentTemplate['body']), 0, COMMENT_TEMPLATE_OPTION_WIDTH, '…', 'UTF-8')) . '</option>';
     }
     return $html . '</select>';
 };
@@ -58,7 +58,7 @@ $renderThreads = function (int $fid) use ($threads, $typeLabels, $stateLabels, $
               <div class="comment-text"><?= $r['text'] === null ? '<span class="muted">' . h(t('G05', 'comment_deleted')) . '</span>' : nl2br(h($r['text'])) ?></div>
               <?= $renderCommentEdit($r) ?>
               <?php if ($r['text'] !== null && (int) $r['user_id'] === $uid): ?>
-                <form method="post" action="<?= h(url('/reports/act.php')) ?>" class="inline" data-confirm="<?= h(msg('confirm.delete_comment')) ?>">
+                <form method="post" action="<?= h(url(PATH_REPORTS_ACT)) ?>" class="inline" data-confirm="<?= h(msg('confirm.delete_comment')) ?>">
                   <?= form_hidden() ?><input type="hidden" name="report_id" value="<?= $rid ?>">
                   <input type="hidden" name="comment_id" value="<?= (int) $r['id'] ?>">
                   <button type="submit" name="action" value="comment_delete" class="small"><?= h(t('G00', 'delete')) ?></button>
@@ -66,16 +66,16 @@ $renderThreads = function (int $fid) use ($threads, $typeLabels, $stateLabels, $
               <?php endif; ?>
             </div>
           <?php endforeach; ?>
-          <?php if ($report['status'] !== 'draft'): ?>
+          <?php if ($report['status'] !== REPORT_STATUS_DRAFT): ?>
           <details class="reply-form">
             <summary><?= h($canResolve && $hd['thread_status'] !== null ? t('G05', 'reply_and_resolve') : t('G05', 'reply')) ?></summary>
-            <form method="post" action="<?= h(url('/reports/act.php')) ?>" class="form">
+            <form method="post" action="<?= h(url(PATH_REPORTS_ACT)) ?>" class="form">
               <?= form_hidden() ?><input type="hidden" name="report_id" value="<?= $rid ?>">
               <input type="hidden" name="parent_id" value="<?= (int) $hd['id'] ?>">
               <?= $renderTemplateSelect() ?>
               <textarea name="comment" maxlength="<?= REPORT_COMMENT_MAX_LENGTH ?>" aria-label="<?= h(t('G05', 'reply')) ?>"></textarea>
               <button type="submit" name="action" value="reply"><?= h(t('G05', 'reply_button')) ?></button>
-              <?php if ($canResolve && $hd['thread_status'] === 'resolved'): ?>
+              <?php if ($canResolve && $hd['thread_status'] === COMMENT_THREAD_RESOLVED): ?>
                 <button type="submit" name="action" value="reopen" formnovalidate><?= h(t('G05', 'reopen')) ?></button>
               <?php elseif ($canResolve && $hd['thread_status'] !== null): ?>
                 <button type="submit" name="action" value="resolve" formnovalidate><?= h(t('G05', 'resolve')) ?></button>
@@ -94,7 +94,7 @@ $renderThreads = function (int $fid) use ($threads, $typeLabels, $stateLabels, $
         ?>
         <details class="comment-form">
           <summary><?= h(t('G05', 'add_comment')) ?></summary>
-          <form method="post" action="<?= h(url('/reports/act.php')) ?>" class="form">
+          <form method="post" action="<?= h(url(PATH_REPORTS_ACT)) ?>" class="form">
             <?= form_hidden() ?><input type="hidden" name="report_id" value="<?= $rid ?>">
             <input type="hidden" name="field_id" value="<?= $fid ?>">
             <select name="comment_type" aria-label="<?= h(t('G05', 'comment_type')) ?>">
@@ -127,16 +127,16 @@ $renderField = function (array $f) use ($values, $changedKeys, $isOwner, $render
 };
 ?>
 <section class="card">
-  <p><a href="<?= h(url('/index.php')) ?>"><?= h(t('G00', 'back_home_arrow')) ?></a></p>
+  <p><a href="<?= h(url(PATH_INDEX)) ?>"><?= h(t('G00', 'back_home_arrow')) ?></a></p>
   <h1><?= h(t('G05', 'heading', ['name' => $owner['display_name'], 'period' => period_label((string) $report['period'])])) ?>
     <?= report_status_tag_html((string) $report['status']) ?>
     <?php if ((int) $report['unchanged'] === 1): ?><span class="tag"><?= h(t('G05', 'unchanged')) ?></span><?php endif; ?></h1>
   <?php if ($report['submitted_at'] !== null): ?><p class="note"><?= h(t('G05', 'submitted_at')) ?> <?= h(display_datetime($report['submitted_at'])) ?></p><?php endif; ?>
-  <?php if ($isOwner && $report['status'] !== 'confirmed'): ?>
-    <a class="button" href="<?= h(url('/reports/edit.php?period=' . rawurlencode((string) $report['period']))) ?>"><?= h(t('G05', 'edit_report')) ?></a>
+  <?php if ($isOwner && $report['status'] !== REPORT_STATUS_CONFIRMED): ?>
+    <a class="button" href="<?= h(url(PATH_REPORTS_EDIT . '?period=' . rawurlencode((string) $report['period']))) ?>"><?= h(t('G05', 'edit_report')) ?></a>
   <?php endif; ?>
 
-  <?php if ($report['status'] !== 'draft' && $reviewers): ?>
+  <?php if ($report['status'] !== REPORT_STATUS_DRAFT && $reviewers): ?>
   <h2 class="section-heading"><?= h(t('G05', 'check_heading')) ?></h2>
   <ul class="list compact">
     <?php foreach ($reviewers as $r):
@@ -165,7 +165,7 @@ $renderField = function (array $f) use ($values, $changedKeys, $isOwner, $render
     <summary><?= h(t('G05', 'history_summary', ['count' => count($history)])) ?></summary>
     <ul class="list">
       <?php foreach ($history as $hrow): ?>
-        <li><span><?= h($fieldLabel[(int) $hrow['field_id']] ?? '') ?>: <?= h(mb_strimwidth((string) ($hrow['old_value'] ?? '?'), 0, 40, '…')) ?> → <?= h(mb_strimwidth((string) ($hrow['new_value'] ?? '?'), 0, 40, '…')) ?></span>
+        <li><span><?= h($fieldLabel[(int) $hrow['field_id']] ?? '') ?>: <?= h(mb_strimwidth((string) ($hrow['old_value'] ?? '?'), 0, HISTORY_VALUE_WIDTH, '…')) ?> → <?= h(mb_strimwidth((string) ($hrow['new_value'] ?? '?'), 0, HISTORY_VALUE_WIDTH, '…')) ?></span>
           <span class="note"><?= h($hrow['author']) ?> <?= h(display_datetime($hrow['created_at'])) ?></span></li>
       <?php endforeach; ?>
     </ul>
@@ -173,10 +173,10 @@ $renderField = function (array $f) use ($values, $changedKeys, $isOwner, $render
 </section>
 <?php endif; ?>
 
-<?php if (!$isOwner && $isReviewer && $report['status'] !== 'draft'): ?>
+<?php if (!$isOwner && $isReviewer && $report['status'] !== REPORT_STATUS_DRAFT): ?>
 <div class="sticky-actions review-actions">
   <?php if ($isExpectedReviewer): ?>
-    <form method="post" action="<?= h(url('/reports/act.php')) ?>" class="inline">
+    <form method="post" action="<?= h(url(PATH_REPORTS_ACT)) ?>" class="inline">
       <?= form_hidden() ?><input type="hidden" name="report_id" value="<?= $rid ?>">
       <input type="hidden" name="seq" value="<?= $next ? '1' : '0' ?>">
       <button type="submit" name="action" value="check" class="primary">
@@ -184,15 +184,15 @@ $renderField = function (array $f) use ($values, $changedKeys, $isOwner, $render
     </form>
   <?php endif; ?>
   <?php if ($canProxyEdit): ?>
-    <a class="button" href="<?= h(url('/reports/proxy_edit.php?id=' . $rid)) ?>"><?= h(t('G04', 'proxy_badge')) ?></a>
+    <a class="button" href="<?= h(url(PATH_REPORTS_PROXY_EDIT . '?id=' . $rid)) ?>"><?= h(t('G04', 'proxy_badge')) ?></a>
   <?php endif; ?>
-  <?php if ($isFinal && $report['status'] === 'submitted'): ?>
-    <form method="post" action="<?= h(url('/reports/act.php')) ?>" class="inline" data-confirm="<?= h(msg('confirm.confirm_report')) ?>">
+  <?php if ($isFinal && $report['status'] === REPORT_STATUS_SUBMITTED): ?>
+    <form method="post" action="<?= h(url(PATH_REPORTS_ACT)) ?>" class="inline" data-confirm="<?= h(msg('confirm.confirm_report')) ?>">
       <?= form_hidden() ?><input type="hidden" name="report_id" value="<?= $rid ?>">
       <button type="submit" name="action" value="confirm"><?= h(t('G05', 'confirm_button')) ?></button>
     </form>
-  <?php elseif ($isFinal && $report['status'] === 'confirmed'): ?>
-    <form method="post" action="<?= h(url('/reports/act.php')) ?>" class="inline" data-confirm="<?= h(msg('confirm.unconfirm_report')) ?>">
+  <?php elseif ($isFinal && $report['status'] === REPORT_STATUS_CONFIRMED): ?>
+    <form method="post" action="<?= h(url(PATH_REPORTS_ACT)) ?>" class="inline" data-confirm="<?= h(msg('confirm.unconfirm_report')) ?>">
       <?= form_hidden() ?><input type="hidden" name="report_id" value="<?= $rid ?>">
       <button type="submit" name="action" value="unconfirm"><?= h(t('G05', 'unconfirm_button')) ?></button>
     </form>

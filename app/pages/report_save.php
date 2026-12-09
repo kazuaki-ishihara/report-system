@@ -9,23 +9,23 @@ require_post();
 $action = post_action(['draft', 'submit', 'save', 'withdraw', 'delete', 'autosave', 'unchanged']);
 $period = post_str('period');
 if (!is_valid_period($period)) {
-    error_page(400);
+    error_page(HTTP_BAD_REQUEST);
 }
 $proxyReport = null;
 $proxyOwner = null;
 if (isset($_POST['proxy_report_id'])) {
     $proxyReport = report_find(input_id('proxy_report_id', 'POST'));
     if ($proxyReport === null || !report_proxy_can_edit($user, $proxyReport)) {
-        error_page(404);
+        error_page(HTTP_NOT_FOUND);
     }
     if ($action !== 'save' || (string) $proxyReport['period'] !== $period || isset($_POST['copy_from'])) {
-        error_page(400);
+        error_page(HTTP_BAD_REQUEST);
     }
     $proxyOwner = db_one('SELECT * FROM users WHERE id = ?', [(int) $proxyReport['user_id']]);
 }
 $isProxy = $proxyReport !== null;
 if (!report_period_in_range($period)) {
-    error_page(400);
+    error_page(HTTP_BAD_REQUEST);
 }
 $isJson = $action === 'autosave';
 
@@ -37,7 +37,7 @@ if (isset($_POST['copy_from']) && $_POST['copy_from'] !== '') {
         $okSource = $okSource || (int) $src['id'] === $copyFrom;
     }
     if (!$okSource) {
-        error_page(400);
+        error_page(HTTP_BAD_REQUEST);
     }
 }
 
@@ -45,58 +45,58 @@ rk_begin('report.' . $action, $uid);
 
 $report = $isProxy ? $proxyReport : report_find_own($uid, $period);
 if (cfg('verify_mode') === true && ($_SERVER['HTTP_X_VERIFY_PAUSE'] ?? '') === 'report_save') {
-    usleep(1500000);
+    usleep(MICROSECONDS_VERIFY_PAUSE);
 }
-if ($report !== null && $report['status'] === 'confirmed' && !$isProxy) {
+if ($report !== null && $report['status'] === REPORT_STATUS_CONFIRMED && !$isProxy) {
     rk_cancel();
-    error_page(400, msg('error.report_confirmed_locked'));
+    error_page(HTTP_BAD_REQUEST, msg('error.report_confirmed_locked'));
 }
 
 if ($action === 'withdraw') {
-    if ($report === null || $report['status'] !== 'submitted') {
-        error_page(400);
+    if ($report === null || $report['status'] !== REPORT_STATUS_SUBMITTED) {
+        error_page(HTTP_BAD_REQUEST);
     }
     tx(function () use ($report, $uid) {
         db_exec("UPDATE report_records SET status = 'draft', updated_at = ? WHERE id = ?", [now(), (int) $report['id']]);
-        report_status_history_add((int) $report['id'], 'submitted', 'draft', $uid, now());
+        report_status_history_add((int) $report['id'], REPORT_STATUS_SUBMITTED, REPORT_STATUS_DRAFT, $uid, now());
     });
     flash('success', msg('info.withdrawn'));
-    rk_done('/reports/edit.php?period=' . rawurlencode($period));
+    rk_done(PATH_REPORTS_EDIT . '?period=' . rawurlencode($period));
 }
 if ($action === 'delete') {
-    if ($report === null || $report['status'] !== 'draft') {
-        error_page(400);
+    if ($report === null || $report['status'] !== REPORT_STATUS_DRAFT) {
+        error_page(HTTP_BAD_REQUEST);
     }
     db_exec('UPDATE report_records SET deleted_at = ?, updated_at = ? WHERE id = ?', [now(), now(), (int) $report['id']]);
     flash('success', msg('info.draft_deleted'));
-    rk_done('/index.php');
+    rk_done(PATH_INDEX);
 }
-if ($action === 'autosave' && $report !== null && $report['status'] !== 'draft') {
+if ($action === 'autosave' && $report !== null && $report['status'] !== REPORT_STATUS_DRAFT) {
     rk_done_json(['ok' => false, 'reason' => 'not_draft']);
 }
 
 if ($report === null && $user['department_id'] === null) {
-    error_page(400, msg('error.no_department'));
+    error_page(HTTP_BAD_REQUEST, msg('error.no_department'));
 }
 $deptId = $report !== null ? ($report['department_id'] === null ? null : (int) $report['department_id']) : (int) $user['department_id'];
 $fields = $report !== null ? form_snapshot_fields((int) $report['id']) : form_template_fields();
 
 $unchanged = false;
 if ($action === 'unchanged') {
-    if ($report !== null && $report['status'] !== 'draft') {
-        error_page(400);
+    if ($report !== null && $report['status'] !== REPORT_STATUS_DRAFT) {
+        error_page(HTTP_BAD_REQUEST);
     }
     $carry = report_carry_over($uid, $period, $fields);
     if ($carry['from'] === null) {
         rk_cancel();
-        error_page(400, msg('error.unchanged_without_previous'));
+        error_page(HTTP_BAD_REQUEST, msg('error.unchanged_without_previous'));
     }
     $_POST['r'] = $carry['values'];
     $action = 'submit';
     $unchanged = true;
 }
-if ($action === 'save' && ($report === null || !in_array($report['status'], $isProxy ? ['submitted', 'confirmed'] : ['submitted'], true))) {
-    error_page(400);
+if ($action === 'save' && ($report === null || !in_array($report['status'], $isProxy ? [REPORT_STATUS_SUBMITTED, REPORT_STATUS_CONFIRMED] : [REPORT_STATUS_SUBMITTED], true))) {
+    error_page(HTTP_BAD_REQUEST);
 }
 
 $oldValues = $report !== null ? report_values((int) $report['id']) : [];
@@ -104,7 +104,7 @@ $oldValues = $report !== null ? report_values((int) $report['id']) : [];
 $errors = [];
 $rawReport = $_POST['r'] ?? [];
 if (!is_array($rawReport)) {
-    error_page(400);
+    error_page(HTTP_BAD_REQUEST);
 }
 $reportVals = [];
 foreach ($fields as $f) {
@@ -143,17 +143,17 @@ try {
             );
             $rid = (int) db()->lastInsertId();
             form_write_snapshot($rid, $fields);
-            $status = 'draft';
+            $status = REPORT_STATUS_DRAFT;
             $revision = 0;
         } else {
             $rid = (int) $report['id'];
             $status = (string) $report['status'];
             $revision = (int) $report['revision'];
-            if ($copyFrom !== null && $status === 'draft') {
+            if ($copyFrom !== null && $status === REPORT_STATUS_DRAFT) {
                 db_exec('UPDATE report_records SET copied_from_id = ? WHERE id = ?', [$copyFrom, $rid]);
             }
         }
-        $track = $status === 'submitted' || $status === 'confirmed';
+        $track = $status === REPORT_STATUS_SUBMITTED || $status === REPORT_STATUS_CONFIRMED;
         $nextRevision = $revision + 1;
         $changed = false;
 
@@ -187,7 +187,7 @@ try {
 
         if ($action === 'submit') {
             db_exec("UPDATE report_records SET status = 'submitted', submitted_at = ?, unchanged = ?, updated_at = ? WHERE id = ?", [$now, $unchanged ? 1 : 0, $now, $rid]);
-            report_status_history_add($rid, $status, 'submitted', $uid, $now);
+            report_status_history_add($rid, $status, REPORT_STATUS_SUBMITTED, $uid, $now);
         } elseif ($track && $changed) {
             db_exec('UPDATE report_records SET revision = ?, updated_at = ? WHERE id = ?', [$nextRevision, $now, $rid]);
             if ($isProxy) {
@@ -210,8 +210,8 @@ try {
     if ($existing === null) {
         throw $e;
     }
-    if ($existing['status'] === 'confirmed') {
-        error_page(400, msg('error.report_confirmed_locked'));
+    if ($existing['status'] === REPORT_STATUS_CONFIRMED) {
+        error_page(HTTP_BAD_REQUEST, msg('error.report_confirmed_locked'));
     }
     $state = ['report' => $reportVals, 'carry_from' => null, 'copy_from' => $copyFrom, 'unsaved' => true];
     report_edit_render($user, $period, $existing, form_snapshot_fields((int) $existing['id']), $state, [], [
@@ -220,11 +220,11 @@ try {
 }
 
 if ($isJson) {
-    rk_done_json(['ok' => true, 'saved_at' => date('H:i')]);
+    rk_done_json(['ok' => true, 'saved_at' => date(FORMAT_TIME_MINUTE)]);
 }
 if ($action === 'submit') {
     flash('success', msg('info.submitted'));
-    rk_done('/reports/view.php?id=' . $reportId);
+    rk_done(PATH_REPORTS_VIEW . '?id=' . $reportId);
 }
 if ($isProxy) {
     if ($proxyChanged) {
@@ -232,11 +232,11 @@ if ($isProxy) {
     } else {
         flash('info', msg('info.proxy_unchanged'));
     }
-    rk_done('/reports/view.php?id=' . $reportId);
+    rk_done(PATH_REPORTS_VIEW . '?id=' . $reportId);
 }
 if ($action === 'save') {
     flash('success', msg('info.report_saved'));
-    rk_done('/reports/view.php?id=' . $reportId);
+    rk_done(PATH_REPORTS_VIEW . '?id=' . $reportId);
 }
 flash('success', msg('info.draft_saved'));
-rk_done('/reports/edit.php?period=' . rawurlencode($period));
+rk_done(PATH_REPORTS_EDIT . '?period=' . rawurlencode($period));

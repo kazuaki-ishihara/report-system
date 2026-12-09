@@ -17,6 +17,13 @@
     uiTextById = {};
   }
 
+  var uiSettings = {};
+  try {
+    uiSettings = JSON.parse((document.getElementById('ui-settings') || {}).textContent || '{}');
+  } catch (parseError) {
+    uiSettings = {};
+  }
+
   function M(textId, placeholderValues) {
     var displayText = Object.prototype.hasOwnProperty.call(uiTextById, textId) ? uiTextById[textId] : textId;
     Object.keys(placeholderValues || {}).forEach(function (placeholderName) {
@@ -28,7 +35,7 @@
   function randomHex(bytes) {
     var a = new Uint8Array(bytes);
     window.crypto.getRandomValues(a);
-    return Array.prototype.map.call(a, function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+    return Array.prototype.map.call(a, function (b) { return ('0' + b.toString(uiSettings.hexRadix)).slice(-uiSettings.hexByteDigits); }).join('');
   }
 
   document.addEventListener('click', function (e) {
@@ -114,7 +121,7 @@
     var tabSectionList = Array.prototype.filter.call(tabbedContainer.children, function (childElement) {
       return childElement.matches && childElement.matches('section[data-tab-title]');
     });
-    if (tabSectionList.length < 2) { return; }
+    if (tabSectionList.length < uiSettings.tabMinSections) { return; }
     var tabBar = document.createElement('div');
     tabBar.className = 'section-tabs';
     tabBar.setAttribute('role', 'tablist');
@@ -155,7 +162,7 @@
     });
   });
 
-  var TAG_PICKER_MAX_ITEMS = 50;
+  var TAG_PICKER_MAX_ITEMS = uiSettings.tagPickerMaxItems;
   document.querySelectorAll('select.tag-picker').forEach(function (pickerSelect, pickerIndex) {
     var pickerRoot = document.createElement('div');
     pickerRoot.className = 'tag-picker-box';
@@ -315,7 +322,7 @@
     if (f.dataset.submitting === '1') { e.preventDefault(); return; }
     leaving = true;
     f.dataset.submitting = '1';
-    window.setTimeout(function () { f.dataset.submitting = '0'; }, 30000);
+    window.setTimeout(function () { f.dataset.submitting = '0'; }, uiSettings.submitResetMs);
   });
 
   document.addEventListener('click', function (e) {
@@ -455,22 +462,22 @@
     window.setInterval(function () {
       if (!dirty || stopped) { return; }
       sendAutosave();
-    }, 60000);
+    }, uiSettings.autosaveIntervalMs);
     var sendAutosave = function () {
       if (!dirty || stopped || form.dataset.submitting === '1') { return; }
       dirty = false;
       var seq = editSeq;
       var data = new FormData(form);
       data.set('action', 'autosave');
-      data.set('request_key', randomHex(16));
+      data.set('request_key', randomHex(uiSettings.requestKeyBytes));
       var ctrl = window.AbortController ? new AbortController() : null;
-      var timer = window.setTimeout(function () { if (ctrl) { ctrl.abort(); } }, 30000);
+      var timer = window.setTimeout(function () { if (ctrl) { ctrl.abort(); } }, uiSettings.fetchTimeoutMs);
       fetch(form.getAttribute('action'), { method: 'POST', body: data, credentials: 'same-origin', headers: { Accept: 'application/json' }, signal: ctrl ? ctrl.signal : undefined })
         .then(function (response) {
           return response.json().catch(function () { return { ok: false, reason: 'error' }; });
         })
         .then(function (j) {
-          if (j.reason === 'login' || (j.reason === 'error' && j.status === 403)) {
+          if (j.reason === 'login' || (j.reason === 'error' && j.status === uiSettings.httpForbidden)) {
             dirty = true;
             if (j.reason === 'login') { showAutosaveStatus(M('autosave_login')); }
             return;

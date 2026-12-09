@@ -34,7 +34,7 @@ if (is_post()) {
             auth_set_password($uid, $new);
             session_login(db_one('SELECT * FROM users WHERE id = ?', [$uid]), 'full');
             flash('success', msg('info.password_changed'));
-            redirect('/index.php');
+            redirect(PATH_INDEX);
         }
     }
 }

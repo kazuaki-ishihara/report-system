@@ -12,6 +12,6 @@ try {
     $pdo->query('SELECT 1')->fetchColumn();
     echo 'ok';
 } catch (Throwable $e) {
-    http_response_code(503);
+    http_response_code(HTTP_SERVICE_UNAVAILABLE);
     echo 'ng';
 }

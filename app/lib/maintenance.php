@@ -2,15 +2,11 @@
 
 declare(strict_types=1);
 
-const MAINTENANCE_MESSAGE_MAX_LENGTH = 100;
-
-const MAINTENANCE_GRACE_SECONDS = 120;
-
 function maintenance_grace_seconds(): int
 {
     if (cfg('verify_mode') === true) {
         $headerText = (string) ($_SERVER['HTTP_X_VERIFY_GRACE'] ?? '');
-        return preg_match('/\A\d{1,4}\z/', $headerText) === 1 ? (int) $headerText : 0;
+        return preg_match(PATTERN_MAINTENANCE_GRACE_HEADER, $headerText) === 1 ? (int) $headerText : 0;
     }
     return MAINTENANCE_GRACE_SECONDS;
 }
@@ -96,7 +92,7 @@ function maintenance_start(string $untilText, string $messageText, int $userId, 
     db_exec(
         "INSERT INTO app_state (name, value) VALUES ('maintenance', ?) ON CONFLICT(name) DO UPDATE SET value = excluded.value",
         [json_encode(['until' => $untilText, 'message' => $messageText, 'started_by' => $userId, 'started_at' => now(),
-                      'starts_at' => date('Y-m-d H:i:s', time() + max(0, $graceSeconds))], JSON_UNESCAPED_UNICODE)]
+                      'starts_at' => date(FORMAT_DATETIME, time() + max(0, $graceSeconds))], JSON_UNESCAPED_UNICODE)]
     );
 }
 

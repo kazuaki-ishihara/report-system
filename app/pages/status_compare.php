@@ -7,13 +7,13 @@ $uid = (int) $user['id'];
 $deptId = page_department(reviewable_departments($user));
 
 if (isset($_GET['cell'])) {
-    if (preg_match('/\A(\d+):(\d+)\z/', get_str('cell'), $m) !== 1) {
-        error_page(400);
+    if (preg_match(PATTERN_COMPARE_CELL, get_str('cell'), $m) !== 1) {
+        error_page(HTTP_BAD_REQUEST);
     }
     [$_x, $rid, $fid] = array_map('intval', $m);
     $report = report_find($rid);
-    if ($report === null || !reviewer_can_see_report($uid, $report, false) || $report['status'] === 'draft') {
-        json_response(['ok' => false], 404);
+    if ($report === null || !reviewer_can_see_report($uid, $report, false) || $report['status'] === REPORT_STATUS_DRAFT) {
+        json_response(['ok' => false], HTTP_NOT_FOUND);
     }
     $def = null;
     foreach (form_snapshot_fields($rid) as $f) {
@@ -22,7 +22,7 @@ if (isset($_GET['cell'])) {
         }
     }
     if ($def === null) {
-        json_response(['ok' => false], 404);
+        json_response(['ok' => false], HTTP_NOT_FOUND);
     }
     $v = report_values($rid)[$fid]['value'] ?? '';
     json_response(['ok' => true, 'text' => (string) $v]);

@@ -8,7 +8,7 @@ $userId = (int) $user['id'];
 $department = main_department();
 $departmentId = (int) $department['id'];
 deny_unless(is_final_reviewer_of($userId, $departmentId));
-$selfPath = '/admin/department.php';
+$selfPath = PATH_ADMIN_DEPARTMENT;
 $errorTextList = [];
 
 if (is_post()) {
@@ -18,7 +18,7 @@ if (is_post()) {
         $closeDayText = post_str('close_day');
         $closeDay = null;
         if ($closeDayText !== '') {
-            if (preg_match('/\A\d{1,2}\z/', $closeDayText) !== 1 || (int) $closeDayText < 1 || (int) $closeDayText > 31) {
+            if (preg_match(PATTERN_CLOSE_DAY, $closeDayText) !== 1 || (int) $closeDayText < CLOSE_DAY_MIN || (int) $closeDayText > CLOSE_DAY_MAX) {
                 $errorTextList[] = msg('error.close_day_range');
             } else {
                 $closeDay = (int) $closeDayText;
@@ -41,11 +41,11 @@ if (is_post()) {
         foreach (['reviewer', 'reviewer_team', 'member_team'] as $postedName) {
             $postedArrayByName[$postedName] = $_POST[$postedName] ?? [];
             if (!is_array($postedArrayByName[$postedName])) {
-                error_page(400);
+                error_page(HTTP_BAD_REQUEST);
             }
             foreach ($postedArrayByName[$postedName] as $postedUserIdText => $postedValue) {
-                if (preg_match('/\A\d{1,10}\z/', (string) $postedUserIdText) !== 1 || !is_string($postedValue) || !isset($memberById[(int) $postedUserIdText])) {
-                    error_page(400);
+                if (preg_match(PATTERN_ID_TEXT, (string) $postedUserIdText) !== 1 || !is_string($postedValue) || !isset($memberById[(int) $postedUserIdText])) {
+                    error_page(HTTP_BAD_REQUEST);
                 }
             }
         }
@@ -53,14 +53,14 @@ if (is_post()) {
             if ($teamIdText === '') {
                 return null;
             }
-            if (!isset($teamIdSet[(int) $teamIdText]) || preg_match('/\A\d{1,10}\z/', $teamIdText) !== 1) {
-                error_page(400);
+            if (!isset($teamIdSet[(int) $teamIdText]) || preg_match(PATTERN_ID_TEXT, $teamIdText) !== 1) {
+                error_page(HTTP_BAD_REQUEST);
             }
             return (int) $teamIdText;
         };
         foreach (array_keys($postedArrayByName['reviewer']) as $postedUserId) {
             if (specialist_title_of((int) $postedUserId) !== '') {
-                error_page(400, msg('error.specialist_cannot_review'));
+                error_page(HTTP_BAD_REQUEST, msg('error.specialist_cannot_review'));
             }
         }
         $savePlanList = [];
@@ -84,7 +84,7 @@ if (is_post()) {
                             [$savePlan['reviewerTeam'], $departmentId, $memberUserId]);
                     } elseif ($savePlan['isReviewer']) {
                         db_exec('INSERT INTO department_reviewers (department_id, user_id, is_final, sort_order, team_id) VALUES (?, ?, 0, ?, ?)',
-                            [$departmentId, $memberUserId, $memberUserId * 10, $savePlan['reviewerTeam']]);
+                            [$departmentId, $memberUserId, $memberUserId * SORT_ORDER_STEP, $savePlan['reviewerTeam']]);
                     } elseif ($savePlan['wasReviewer']) {
                         db_exec('DELETE FROM department_reviewers WHERE department_id = ? AND user_id = ? AND is_final = 0', [$departmentId, $memberUserId]);
                     }
@@ -102,10 +102,10 @@ if (is_post()) {
 
     } else {
         $teamName = trim(post_str('team_name'));
-        validate_text($teamName, t('G23', 'team_name'), 40, true, $errorTextList);
+        validate_text($teamName, t('G23', 'team_name'), TEAM_NAME_MAX_LENGTH, true, $errorTextList);
         $editedTeamId = $action === 'team_update' ? input_id('team_id', 'POST') : null;
         if ($editedTeamId !== null && db_one('SELECT id FROM department_teams WHERE id = ? AND department_id = ?', [$editedTeamId, $departmentId]) === null) {
-            error_page(404);
+            error_page(HTTP_NOT_FOUND);
         }
         if (!$errorTextList) {
             if ($editedTeamId === null) {

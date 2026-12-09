@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 $user = page_start();
-$selfPath = '/admin/db_maint.php';
+$selfPath = PATH_ADMIN_DB_MAINT;
 deny_unless(can_manage_system($user));
 $isMaintenance = maintenance_state() !== null;
 $errorTextList = [];
@@ -12,7 +12,7 @@ $migrateLogLineList = null;
 if (is_post()) {
     post_action(['migrate']);
     if (!$isMaintenance) {
-        error_page(400, msg('error.maintenance_required'));
+        error_page(HTTP_BAD_REQUEST, msg('error.maintenance_required'));
     }
     page_action($user, 'admin.db_maint', ['migrate']);
     $errorTextList = db_maint_reauth($user);

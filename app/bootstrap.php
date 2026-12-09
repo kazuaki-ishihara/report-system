@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-define('APP_DIR', __DIR__);
+require_once __DIR__ . '/constants.php';
 
 $GLOBALS['APP_CONFIG'] = require APP_DIR . '/config/config.php';
 

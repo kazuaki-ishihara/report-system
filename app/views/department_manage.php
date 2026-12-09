@@ -1,6 +1,6 @@
 <?php
 $departmentId = (int) $department['id'];
-$selfUrl = url('/admin/department.php');
+$selfUrl = url(PATH_ADMIN_DEPARTMENT);
 $activeTeamList = array_values(array_filter($teamList, function (array $teamRow): bool { return (int) $teamRow['is_active'] === 1; }));
 $renderTeamOptions = function (?int $selectedTeamId, string $emptyLabel) use ($activeTeamList): string {
     $optionHtml = '<option value="">' . h($emptyLabel) . '</option>';
@@ -22,7 +22,7 @@ $renderTeamOptions = function (?int $selectedTeamId, string $emptyLabel) use ($a
       <?= form_hidden() ?>
       <input type="hidden" name="action" value="settings_save">
       <label for="close_day"><?= h(t('G23', 'close_day')) ?></label>
-      <input id="close_day" name="close_day" type="number" min="1" max="31" value="<?= h((string) $department['close_day']) ?>">
+      <input id="close_day" name="close_day" type="number" min="<?= CLOSE_DAY_MIN ?>" max="<?= CLOSE_DAY_MAX ?>" value="<?= h((string) $department['close_day']) ?>">
       <p class="note"><?= h_phrases(t('G23', 'line_scope_note')) ?></p>
       <button type="submit" class="primary"><?= h(t('G00', 'save')) ?></button>
     </form>
@@ -66,7 +66,7 @@ $renderTeamOptions = function (?int $selectedTeamId, string $emptyLabel) use ($a
         <?= form_hidden() ?>
         <input type="hidden" name="action" value="team_update"><input type="hidden" name="team_id" value="<?= (int) $teamRow['id'] ?>">
         <span class="tag" title="<?= h(t('G23', 'line_no_title')) ?>"><?= (int) $teamRow['line_no'] ?></span>
-        <input type="text" name="team_name" value="<?= h($teamRow['name']) ?>" maxlength="40" aria-label="<?= h(t('G23', 'team_name_label', ['line' => (int) $teamRow['line_no']])) ?>">
+        <input type="text" name="team_name" value="<?= h($teamRow['name']) ?>" maxlength="<?= TEAM_NAME_MAX_LENGTH ?>" aria-label="<?= h(t('G23', 'team_name_label', ['line' => (int) $teamRow['line_no']])) ?>">
         <label class="check"><input type="checkbox" name="team_active" value="1" <?= (int) $teamRow['is_active'] === 1 ? 'checked' : '' ?>> <?= h(t('G23', 'active')) ?></label>
         <button type="submit" class="small"><?= h(t('G00', 'save')) ?></button>
       </form>
@@ -74,7 +74,7 @@ $renderTeamOptions = function (?int $selectedTeamId, string $emptyLabel) use ($a
     <form method="post" action="<?= h($selfUrl) ?>" class="filters">
       <?= form_hidden() ?>
       <input type="hidden" name="action" value="team_add">
-      <input type="text" name="team_name" maxlength="40" placeholder="<?= h(t('G23', 'team_example')) ?>" aria-label="<?= h(t('G23', 'new_team_name')) ?>">
+      <input type="text" name="team_name" maxlength="<?= TEAM_NAME_MAX_LENGTH ?>" placeholder="<?= h(t('G23', 'team_example')) ?>" aria-label="<?= h(t('G23', 'new_team_name')) ?>">
       <button type="submit" class="small"><?= h(t('G23', 'add_team')) ?></button>
     </form>
   </section>

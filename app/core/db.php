@@ -11,7 +11,7 @@ function db(): PDO
     $path = cfg('db_path');
     $dir = dirname($path);
     if (!is_dir($dir)) {
-        mkdir($dir, 0700, true);
+        mkdir($dir, PRIVATE_DIRECTORY_MODE, true);
     }
     try {
         $pdo = new PDO('sqlite:' . $path);
@@ -22,7 +22,7 @@ function db(): PDO
             fwrite(STDERR, ($isSqliteMissing ? msg('cli.sqlite_missing') : msg('cli.db_open_failed', ['path' => $path])) . "\n" . $e->getMessage() . "\n");
             exit(1);
         }
-        error_page(503);
+        error_page(HTTP_SERVICE_UNAVAILABLE);
     }
     $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
     $pdo->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);

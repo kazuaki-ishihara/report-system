@@ -11,7 +11,7 @@ $target = null;
 if ($id !== null) {
     $target = db_one('SELECT * FROM users WHERE id = ?', [$id]);
     if ($target === null) {
-        error_page(404);
+        error_page(HTTP_NOT_FOUND);
     }
 }
 $errors = [];
@@ -27,16 +27,16 @@ if (is_post()) {
         $deptRaw = post_str('department_id');
         $specialistTitle = post_str('specialist_title');
         if ($specialistTitle !== '' && !in_array($specialistTitle, SPECIALIST_TITLE_LIST, true)) {
-            error_page(400);
+            error_page(HTTP_BAD_REQUEST);
         }
         $isActive = ($_POST['is_active'] ?? '') === '1' ? 1 : 0;
-        validate_text($display, t('G14', 'display_name'), 20, true, $errors);
+        validate_text($display, t('G14', 'display_name'), DISPLAY_NAME_MAX_LENGTH, true, $errors);
         if (!in_array($roleTitle, $roleTitles, true)) {
             $errors[] = msg('error.role_title_invalid');
         }
         $deptId = null;
         if ($deptRaw !== '') {
-            if (preg_match('/\A\d+\z/', $deptRaw) !== 1 || db_one('SELECT id FROM departments WHERE id = ? AND is_active = 1', [(int) $deptRaw]) === null) {
+            if (preg_match(PATTERN_DIGITS, $deptRaw) !== 1 || db_one('SELECT id FROM departments WHERE id = ? AND is_active = 1', [(int) $deptRaw]) === null) {
                 $errors[] = msg('error.department_invalid');
             } else {
                 $deptId = (int) $deptRaw;
@@ -46,7 +46,7 @@ if (is_post()) {
             $teamRaw = post_str('team_id');
             $teamId = null;
             if ($teamRaw !== '') {
-                if (preg_match('/\A\d{1,10}\z/', $teamRaw) !== 1 || $deptId === null
+                if (preg_match(PATTERN_ID_TEXT, $teamRaw) !== 1 || $deptId === null
                     || db_val('SELECT 1 FROM department_teams WHERE id = ? AND department_id = ? AND is_active = 1', [(int) $teamRaw, $deptId]) === null) {
                     $errors[] = msg('error.team_invalid');
                 } else {
@@ -97,7 +97,7 @@ if (is_post()) {
         if (!$errors) {
             if ($target === null) {
                 $_SESSION['show_temp_password'] = ['id' => $newId, 'password' => $temp];
-                rk_done('/admin/user_edit.php?id=' . $newId);
+                rk_done(PATH_ADMIN_USER_EDIT . '?id=' . $newId);
             }
             $tid = (int) $target['id'];
             $removedRoleTextList = [];
@@ -129,7 +129,7 @@ if (is_post()) {
                     $postedReviewerTeamText = is_string($postedReviewerTeamList[$reviewerDepartmentId]) ? $postedReviewerTeamList[$reviewerDepartmentId] : '-';
                     if ($postedReviewerTeamText === '') {
                         $reviewerTeamIdByDepartmentId[$reviewerDepartmentId] = null;
-                    } elseif (preg_match('/\A\d{1,10}\z/', $postedReviewerTeamText) === 1
+                    } elseif (preg_match(PATTERN_ID_TEXT, $postedReviewerTeamText) === 1
                         && db_val('SELECT 1 FROM department_teams WHERE id = ? AND department_id = ? AND is_active = 1', [(int) $postedReviewerTeamText, $reviewerDepartmentId]) !== null) {
                         $reviewerTeamIdByDepartmentId[$reviewerDepartmentId] = (int) $postedReviewerTeamText;
                     } else {
@@ -175,7 +175,7 @@ if (is_post()) {
                 flash('info', msg('info.roles_removed', ['roles' => implode(t('G00', 'list_separator'), $removedRoleTextList)]));
             }
             flash('success', msg('info.saved'));
-            rk_done('/admin/user_edit.php?id=' . $tid);
+            rk_done(PATH_ADMIN_USER_EDIT . '?id=' . $tid);
         }
         rk_cancel();
 
@@ -192,9 +192,9 @@ if (is_post()) {
             db_exec('UPDATE users SET session_version = session_version + 1 WHERE id = ?', [$tid]);
             flash('success', msg('info.logged_out_everywhere'));
         }
-        rk_done('/admin/user_edit.php?id=' . $tid);
+        rk_done(PATH_ADMIN_USER_EDIT . '?id=' . $tid);
     } else {
-        error_page(400);
+        error_page(HTTP_BAD_REQUEST);
     }
 }
 

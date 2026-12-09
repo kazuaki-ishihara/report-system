@@ -2,8 +2,6 @@
 
 declare(strict_types=1);
 
-const COMMENT_TEMPLATE_ROLE_TITLES = ['general', 'chief'];
-
 function comment_template_can_use(array $user): bool
 {
     return in_array((string) ($user['role_title'] ?? ''), COMMENT_TEMPLATE_ROLE_TITLES, true)
@@ -21,10 +19,6 @@ function comment_template_insert(int $userId, string $bodyText, int $sortOrder):
         [$userId, $bodyText, $sortOrder, now(), now()]);
     return (int) db()->lastInsertId();
 }
-
-const COMMENT_TEMPLATE_MAX_COUNT = 30;
-
-const COMMENT_TEMPLATE_MAX_LENGTH = 300;
 
 function comment_template_next_sort_order(array $templateList): int
 {

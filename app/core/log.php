@@ -11,9 +11,9 @@ function app_log(string $message): void
 {
     $dir = cfg('log_dir');
     if (!is_dir($dir)) {
-        @mkdir($dir, 0700, true);
+        @mkdir($dir, PRIVATE_DIRECTORY_MODE, true);
     }
-    @file_put_contents($dir . '/app.log', now() . ' ' . $message . "\n", FILE_APPEND | LOCK_EX);
+    @file_put_contents($dir . '/' . LOG_FILE_NAME, now() . ' ' . $message . "\n", FILE_APPEND | LOCK_EX);
 }
 
 function app_init_error_handling(): void
@@ -33,7 +33,7 @@ function app_init_error_handling(): void
             fwrite(STDERR, $e->getMessage() . "\n");
             exit(1);
         }
-        error_page(500);
+        error_page(HTTP_INTERNAL_SERVER_ERROR);
     });
     register_shutdown_function(static function (): void {
         $lastError = error_get_last();

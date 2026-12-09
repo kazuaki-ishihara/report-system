@@ -10,7 +10,7 @@ function h($v): string
 function display_datetime(?string $storedDateTimeText): string
 {
     $storedDateTimeText = (string) $storedDateTimeText;
-    if (preg_match('/\A(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/', $storedDateTimeText, $dateParts) !== 1) {
+    if (preg_match(PATTERN_STORED_DATETIME, $storedDateTimeText, $dateParts) !== 1) {
         return $storedDateTimeText;
     }
     return $dateParts[1] . '/' . $dateParts[2] . '/' . $dateParts[3] . (isset($dateParts[4]) ? ' ' . $dateParts[4] . ':' . $dateParts[5] : '');
@@ -18,7 +18,7 @@ function display_datetime(?string $storedDateTimeText): string
 
 function display_date(?string $storedDateTimeText): string
 {
-    return display_datetime(substr((string) $storedDateTimeText, 0, 10));
+    return display_datetime(substr((string) $storedDateTimeText, 0, DATE_TEXT_LENGTH));
 }
 
 function h_lines(string $text): string
@@ -29,9 +29,9 @@ function h_lines(string $text): string
 function h_phrases(string $text): string
 {
     $lineHtmlList = [];
-    foreach (preg_split('/\R/u', $text) ?: [] as $lineText) {
+    foreach (preg_split(PATTERN_LINE_BREAK, $text) ?: [] as $lineText) {
         $chunkHtmlList = [];
-        foreach (preg_split('/ (?=\d)/u', $lineText) ?: [] as $chunkText) {
+        foreach (preg_split(PATTERN_SPACE_BEFORE_DIGIT, $lineText) ?: [] as $chunkText) {
             $chunkHtmlList[] = h_phrases_chunk($chunkText);
         }
         $lineHtmlList[] = implode(' ', $chunkHtmlList);
@@ -41,7 +41,7 @@ function h_phrases(string $text): string
 
 function h_phrases_chunk(string $lineText): string
 {
-    $phraseList = preg_split('/(?<=[\x{3001}\x{3002}\x{301C}\x{FF1A}\x{FF09}\x{300D}\x{3092}])(?![\x{3001}\x{3002}\x{FF0C}\x{FF0E}\x{FF09}\x{300D}])|(?<=: )|(?=[\x{FF08}\x{300C}])/u', $lineText, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+    $phraseList = preg_split(PATTERN_PHRASE_BREAK, $lineText, -1, PREG_SPLIT_NO_EMPTY) ?: [];
     $phraseHtmlList = [];
     foreach ($phraseList as $phraseText) {
         $trailingSpace = substr($phraseText, -1) === ' ' ? ' ' : '';

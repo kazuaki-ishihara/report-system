@@ -2,13 +2,6 @@
 
 declare(strict_types=1);
 
-const FIELD_TYPES = [
-    'single_text' => 'field_type.single_text',
-    'multi_text'  => 'field_type.multi_text',
-];
-
-const FIELD_CONF = ['normal' => 'field_conf.normal', 'internal' => 'field_conf.internal'];
-
 function form_row_to_def(array $r): array
 {
     $settings = json_decode((string) $r['settings_json'], true);
@@ -80,7 +73,7 @@ function form_parse_value(array $f, $raw, array &$errors, string $key): string
         return '';
     }
     $value = trim($raw);
-    if ($value !== '' && preg_match('//u', $value) !== 1) {
+    if ($value !== '' && preg_match(PATTERN_UTF8, $value) !== 1) {
         $errors[$key] = msg('error.value_invalid');
         return '';
     }
@@ -88,11 +81,11 @@ function form_parse_value(array $f, $raw, array &$errors, string $key): string
         $errors[$key] = msg('error.value_invalid');
         return $value;
     }
-    $isMultiLine = $f['type'] === 'multi_text';
+    $isMultiLine = $f['type'] === FIELD_TYPE_MULTI_TEXT;
     if ($isMultiLine) {
         $value = normalize_newlines($value);
     }
-    $maxLength = (int) ($f['settings']['max_length'] ?? ($isMultiLine ? 2000 : 200));
+    $maxLength = (int) ($f['settings']['max_length'] ?? ($isMultiLine ? FIELD_MULTI_TEXT_DEFAULT_MAX_LENGTH : FIELD_SINGLE_TEXT_DEFAULT_MAX_LENGTH));
     $problem = text_problem($value, $maxLength, $isMultiLine);
     if ($problem === 'control') {
         $errors[$key] = $isMultiLine ? msg('error.value_bad_chars') : msg('error.value_newline_or_bad_chars');
@@ -104,7 +97,7 @@ function form_parse_value(array $f, $raw, array &$errors, string $key): string
 
 function form_badges(array $f): string
 {
-    return $f['conf'] === 'internal' ? '<span class="badge badge-internal">' . h(t('G00', 'field_conf.internal')) . '</span>' : '';
+    return $f['conf'] === FIELD_CONF_INTERNAL ? '<span class="badge badge-internal">' . h(t('G00', 'field_conf.internal')) . '</span>' : '';
 }
 
 function form_input_html(array $f, string $value, string $name, string $id, ?string $error = null): string
@@ -113,10 +106,10 @@ function form_input_html(array $f, string $value, string $name, string $id, ?str
     $placeholderHtml = $f['placeholder'] !== '' ? ' placeholder="' . h($f['placeholder']) . '"' : '';
     $html = '<div class="field" data-code="' . h($f['code']) . '">';
     $html .= '<label for="' . h($id) . '">' . form_badges($f) . '<span class="field-label-text">' . h($f['label']) . '</span></label>';
-    if ($f['type'] === 'multi_text') {
-        $html .= '<textarea' . $attributeHtml . $placeholderHtml . ' maxlength="' . (int) ($f['settings']['max_length'] ?? 2000) . '">' . h($value) . '</textarea>';
+    if ($f['type'] === FIELD_TYPE_MULTI_TEXT) {
+        $html .= '<textarea' . $attributeHtml . $placeholderHtml . ' maxlength="' . (int) ($f['settings']['max_length'] ?? FIELD_MULTI_TEXT_DEFAULT_MAX_LENGTH) . '">' . h($value) . '</textarea>';
     } else {
-        $html .= '<input type="text"' . $attributeHtml . $placeholderHtml . ' maxlength="' . (int) ($f['settings']['max_length'] ?? 200) . '" value="' . h($value) . '">';
+        $html .= '<input type="text"' . $attributeHtml . $placeholderHtml . ' maxlength="' . (int) ($f['settings']['max_length'] ?? FIELD_SINGLE_TEXT_DEFAULT_MAX_LENGTH) . '" value="' . h($value) . '">';
     }
     if ($f['help'] !== '') {
         $html .= '<p class="note">' . nl2br(h($f['help'])) . '</p>';

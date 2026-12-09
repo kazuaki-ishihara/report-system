@@ -7,13 +7,14 @@ $flashes = take_flashes();
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title><?= h($title) ?> <?= h(t('G00', 'title_suffix')) ?></title>
-<link rel="stylesheet" href="<?= h(asset_url('/css/app.css')) ?>">
+<link rel="stylesheet" href="<?= h(asset_url(ASSET_STYLE_PATH)) ?>">
 <?= json_script_html('ui-text', t_prefixed('G00', 'js.')) ?>
-<script src="<?= h(asset_url('/js/app.js')) ?>" defer></script>
+<?= json_script_html('ui-settings', UI_SETTINGS) ?>
+<script src="<?= h(asset_url(ASSET_SCRIPT_PATH)) ?>" defer></script>
 </head>
 <body>
 <header class="app-header">
-  <a class="app-title" href="<?= h(url('/index.php')) ?>"><?= h(t('G00', 'app_name')) ?></a>
+  <a class="app-title" href="<?= h(url(PATH_INDEX)) ?>"><?= h(t('G00', 'app_name')) ?></a>
   <?php if ($user !== null && ($_SESSION['stage'] ?? '') === 'full'): ?>
   <details class="app-menu">
     <summary><?= h(t('G00', 'menu')) ?></summary>
@@ -23,7 +24,7 @@ $flashes = take_flashes();
         <?php if ($menuItem[2] !== $previousMenuGroupName): $previousMenuGroupName = $menuItem[2]; ?><span class="menu-group"><?= h($menuItem[2]) ?></span><?php endif; ?>
         <a href="<?= h(url($menuItem[0])) ?>"><?= h($menuItem[1]) ?></a>
       <?php endforeach; ?>
-      <form method="post" action="<?= h(url('/logout.php')) ?>">
+      <form method="post" action="<?= h(url(PATH_LOGOUT)) ?>">
         <?= form_hidden(false) ?>
         <button type="submit" class="link-button"><?= h(t('G00', 'logout')) ?></button>
       </form>
@@ -42,13 +43,13 @@ $flashes = take_flashes();
       } ?>
     <nav class="admin-nav" aria-label="<?= h(t('G00', 'admin_screen')) ?>">
       <p class="breadcrumb">
-        <a href="<?= h(url('/admin/index.php')) ?>"><?= h(t('G00', 'admin_short')) ?></a>
-        <?php if ($adminSectionPath !== '/admin/index.php' && $adminSectionLabel !== ''): ?> › <a href="<?= h(url($adminSectionPath)) ?>"><?= h($adminSectionLabel) ?></a><?php endif; ?>
-        <?php if ($title !== $adminSectionLabel && $adminSectionPath !== '/admin/index.php'): ?> › <span><?= h($title) ?></span><?php endif; ?>
+        <a href="<?= h(url(PATH_ADMIN_INDEX)) ?>"><?= h(t('G00', 'admin_short')) ?></a>
+        <?php if ($adminSectionPath !== PATH_ADMIN_INDEX && $adminSectionLabel !== ''): ?> › <a href="<?= h(url($adminSectionPath)) ?>"><?= h($adminSectionLabel) ?></a><?php endif; ?>
+        <?php if ($title !== $adminSectionLabel && $adminSectionPath !== PATH_ADMIN_INDEX): ?> › <span><?= h($title) ?></span><?php endif; ?>
       </p>
       <div class="admin-section-tabs">
         <?php $previousAdminTabGroupName = null; foreach ($adminMenuItemList as $adminMenuItem):
-            $adminTabGroupName = $adminMenuItem[0] === '/admin/index.php' ? '' : $adminMenuItem[2]; ?>
+            $adminTabGroupName = $adminMenuItem[0] === PATH_ADMIN_INDEX ? '' : $adminMenuItem[2]; ?>
           <?php if ($adminTabGroupName !== $previousAdminTabGroupName): ?>
             <?php if ($previousAdminTabGroupName !== null): ?></span><?php endif; $previousAdminTabGroupName = $adminTabGroupName; ?>
             <span class="admin-tab-group"><?php if ($adminTabGroupName !== ''): ?><span class="admin-tab-group-label"><?= h($adminTabGroupName) ?></span><?php endif; ?>

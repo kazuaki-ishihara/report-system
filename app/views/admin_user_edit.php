@@ -5,11 +5,11 @@ $v = function (string $k, $default = '') use ($target, $post) {
     }
     return $target !== null && isset($target[$k]) ? (string) $target[$k] : $default;
 };
-$selfUrl = $target === null ? '/admin/user_edit.php' : '/admin/user_edit.php?id=' . (int) $target['id'];
+$selfUrl = $target === null ? PATH_ADMIN_USER_EDIT : PATH_ADMIN_USER_EDIT . '?id=' . (int) $target['id'];
 ?>
 <section class="card">
   <h1><?= h($target === null ? t('G14', 'user_add_title') : t('G14', 'user_edit_title')) ?></h1>
-  <p><a href="<?= h(url('/admin/org.php?tab=users')) ?>"><?= h(t('G14', 'back_to_users')) ?></a></p>
+  <p><a href="<?= h(url(PATH_ADMIN_ORG . '?tab=users')) ?>"><?= h(t('G14', 'back_to_users')) ?></a></p>
 
   <?php if ($temp !== null): ?>
     <div class="flash flash-info">
@@ -25,16 +25,16 @@ $selfUrl = $target === null ? '/admin/user_edit.php' : '/admin/user_edit.php?id=
     <input type="hidden" name="action" value="save">
     <label for="login_id"><?= h(t('G14', 'login_id')) ?></label>
     <?php if ($target === null): ?>
-      <input id="login_id" name="login_id" type="text" maxlength="32" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" value="<?= h($v('login_id')) ?>" required>
+      <input id="login_id" name="login_id" type="text" maxlength="<?= LOGIN_ID_MAX_LENGTH ?>" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" value="<?= h($v('login_id')) ?>" required>
       <p class="note"><?= h_phrases(t('G14', 'login_id_note')) ?></p>
     <?php else: ?>
       <p><strong><?= h((string) $target['login_id']) ?></strong></p>
     <?php endif; ?>
     <label for="display_name"><?= h(t('G14', 'display_name')) ?></label>
-    <input id="display_name" name="display_name" type="text" maxlength="20" value="<?= h($v('display_name')) ?>" required>
+    <input id="display_name" name="display_name" type="text" maxlength="<?= DISPLAY_NAME_MAX_LENGTH ?>" value="<?= h($v('display_name')) ?>" required>
     <label for="role_title"><?= h(t('G14', 'role_title_label')) ?></label>
     <select id="role_title" name="role_title">
-      <?php foreach ($roleTitles as $r): ?><option value="<?= h($r) ?>" <?= $v('role_title', 'general') === $r ? 'selected' : '' ?>><?= h(role_title_text($r)) ?></option><?php endforeach; ?>
+      <?php foreach ($roleTitles as $r): ?><option value="<?= h($r) ?>" <?= $v('role_title', ROLE_GENERAL) === $r ? 'selected' : '' ?>><?= h(role_title_text($r)) ?></option><?php endforeach; ?>
     </select>
     <label for="specialist_title"><?= h(t('G14', 'specialist_label')) ?></label>
     <select id="specialist_title" name="specialist_title">

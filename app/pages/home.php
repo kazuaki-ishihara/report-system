@@ -11,11 +11,11 @@ $prevPeriod = period_shift($period, -1);
 $mine = db_one('SELECT id, status FROM report_records WHERE user_id = ? AND period = ? AND deleted_at IS NULL', [$uid, $period]);
 $prev = db_one('SELECT id, status FROM report_records WHERE user_id = ? AND period = ? AND deleted_at IS NULL', [$uid, $prevPeriod]);
 $closeDate = report_close_date($user, $period);
-$currentPeriod = date('Y-m');
+$currentPeriod = date(FORMAT_PERIOD);
 $currentMine = $currentPeriod !== $period
     ? db_one('SELECT id, status FROM report_records WHERE user_id = ? AND period = ? AND deleted_at IS NULL', [$uid, $currentPeriod])
     : null;
-$closeSoon = $closeDate !== null && strtotime($closeDate) - strtotime(date('Y-m-d')) <= 3 * 86400;
+$closeSoon = $closeDate !== null && strtotime($closeDate) - strtotime(date(FORMAT_DATE)) <= CLOSE_SOON_DAYS * SECONDS_PER_DAY;
 
 $openComments = db_all(
     "SELECT c.id, c.report_id, COALESCE(rf.label, ?) AS field_label, u.display_name AS author

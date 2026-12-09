@@ -2,8 +2,6 @@
 
 declare(strict_types=1);
 
-const HSTS_MAX_AGE_SECONDS = 86400;
-
 function security_header_lines(bool $https): array
 {
     $lines = [
@@ -33,21 +31,21 @@ function send_security_headers(): void
 function error_page(int $code, ?string $message = null): void
 {
     $messages = [
-        400 => msg('error.bad_request'),
-        403 => msg('error.forbidden'),
-        404 => msg('error.not_found'),
-        500 => msg('error.unavailable'),
-        503 => msg('error.unavailable'),
+        HTTP_BAD_REQUEST => msg('error.bad_request'),
+        HTTP_FORBIDDEN => msg('error.forbidden'),
+        HTTP_NOT_FOUND => msg('error.not_found'),
+        HTTP_INTERNAL_SERVER_ERROR => msg('error.unavailable'),
+        HTTP_SERVICE_UNAVAILABLE => msg('error.unavailable'),
     ];
     if (!headers_sent()) {
         http_response_code($code);
     }
-    if ($code !== 409) {
+    if ($code !== HTTP_CONFLICT) {
         rk_discard_processing();
     }
-    $msg = $message ?? ($messages[$code] ?? $messages[500]);
+    $msg = $message ?? ($messages[$code] ?? $messages[HTTP_INTERNAL_SERVER_ERROR]);
     if (is_json_request()) {
-        if ($code !== 500) {
+        if ($code !== HTTP_INTERNAL_SERVER_ERROR) {
             app_log('WARNUNG Fehler bei einer JSON-Anfrage ' . $code . ': ' . request_path_for_log());
         }
         while (ob_get_level() > 0) {
@@ -68,7 +66,7 @@ function url(string $path): string
 
 function asset_url(string $path): string
 {
-    foreach ([dirname(APP_DIR) . '/public' . $path, dirname(APP_DIR) . $path] as $assetFilePath) {
+    foreach ([PUBLIC_DIR . $path, PROJECT_DIR . $path] as $assetFilePath) {
         if (is_file($assetFilePath)) {
             return url($path) . '?v=' . (string) filemtime($assetFilePath);
         }
@@ -79,9 +77,9 @@ function asset_url(string $path): string
 function redirect(string $path): void
 {
     if (!is_safe_local_path($path)) {
-        $path = '/index.php';
+        $path = PATH_INDEX;
     }
-    header('Location: ' . url($path), true, 303);
+    header('Location: ' . url($path), true, HTTP_SEE_OTHER);
     exit;
 }
 
@@ -93,10 +91,10 @@ function is_safe_local_path(string $path): bool
     if (strpos($path, '//') === 0 || strpos($path, '\\') !== false) {
         return false;
     }
-    return preg_match('/[\x00-\x1F\x7F]/', $path) !== 1;
+    return preg_match(PATTERN_CONTROL_CHARACTER, $path) !== 1;
 }
 
-function json_response(array $data, int $status = 200): void
+function json_response(array $data, int $status = HTTP_OK): void
 {
     http_response_code($status);
     header('Content-Type: application/json; charset=UTF-8');

@@ -21,12 +21,12 @@ function session_site_stamp(): string
 
 function session_use_site_dir(): void
 {
-    $sessionDir = (string) ($GLOBALS['APP_CONFIG']['session_dir'] ?? APP_DIR . '/data/sessions');
+    $sessionDir = (string) ($GLOBALS['APP_CONFIG']['session_dir'] ?? SESSION_DIR_DEFAULT);
     if ($sessionDir === '' || ini_get('session.save_handler') !== 'files') {
         return;
     }
     if (!is_dir($sessionDir)) {
-        @mkdir($sessionDir, 0700, true);
+        @mkdir($sessionDir, PRIVATE_DIRECTORY_MODE, true);
     }
     if (!is_dir($sessionDir) || !is_writable($sessionDir)) {
         app_log('WARNUNG Sitzungsverzeichnis nicht nutzbar (der Standardort von PHP wird verwendet): ' . $sessionDir);
@@ -35,7 +35,7 @@ function session_use_site_dir(): void
     session_save_path($sessionDir);
     ini_set('session.gc_probability', '1');
     ini_set('session.gc_divisor', '100');
-    ini_set('session.gc_maxlifetime', (string) (86400 * (int) cfg('session_keep_days')));
+    ini_set('session.gc_maxlifetime', (string) (SECONDS_PER_DAY * (int) cfg('session_keep_days')));
 }
 
 function session_boot(): void
@@ -72,7 +72,7 @@ function session_logout(): void
     if (session_status() === PHP_SESSION_ACTIVE) {
         $p = session_get_cookie_params();
         setcookie(session_name(), '', [
-            'expires' => time() - 3600, 'path' => $p['path'], 'secure' => $p['secure'],
+            'expires' => time() - SECONDS_PER_HOUR, 'path' => $p['path'], 'secure' => $p['secure'],
             'httponly' => true, 'samesite' => 'Lax',
         ]);
         session_destroy();

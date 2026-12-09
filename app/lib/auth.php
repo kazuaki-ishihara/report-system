@@ -9,7 +9,7 @@ function auth_normalize_login_id(string $id): string
 
 function auth_is_valid_login_id(string $id): bool
 {
-    return preg_match('/\A[a-z0-9][a-z0-9._-]{2,31}\z/', $id) === 1;
+    return preg_match(PATTERN_LOGIN_ID, $id) === 1;
 }
 
 function auth_find_user(string $loginId): ?array
@@ -34,7 +34,7 @@ function auth_validate_new_password(string $password, string $loginId): ?string
     if (str_len($password) < (int) cfg('password_min_length')) {
         return msg('error.password_too_short', ['min' => (int) cfg('password_min_length')]);
     }
-    if (strlen($password) > 72) {
+    if (strlen($password) > PASSWORD_HASH_MAX_BYTES) {
         return msg('error.password_too_long');
     }
     if (auth_normalize_login_id($password) === $loginId) {

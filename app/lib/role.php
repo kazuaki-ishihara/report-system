@@ -49,11 +49,11 @@ function role_summary_duty_text(array $duty): string
 function role_summary_viewable_titles_text(string $roleTitle, bool $isFinal): ?string
 {
     $viewerRank = reviewer_report_rank($roleTitle, $isFinal);
-    if ($viewerRank > report_rank_of_title('manager')) {
+    if ($viewerRank > report_rank_of_title(ROLE_MANAGER)) {
         return null;
     }
     $viewableTitleList = [];
-    foreach (['deputy', 'chief', 'general', 'contract'] as $ownerTitle) {
+    foreach ([ROLE_DEPUTY, ROLE_CHIEF, ROLE_GENERAL, ROLE_CONTRACT] as $ownerTitle) {
         if (report_rank_of_title($ownerTitle) < $viewerRank) {
             $viewableTitleList[] = role_title_text($ownerTitle);
         }

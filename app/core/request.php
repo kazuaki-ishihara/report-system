@@ -5,7 +5,7 @@ declare(strict_types=1);
 function is_mobile_request(): bool
 {
     $ua = (string) ($_SERVER['HTTP_USER_AGENT'] ?? '');
-    return preg_match('/iPhone|iPod|Android.*Mobile|Mobile Safari|Windows Phone/i', $ua) === 1;
+    return preg_match(PATTERN_MOBILE_USER_AGENT, $ua) === 1;
 }
 
 function is_post(): bool
@@ -17,8 +17,8 @@ function input_id(string $name, string $method = 'GET'): int
 {
     $src = $method === 'POST' ? $_POST : $_GET;
     $v = $src[$name] ?? null;
-    if (!is_string($v) || preg_match('/\A[1-9][0-9]{0,9}\z/', $v) !== 1) {
-        error_page(400);
+    if (!is_string($v) || preg_match(PATTERN_POSITIVE_ID, $v) !== 1) {
+        error_page(HTTP_BAD_REQUEST);
     }
     return (int) $v;
 }
@@ -29,8 +29,8 @@ function get_str(string $name, string $default = ''): string
         return $default;
     }
     $v = $_GET[$name];
-    if (!is_string($v) || preg_match('//u', $v) !== 1) {
-        error_page(400);
+    if (!is_string($v) || preg_match(PATTERN_UTF8, $v) !== 1) {
+        error_page(HTTP_BAD_REQUEST);
     }
     return $v;
 }
@@ -39,10 +39,10 @@ function post_str(string $name, bool $trim = true): string
 {
     $v = $_POST[$name] ?? '';
     if (!is_string($v)) {
-        error_page(400);
+        error_page(HTTP_BAD_REQUEST);
     }
-    if (preg_match('//u', $v) !== 1) {
-        error_page(400);
+    if (preg_match(PATTERN_UTF8, $v) !== 1) {
+        error_page(HTTP_BAD_REQUEST);
     }
     return $trim ? trim($v) : $v;
 }
@@ -55,7 +55,7 @@ function is_json_request(): bool
 function require_post(): void
 {
     if (!is_post()) {
-        error_page(400);
+        error_page(HTTP_BAD_REQUEST);
     }
 }
 
@@ -68,7 +68,7 @@ function post_action(array $allowedActionList): string
 {
     $action = post_str('action');
     if (!in_array($action, $allowedActionList, true)) {
-        error_page(400);
+        error_page(HTTP_BAD_REQUEST);
     }
     return $action;
 }

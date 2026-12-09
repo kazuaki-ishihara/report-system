@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 if (PHP_SAPI !== 'cli') {
-    http_response_code(404);
+    http_response_code(HTTP_NOT_FOUND);
     exit;
 }
 require __DIR__ . '/../bootstrap.php';
@@ -25,14 +25,14 @@ if (auth_find_user($login) !== null) {
     exit(1);
 }
 
-$temp = substr(str_replace(['+', '/', '='], ['a', 'b', ''], base64_encode(random_bytes(12))), 0, 12);
+$temp = substr(str_replace(['+', '/', '='], ['a', 'b', ''], base64_encode(random_bytes(TEMP_PASSWORD_LENGTH))), 0, TEMP_PASSWORD_LENGTH);
 
 $id = tx(function () use ($opt, $login, $name, $temp) {
     $deptId = main_department_id();
     db_exec(
         'INSERT INTO users (password_hash, role_title, created_at, login_id, display_name, department_id, must_change_password, updated_at)
          VALUES (?, ?, ?, ?, ?, ?, 1, ?)',
-        [password_hash($temp, PASSWORD_DEFAULT), isset($opt['final']) ? 'manager' : 'general', now(), $login, $name, $deptId, now()]
+        [password_hash($temp, PASSWORD_DEFAULT), isset($opt['final']) ? ROLE_MANAGER : ROLE_GENERAL, now(), $login, $name, $deptId, now()]
     );
     $id = (int) db()->lastInsertId();
     if (isset($opt['reviewer']) || isset($opt['final'])) {

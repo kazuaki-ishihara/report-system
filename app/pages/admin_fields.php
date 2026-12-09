@@ -5,14 +5,14 @@ declare(strict_types=1);
 $user = page_start();
 $uid = (int) $user['id'];
 deny_unless(can_manage_fields($user));
-$selfPath = '/admin/fields.php';
+$selfPath = PATH_ADMIN_FIELDS;
 
 if (is_post()) {
     $action = page_action($user, 'admin.fields', ['move_up', 'move_down', 'deactivate', 'activate', 'delete']);
     $fid = input_id('field_id', 'POST');
     $field = db_one('SELECT * FROM report_fields WHERE id = ?', [$fid]);
     if ($field === null) {
-        error_page(404);
+        error_page(HTTP_NOT_FOUND);
     }
 
     if ($action === 'move_up' || $action === 'move_down') {
@@ -31,7 +31,7 @@ if (is_post()) {
         flash('success', msg('info.field_deleted', ['label' => (string) $field['label']]));
         rk_done($selfPath);
     }
-    error_page(400);
+    error_page(HTTP_BAD_REQUEST);
 }
 
 $fieldRowList = db_all(

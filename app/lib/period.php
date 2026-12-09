@@ -4,20 +4,20 @@ declare(strict_types=1);
 
 function period_shift(string $period, int $months): string
 {
-    $d = DateTime::createFromFormat('!Y-m', $period);
+    $d = DateTime::createFromFormat(FORMAT_PERIOD_PARSE, $period);
     $d->modify(($months >= 0 ? '+' : '') . $months . ' month');
-    return $d->format('Y-m');
+    return $d->format(FORMAT_PERIOD);
 }
 
 function period_label(string $period): string
 {
-    return t('G00', 'period_label', ['year' => (int) substr($period, 0, 4), 'month' => (int) substr($period, 5, 2)]);
+    return t('G00', 'period_label', ['year' => (int) substr($period, PERIOD_YEAR_OFFSET, PERIOD_YEAR_LENGTH), 'month' => (int) substr($period, PERIOD_MONTH_OFFSET, TWO_DIGIT_LENGTH)]);
 }
 
 function report_target_period(array $user, ?int $today = null): string
 {
     $ts = $today ?? time();
-    $current = date('Y-m', $ts);
+    $current = date(FORMAT_PERIOD, $ts);
     $previous = period_shift($current, -1);
     if ($user['department_id'] === null) {
         return $previous;
@@ -26,9 +26,9 @@ function report_target_period(array $user, ?int $today = null): string
     if ($closeDay === null) {
         return $previous;
     }
-    $lastDay = (int) date('t', $ts);
+    $lastDay = (int) date(FORMAT_DAYS_IN_MONTH, $ts);
     $close = min($closeDay, $lastDay);
-    return ((int) date('j', $ts) <= $close) ? $previous : $current;
+    return ((int) date(FORMAT_DAY_NUMBER, $ts) <= $close) ? $previous : $current;
 }
 
 function report_close_date(array $user, string $period): ?string
@@ -38,25 +38,23 @@ function report_close_date(array $user, string $period): ?string
         return null;
     }
     $next = period_shift($period, 1);
-    $last = (int) date('t', strtotime($next . '-01'));
-    return $next . '-' . str_pad((string) min($closeDay, $last), 2, '0', STR_PAD_LEFT);
+    $last = (int) date(FORMAT_DAYS_IN_MONTH, strtotime($next . '-01'));
+    return $next . '-' . str_pad((string) min($closeDay, $last), TWO_DIGIT_LENGTH, '0', STR_PAD_LEFT);
 }
-
-const REPORT_KEEP_PAST_MONTHS = 3;
 
 function report_oldest_kept_period(): string
 {
-    return period_shift(date('Y-m'), -REPORT_KEEP_PAST_MONTHS);
+    return period_shift(date(FORMAT_PERIOD), -REPORT_KEEP_PAST_MONTHS);
 }
 
 function report_period_in_range(string $period): bool
 {
-    return is_valid_period($period) && $period <= date('Y-m') && $period >= report_oldest_kept_period();
+    return is_valid_period($period) && $period <= date(FORMAT_PERIOD) && $period >= report_oldest_kept_period();
 }
 
 function is_valid_period(string $p): bool
 {
-    return preg_match('/\A\d{4}-(0[1-9]|1[0-2])\z/', $p) === 1;
+    return preg_match(PATTERN_PERIOD, $p) === 1;
 }
 
 function department_close_day(int $departmentId): ?int
@@ -68,7 +66,7 @@ function department_close_day(int $departmentId): ?int
 function period_or_fail(string $period): string
 {
     if (!report_period_in_range($period)) {
-        error_page(400, msg('error.period_out_of_range'));
+        error_page(HTTP_BAD_REQUEST, msg('error.period_out_of_range'));
     }
     return $period;
 }

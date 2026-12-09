@@ -3,10 +3,10 @@ $filters = ['all' => t('G08', 'filter.all'), 'unchecked' => t('G08', 'filter.unc
 $myLabels = ['unchecked' => t('G08', 'check.unchecked'), 'updated' => t('G08', 'check.updated'), 'checked' => '✓'];
 ?>
 <section class="card">
-  <p><a href="<?= h(url('/index.php')) ?>"><?= h(t('G00', 'back_home_arrow')) ?></a></p>
+  <p><a href="<?= h(url(PATH_INDEX)) ?>"><?= h(t('G00', 'back_home_arrow')) ?></a></p>
   <h1><?= h(t('G08', 'title')) ?></h1>
-  <form method="get" action="<?= h(url('/status/index.php')) ?>" class="filters">
-    <input type="month" name="period" value="<?= h($period) ?>" min="<?= h(report_oldest_kept_period()) ?>" max="<?= h(date('Y-m')) ?>" aria-label="<?= h(t('G08', 'period')) ?>">
+  <form method="get" action="<?= h(url(PATH_STATUS_INDEX)) ?>" class="filters">
+    <input type="month" name="period" value="<?= h($period) ?>" min="<?= h(report_oldest_kept_period()) ?>" max="<?= h(date(FORMAT_PERIOD)) ?>" aria-label="<?= h(t('G08', 'period')) ?>">
     <select name="filter" aria-label="<?= h(t('G08', 'filter')) ?>">
       <?php foreach ($filters as $k => $l): ?><option value="<?= h($k) ?>" <?= $filter === $k ? 'selected' : '' ?>><?= h($l) ?></option><?php endforeach; ?>
     </select>
@@ -18,17 +18,17 @@ $myLabels = ['unchecked' => t('G08', 'check.unchecked'), 'updated' => t('G08', '
     <label class="progress-label"><span class="progress-name"><?= h(t('G08', 'column.confirmed')) ?></span><progress class="progress-confirmed" max="<?= max(1, (int) $stats['members']) ?>" value="<?= (int) $stats['confirmed'] ?>"><?= (int) $stats['confirmed'] ?>/<?= (int) $stats['members'] ?></progress></label>
   </div>
   <?php if ($firstUnchecked !== null): ?>
-    <a class="button primary" href="<?= h(url('/reports/view.php?id=' . $firstUnchecked . '&seq=1')) ?>"><?= h(t('G03', 'review_unchecked_in_order')) ?></a>
+    <a class="button primary" href="<?= h(url(PATH_REPORTS_VIEW . '?id=' . $firstUnchecked . '&seq=1')) ?>"><?= h(t('G03', 'review_unchecked_in_order')) ?></a>
   <?php endif; ?>
-  <a class="button" href="<?= h(url('/status/compare.php?period=' . rawurlencode($period))) ?>"><?= h(t('G08', 'compare_link')) ?></a>
+  <a class="button" href="<?= h(url(PATH_STATUS_COMPARE . '?period=' . rawurlencode($period))) ?>"><?= h(t('G08', 'compare_link')) ?></a>
 
   <?php if (!$list): ?>
     <p class="note"><?= h(t('G08', 'no_members')) ?></p>
   <?php else: ?>
   <ul class="list">
-    <?php foreach ($list as $r): $submitted = in_array($r['status'], ['submitted', 'confirmed'], true); ?>
+    <?php foreach ($list as $r): $submitted = in_array($r['status'], [REPORT_STATUS_SUBMITTED, REPORT_STATUS_CONFIRMED], true); ?>
       <li>
-        <span><?php if ($r['can_view']): ?><a href="<?= h(url('/reports/view.php?id=' . (int) $r['report_id'])) ?>"><?= h($r['display_name']) ?></a><?php else: ?><?= h($r['display_name']) ?><?php endif; ?></span>
+        <span><?php if ($r['can_view']): ?><a href="<?= h(url(PATH_REPORTS_VIEW . '?id=' . (int) $r['report_id'])) ?>"><?= h($r['display_name']) ?></a><?php else: ?><?= h($r['display_name']) ?><?php endif; ?></span>
         <span>
           <?= report_status_tag_html($r['status']) ?>
           <?php if ($submitted): ?><span class="note">✓<?= (int) $r['checked'] ?>/<?= (int) $r['reviewers'] ?></span><?php endif; ?>

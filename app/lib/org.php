@@ -32,12 +32,6 @@ function department_team_label(array $teamRow, bool $withLineNo = true): string
     return $withLineNo ? t('G00', 'team_label', ['name' => (string) $teamRow['name'], 'line' => (int) $teamRow['line_no']]) : (string) $teamRow['name'];
 }
 
-const ROLE_TITLE_LIST = ['general', 'chief', 'deputy', 'manager', 'contract'];
-
-const LINE_REQUIRED_MEMBER_ROLE_TITLE_LIST = ['general', 'chief', 'deputy'];
-
-const LINE_REQUIRED_REVIEWER_ROLE_TITLE_LIST = ['general', 'chief', 'deputy'];
-
 final class LineRequiredException extends RuntimeException
 {
     public array $problemTextList;
@@ -105,8 +99,6 @@ function department_manage_member_rows(int $departmentId): array
     );
 }
 
-const SPECIALIST_TITLE_LIST = ['engineer', 'section_manager'];
-
 function specialist_title_by_user_id(): array
 {
     $titleByUserId = [];
@@ -136,8 +128,6 @@ function display_role_title(int $userId, string $roleTitle): string
     $specialistTitle = specialist_title_of($userId);
     return $specialistTitle !== '' ? specialist_title_text($specialistTitle) : role_title_text($roleTitle);
 }
-
-const FINAL_ROLE_TITLE_LIST = ['manager'];
 
 function role_title_fits_final(string $roleTitle): bool
 {

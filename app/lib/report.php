@@ -35,7 +35,7 @@ function report_copy_sources(int $userId, string $period): array
     return db_all(
         'SELECT id, period, status FROM report_records
           WHERE user_id = ? AND period <> ? AND deleted_at IS NULL
-          ORDER BY period DESC LIMIT 12',
+          ORDER BY period DESC LIMIT ' . REPORT_COPY_SOURCE_LIMIT,
         [$userId, $period]
     );
 }
@@ -53,7 +53,7 @@ function report_copy_values(int $sourceId, array $fields, bool $onlyCarry): arra
             continue;
         }
         $previousField = $previousFieldById[$f['id']];
-        if ($previousField['type'] !== $f['type'] && !($previousField['type'] === 'single_text' && $f['type'] === 'multi_text')) {
+        if ($previousField['type'] !== $f['type'] && !($previousField['type'] === FIELD_TYPE_SINGLE_TEXT && $f['type'] === FIELD_TYPE_MULTI_TEXT)) {
             continue;
         }
         $previousValue = $previousValueByFieldId[$f['id']]['value'] ?? '';
@@ -101,7 +101,7 @@ function report_edit_state_from_report(array $report): array
 
 function report_proxy_can_edit(array $user, array $report): bool
 {
-    if ((int) $report['user_id'] === (int) $user['id'] || $report['deleted_at'] !== null || !in_array($report['status'], ['submitted', 'confirmed'], true)) {
+    if ((int) $report['user_id'] === (int) $user['id'] || $report['deleted_at'] !== null || !in_array($report['status'], [REPORT_STATUS_SUBMITTED, REPORT_STATUS_CONFIRMED], true)) {
         return false;
     }
     return reviewer_can_see_report((int) $user['id'], $report, true);
@@ -112,7 +112,7 @@ function report_status_label(?string $status): string
     if ($status === null) {
         return t('G00', 'status.none');
     }
-    return in_array($status, ['draft', 'submitted', 'confirmed'], true) ? t('G00', 'status.' . $status) : $status;
+    return in_array($status, [REPORT_STATUS_DRAFT, REPORT_STATUS_SUBMITTED, REPORT_STATUS_CONFIRMED], true) ? t('G00', 'status.' . $status) : $status;
 }
 
 function report_previous_of(int $userId, string $period): ?array

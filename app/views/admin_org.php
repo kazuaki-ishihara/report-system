@@ -3,19 +3,19 @@
 <section class="card wide">
   <h1><?= h(t('G14', 'title')) ?></h1>
   <nav class="tabs">
-    <a href="<?= h(url('/admin/org.php?tab=department')) ?>" class="<?= $tab === 'department' ? 'active' : '' ?>"><?= h(t('G14', 'tab.department')) ?></a>
-    <a href="<?= h(url('/admin/org.php?tab=users')) ?>" class="<?= $tab === 'users' ? 'active' : '' ?>"><?= h(t('G14', 'tab.users')) ?></a>
+    <a href="<?= h(url(PATH_ADMIN_ORG . '?tab=department')) ?>" class="<?= $tab === 'department' ? 'active' : '' ?>"><?= h(t('G14', 'tab.department')) ?></a>
+    <a href="<?= h(url(PATH_ADMIN_ORG . '?tab=users')) ?>" class="<?= $tab === 'users' ? 'active' : '' ?>"><?= h(t('G14', 'tab.users')) ?></a>
   </nav>
   <?= error_list_html($errors) ?>
 
 <?php if ($tab === 'department'): ?>
   <div class="tabbed-sections">
   <section id="dept-basic" data-tab-title="<?= h(t('G14', 'section.basic')) ?>">
-  <form method="post" action="<?= h(url('/admin/org.php?tab=department')) ?>" class="form">
+  <form method="post" action="<?= h(url(PATH_ADMIN_ORG . '?tab=department')) ?>" class="form">
     <?= form_hidden() ?>
     <input type="hidden" name="action" value="dept_save">
     <label for="e_name"><?= h(t('G14', 'department_name')) ?></label>
-    <input id="e_name" name="name" type="text" maxlength="40" value="<?= h((string) $department['name']) ?>" required>
+    <input id="e_name" name="name" type="text" maxlength="<?= DEPARTMENT_NAME_MAX_LENGTH ?>" value="<?= h((string) $department['name']) ?>" required>
     <button type="submit" class="primary"><?= h(t('G00', 'save')) ?></button>
   </form>
   </section>
@@ -27,17 +27,17 @@
   <div class="flash flash-warning" role="alert" id="final-check">
     <p><?= h(msg('warning.final_role_title_mismatch', ['name' => $finalCheckCandidate['display_name'], 'title' => (string) $finalCheckCandidate['role_title']])) ?></p>
     <p><?= h(msg('confirm.save_as_final')) ?></p>
-    <form method="post" action="<?= h(url('/admin/org.php?tab=department')) ?>" class="inline-form">
+    <form method="post" action="<?= h(url(PATH_ADMIN_ORG . '?tab=department')) ?>" class="inline-form">
       <?= form_hidden() ?>
       <input type="hidden" name="action" value="final_save">
       <input type="hidden" name="final_user_id" value="<?= (int) $finalCheckCandidate['id'] ?>">
       <input type="hidden" name="role_mismatch_ok" value="1">
       <button type="submit" class="primary"><?= h(t('G14', 'save_as_final')) ?></button>
-      <a class="button" href="<?= h(url('/admin/org.php?tab=department#dept-final')) ?>"><?= h(t('G14', 'back_without_saving')) ?></a>
+      <a class="button" href="<?= h(url(PATH_ADMIN_ORG . '?tab=department#dept-final')) ?>"><?= h(t('G14', 'back_without_saving')) ?></a>
     </form>
   </div>
   <?php endif; ?>
-  <form method="post" action="<?= h(url('/admin/org.php?tab=department')) ?>" class="form"
+  <form method="post" action="<?= h(url(PATH_ADMIN_ORG . '?tab=department')) ?>" class="form"
         data-confirm="<?= h(msg('confirm.change_final')) ?>">
     <?= form_hidden() ?>
     <input type="hidden" name="action" value="final_save">
@@ -61,7 +61,7 @@
       <tbody>
       <?php foreach ($memberRowList as $memberRow): ?>
         <tr>
-          <td><a href="<?= h(url('/admin/user_edit.php?id=' . (int) $memberRow['id'])) ?>"><?= h((string) $memberRow['display_name']) ?></a></td>
+          <td><a href="<?= h(url(PATH_ADMIN_USER_EDIT . '?id=' . (int) $memberRow['id'])) ?>"><?= h((string) $memberRow['display_name']) ?></a></td>
           <td><?= h((string) $memberRow['login_id']) ?></td>
           <td><?= h(display_role_title((int) $memberRow['id'], (string) $memberRow['role_title'])) ?></td>
           <td><?= h((string) ($memberRow['team_name'] ?? '')) ?></td>
@@ -75,7 +75,7 @@
   </div>
 
 <?php elseif ($tab === 'users'): ?>
-  <form method="get" action="<?= h(url('/admin/org.php')) ?>" class="filters">
+  <form method="get" action="<?= h(url(PATH_ADMIN_ORG)) ?>" class="filters">
     <input type="hidden" name="tab" value="users">
     <select name="state">
       <option value="active" <?= $state === 'active' ? 'selected' : '' ?>><?= h(t('G14', 'filter.active')) ?></option>
@@ -84,7 +84,7 @@
     </select>
     <input type="text" name="q" value="<?= h($q) ?>" placeholder="<?= h(t('G14', 'search_label')) ?>">
     <button type="submit"><?= h(t('G14', 'search_button')) ?></button>
-    <a class="button" href="<?= h(url('/admin/user_edit.php')) ?>"><?= h(t('G14', 'add_user')) ?></a>
+    <a class="button" href="<?= h(url(PATH_ADMIN_USER_EDIT)) ?>"><?= h(t('G14', 'add_user')) ?></a>
   </form>
   <input type="search" class="table-filter" data-filter-table="#user-table" placeholder="<?= h(t('G14', 'filter_note')) ?>" hidden>
   <table class="table" id="user-table">
@@ -98,7 +98,7 @@
         <td><?= h((string) ($u['team_name'] ?? '')) ?></td>
         <td><?= h((string) $u['roles']) ?><?php if ((int) $u['final_department_count'] > 0 && !role_title_fits_final((string) $u['role_title'])): ?>
           <span class="tag tag-open" title="<?= h(t('G14', 'role_title_is', ['title' => role_title_text((string) $u['role_title'])])) ?>"><?= h(t('G14', 'role_mismatch')) ?></span><?php endif; ?></td>
-        <td><a href="<?= h(url('/admin/user_edit.php?id=' . (int) $u['id'])) ?>"><?= h(t('G14', 'edit')) ?></a></td>
+        <td><a href="<?= h(url(PATH_ADMIN_USER_EDIT . '?id=' . (int) $u['id'])) ?>"><?= h(t('G14', 'edit')) ?></a></td>
       </tr>
     <?php endforeach; ?>
     </tbody>

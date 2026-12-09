@@ -1,0 +1,289 @@
+<?php
+
+declare(strict_types=1);
+
+const APP_DIR = __DIR__;
+const PROJECT_DIR = APP_DIR . '/..';
+const PUBLIC_DIR = PROJECT_DIR . '/public';
+const RESOURCES_DIR = APP_DIR . '/resources';
+const SEED_FIELDS_FILE = RESOURCES_DIR . '/seed_fields.tsv';
+const SESSION_DIR_DEFAULT = APP_DIR . '/data/sessions';
+const MANUAL_PUBLISHED_DIR = APP_DIR . '/manual';
+const MANUAL_SOURCE_DIR = PROJECT_DIR . '/docs/manual';
+const MANUAL_IMAGE_DIRECTORY_NAME = 'images';
+const LOG_FILE_NAME = 'app.log';
+const ASSET_STYLE_PATH = '/css/app.css';
+const ASSET_SCRIPT_PATH = '/js/app.js';
+
+const PATH_ACCOUNT = '/account.php';
+const PATH_ADMIN_COMMENT_TEMPLATES = '/admin/comment_templates.php';
+const PATH_ADMIN_DB_MAINT = '/admin/db_maint.php';
+const PATH_ADMIN_DEPARTMENT = '/admin/department.php';
+const PATH_ADMIN_FIELDS = '/admin/fields.php';
+const PATH_ADMIN_FIELD_EDIT = '/admin/field_edit.php';
+const PATH_ADMIN_INDEX = '/admin/index.php';
+const PATH_ADMIN_ORG = '/admin/org.php';
+const PATH_ADMIN_TRASH = '/admin/trash.php';
+const PATH_ADMIN_USER_EDIT = '/admin/user_edit.php';
+const PATH_EXPORT_INDEX = '/export/index.php';
+const PATH_INDEX = '/index.php';
+const PATH_LOGIN = '/login.php';
+const PATH_LOGOUT = '/logout.php';
+const PATH_MANUAL = '/manual.php';
+const PATH_REPORTS_ACT = '/reports/act.php';
+const PATH_REPORTS_COMMENTS = '/reports/comments.php';
+const PATH_REPORTS_EDIT = '/reports/edit.php';
+const PATH_REPORTS_MINE = '/reports/mine.php';
+const PATH_REPORTS_PROXY_EDIT = '/reports/proxy_edit.php';
+const PATH_REPORTS_SAVE = '/reports/save.php';
+const PATH_REPORTS_SEARCH = '/reports/search.php';
+const PATH_REPORTS_VIEW = '/reports/view.php';
+const PATH_STATUS_COMPARE = '/status/compare.php';
+const PATH_STATUS_INDEX = '/status/index.php';
+
+const ROLE_GENERAL = 'general';
+const ROLE_CHIEF = 'chief';
+const ROLE_DEPUTY = 'deputy';
+const ROLE_MANAGER = 'manager';
+const ROLE_CONTRACT = 'contract';
+
+const SPECIALIST_ENGINEER = 'engineer';
+const SPECIALIST_SECTION_MANAGER = 'section_manager';
+
+const FIELD_TYPE_SINGLE_TEXT = 'single_text';
+const FIELD_TYPE_MULTI_TEXT = 'multi_text';
+
+const FIELD_CONF_NORMAL = 'normal';
+const FIELD_CONF_INTERNAL = 'internal';
+
+const COMMENT_TYPE_REQUEST = 'request';
+const COMMENT_TYPE_CONFIRM = 'confirm';
+const COMMENT_TYPE_NOTE = 'note';
+
+const MENU_GROUP_HOME = 'home';
+const MENU_GROUP_REPORT = 'report';
+const MENU_GROUP_REVIEW = 'review';
+const MENU_GROUP_DEPARTMENT = 'department';
+const MENU_GROUP_SYSTEM = 'system';
+const MENU_GROUP_HELP = 'help';
+
+const REPORT_STATUS_DRAFT = 'draft';
+const REPORT_STATUS_SUBMITTED = 'submitted';
+const REPORT_STATUS_CONFIRMED = 'confirmed';
+
+const COMMENT_THREAD_OPEN = 'open';
+const COMMENT_THREAD_ANSWERED = 'answered';
+const COMMENT_THREAD_RESOLVED = 'resolved';
+
+const REPORT_STATUS_LIST = [REPORT_STATUS_DRAFT, REPORT_STATUS_SUBMITTED, REPORT_STATUS_CONFIRMED];
+const COMMENT_THREAD_STATUS_LIST = [COMMENT_THREAD_OPEN, COMMENT_THREAD_ANSWERED, COMMENT_THREAD_RESOLVED];
+
+const HTTP_OK = 200;
+const HTTP_SEE_OTHER = 303;
+const HTTP_BAD_REQUEST = 400;
+const HTTP_UNAUTHORIZED = 401;
+const HTTP_FORBIDDEN = 403;
+const HTTP_NOT_FOUND = 404;
+const HTTP_CONFLICT = 409;
+const HTTP_INTERNAL_SERVER_ERROR = 500;
+const HTTP_SERVICE_UNAVAILABLE = 503;
+
+const HSTS_MAX_AGE_SECONDS = 86400;
+
+const TEXT_MASTER_FILES = [
+    'screens'      => 'screens.tsv',
+    'screen_items' => 'screen_items.tsv',
+    'messages'     => 'messages.tsv',
+];
+
+const REPORT_KEEP_PAST_MONTHS = 3;
+
+const ROLE_TITLE_LIST = [ROLE_GENERAL, ROLE_CHIEF, ROLE_DEPUTY, ROLE_MANAGER, ROLE_CONTRACT];
+const LINE_REQUIRED_MEMBER_ROLE_TITLE_LIST = [ROLE_GENERAL, ROLE_CHIEF, ROLE_DEPUTY];
+const LINE_REQUIRED_REVIEWER_ROLE_TITLE_LIST = [ROLE_GENERAL, ROLE_CHIEF, ROLE_DEPUTY];
+const SPECIALIST_TITLE_LIST = [SPECIALIST_ENGINEER, SPECIALIST_SECTION_MANAGER];
+const FINAL_ROLE_TITLE_LIST = [ROLE_MANAGER];
+
+const REPORT_RANK_BY_ROLE_TITLE = [ROLE_GENERAL => 0, ROLE_CONTRACT => 0, ROLE_CHIEF => 1, ROLE_DEPUTY => 2, ROLE_MANAGER => 3];
+
+const ADMIN_SECTION_PATH_BY_TEMPLATE = [
+    'admin_home'          => PATH_ADMIN_INDEX,
+    'admin_fields'        => PATH_ADMIN_FIELDS,
+    'admin_field_edit'    => PATH_ADMIN_FIELDS,
+    'admin_field_preview' => PATH_ADMIN_FIELDS,
+    'comment_templates'   => PATH_ADMIN_COMMENT_TEMPLATES,
+    'admin_org'           => PATH_ADMIN_ORG,
+    'department_manage'   => PATH_ADMIN_DEPARTMENT,
+    'admin_user_edit'     => PATH_ADMIN_ORG,
+    'admin_trash'         => PATH_ADMIN_TRASH,
+    'admin_db_maint'      => PATH_ADMIN_DB_MAINT,
+];
+const MENU_GROUPS = [MENU_GROUP_HOME, MENU_GROUP_REPORT, MENU_GROUP_REVIEW, MENU_GROUP_DEPARTMENT, MENU_GROUP_SYSTEM, MENU_GROUP_HELP];
+const MENU_CARD_PHRASE_BY_PATH = [
+    PATH_REPORTS_MINE, PATH_REPORTS_COMMENTS, PATH_REPORTS_SEARCH, PATH_STATUS_INDEX, PATH_EXPORT_INDEX,
+    PATH_ADMIN_DEPARTMENT, PATH_ADMIN_FIELDS, PATH_ADMIN_COMMENT_TEMPLATES, PATH_ADMIN_ORG, PATH_ADMIN_TRASH, PATH_ADMIN_DB_MAINT,
+    PATH_MANUAL, PATH_ACCOUNT,
+];
+const ADMIN_MENU_GROUPS = [MENU_GROUP_DEPARTMENT, MENU_GROUP_SYSTEM];
+const SCREEN_ID_BY_TEMPLATE = [
+    'login' => 'G01', 'home' => 'G03', 'report_edit' => 'G04', 'report_view' => 'G05', 'report_mine' => 'G06',
+    'status_index' => 'G08', 'status_compare' => 'G09', 'export_index' => 'G10', 'export_print' => 'G10',
+    'admin_fields' => 'G12', 'admin_field_edit' => 'G12', 'admin_field_preview' => 'G12',
+    'admin_org' => 'G14', 'admin_user_edit' => 'G14', 'admin_trash' => 'G15', 'account' => 'G16',
+    'comment_list' => 'G18', 'comment_templates' => 'G19', 'search' => 'G20', 'admin_home' => 'G21',
+    'department_manage' => 'G23', 'admin_db_maint' => 'G28', 'error' => 'G00',
+];
+
+const FIELD_TYPES = [
+    FIELD_TYPE_SINGLE_TEXT => 'field_type.single_text',
+    FIELD_TYPE_MULTI_TEXT  => 'field_type.multi_text',
+];
+const FIELD_CONF = [FIELD_CONF_NORMAL => 'field_conf.normal', FIELD_CONF_INTERNAL => 'field_conf.internal'];
+
+const REPORT_COMMENT_MAX_LENGTH = 1000;
+const REPORT_COMMENT_TYPE_LABELS = [COMMENT_TYPE_REQUEST => 'comment_type.request', COMMENT_TYPE_CONFIRM => 'comment_type.confirm', COMMENT_TYPE_NOTE => 'comment_type.note'];
+
+const COMMENT_TEMPLATE_ROLE_TITLES = [ROLE_GENERAL, ROLE_CHIEF];
+const COMMENT_TEMPLATE_MAX_COUNT = 30;
+const COMMENT_TEMPLATE_MAX_LENGTH = 300;
+
+const MAINTENANCE_MESSAGE_MAX_LENGTH = 100;
+const MAINTENANCE_GRACE_SECONDS = 120;
+
+const MANUAL_FILE_NAME = 'manual.html';
+
+const PATTERN_REQUEST_KEY = '/\A[0-9a-f]{32}\z/';
+const PATTERN_STORED_DATETIME = '/\A(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/';
+const PATTERN_LINE_BREAK = '/\R/u';
+const PATTERN_SPACE_BEFORE_DIGIT = '/ (?=\d)/u';
+const PATTERN_PHRASE_BREAK = '/(?<=[\x{3001}\x{3002}\x{301C}\x{FF1A}\x{FF09}\x{300D}\x{3092}])(?![\x{3001}\x{3002}\x{FF0C}\x{FF0E}\x{FF09}\x{300D}])|(?<=: )|(?=[\x{FF08}\x{300C}])/u';
+const PATTERN_POSITIVE_ID = '/\A[1-9][0-9]{0,9}\z/';
+const PATTERN_UTF8 = '//u';
+const PATTERN_MOBILE_USER_AGENT = '/iPhone|iPod|Android.*Mobile|Mobile Safari|Windows Phone/i';
+const PATTERN_CONTROL_CHARACTER = '/[\x00-\x1F\x7F]/';
+const PATTERN_ANY_CHARACTER = '/./us';
+const PATTERN_LOGIN_ID = '/\A[a-z0-9][a-z0-9._-]{2,31}\z/';
+const PATTERN_HALF_WIDTH_KATAKANA = '/\A[\x{FF61}-\x{FF9F}]\z/u';
+const PATTERN_FULL_WIDTH_FORMULA_START = '/\A[\x{FF1D}\x{FF0B}\x{FF0D}\x{FF20}]/u';
+const PATTERN_EXPORT_CONTROL_CHARACTER = '/[\x00-\x08\x0B\x0C\x0E-\x1F]/';
+const PATTERN_MAINTENANCE_GRACE_HEADER = '/\A\d{1,4}\z/';
+const PATTERN_MANUAL_IMAGE_SOURCE = '/src="images\/([A-Za-z0-9_\-]+\.png)"/';
+const PATTERN_PERIOD = '/\A\d{4}-(0[1-9]|1[0-2])\z/';
+const PATTERN_FIELD_CODE = '/\A[a-z][a-z0-9_]{2,39}\z/';
+const PATTERN_DIGITS = '/\A\d+\z/';
+const PATTERN_ID_TEXT = '/\A\d{1,10}\z/';
+const PATTERN_CLOSE_DAY = '/\A\d{1,2}\z/';
+const PATTERN_FILE_NAME_UNSAFE = '/[^\p{L}\p{N}]+/u';
+const PATTERN_MANUAL_IMAGE_NAME = '/\A[A-Za-z0-9_\-]{1,80}\.png\z/';
+const PATTERN_COMPARE_CELL = '/\A(\d+):(\d+)\z/';
+const PATTERN_HTML_ELEMENT = '/<%1$s>(.*?)<\/%1$s>/s';
+
+const FORMAT_DATETIME = 'Y-m-d H:i:s';
+const FORMAT_DATETIME_MINUTE = 'Y-m-d H:i';
+const FORMAT_DATE = 'Y-m-d';
+const FORMAT_PERIOD = 'Y-m';
+const FORMAT_PERIOD_PARSE = '!Y-m';
+const FORMAT_DATETIME_LOCAL = 'Y-m-d\\TH:i';
+const FORMAT_DATETIME_LOCAL_PARSE = '!Y-m-d\\TH:i';
+const FORMAT_TIME_MINUTE = 'H:i';
+const FORMAT_FILE_STAMP = 'Ymd-Hi';
+const FORMAT_YEAR = 'Y';
+const FORMAT_MONTH_NUMBER = 'n';
+const FORMAT_DAY_NUMBER = 'j';
+const FORMAT_DAYS_IN_MONTH = 't';
+const FORMAT_HOUR = 'H';
+const FORMAT_MINUTE = 'i';
+const FORMAT_SECOND = 's';
+
+const SECONDS_PER_MINUTE = 60;
+const SECONDS_PER_HOUR = 3600;
+const SECONDS_PER_DAY = 86400;
+const MICROSECONDS_VERIFY_PAUSE = 1500000;
+
+const PRIVATE_DIRECTORY_MODE = 0700;
+const CSRF_TOKEN_BYTES = 32;
+const REQUEST_KEY_BYTES = 16;
+const TEMP_PASSWORD_LENGTH = 12;
+const TEMP_PASSWORD_ALPHABET = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const PASSWORD_HASH_MAX_BYTES = 72;
+const PASSWORD_INPUT_MAX_LENGTH = 200;
+const LOGIN_ID_MAX_LENGTH = 32;
+const DISPLAY_NAME_MAX_LENGTH = 20;
+const DEPARTMENT_NAME_MAX_LENGTH = 40;
+const TEAM_NAME_MAX_LENGTH = 40;
+const CLOSE_DAY_MIN = 1;
+const CLOSE_DAY_MAX = 31;
+const CLOSE_SOON_DAYS = 3;
+
+const DATE_TEXT_LENGTH = 10;
+const PERIOD_YEAR_OFFSET = 0;
+const PERIOD_YEAR_LENGTH = 4;
+const PERIOD_MONTH_OFFSET = 5;
+const TWO_DIGIT_LENGTH = 2;
+const SORT_ORDER_STEP = 10;
+const SEED_FIELD_COLUMN_COUNT = 7;
+
+const FIELD_SINGLE_TEXT_DEFAULT_MAX_LENGTH = 200;
+const FIELD_MULTI_TEXT_DEFAULT_MAX_LENGTH = 2000;
+const FIELD_MAX_LENGTH_MIN = 1;
+const FIELD_MAX_LENGTH_LIMIT = 10000;
+const FIELD_LABEL_MAX_LENGTH = 60;
+const FIELD_CODE_MAX_LENGTH = 40;
+const FIELD_HELP_MAX_LENGTH = 300;
+const FIELD_PLACEHOLDER_MAX_LENGTH = 100;
+const HTML_PATTERN_FIELD_CODE = '[a-z][a-z0-9_]{2,39}';
+
+const SEARCH_KEYWORD_MAX_LENGTH = 50;
+const SEARCH_RESULT_LIMIT = 200;
+const SEARCH_MATCHES_PER_REPORT = 5;
+const SEARCH_SNIPPET_LEAD = 20;
+const SEARCH_SNIPPET_LENGTH = 60;
+const COMMENT_LIST_LIMIT = 200;
+const COMMENT_SNIPPET_WIDTH = 80;
+const COMMENT_TEMPLATE_OPTION_WIDTH = 60;
+const COMMENT_TEMPLATE_EDIT_ROWS = 2;
+const COMMENT_TEMPLATE_NEW_ROWS = 3;
+const HISTORY_VALUE_WIDTH = 40;
+const HOME_OPEN_COMMENT_LIMIT = 5;
+const REPORT_MINE_PAGE_SIZE = 12;
+const REPORT_COPY_SOURCE_LIMIT = 12;
+const ADMIN_HOME_MIN_ITEMS = 2;
+const MAINTENANCE_MAX_DAYS = 7;
+const MAINTENANCE_DEFAULT_SECONDS = 3600;
+const EXPORT_HEADER_FIXED_LINES = 3;
+
+const ZIP_LOCAL_FILE_SIGNATURE = 0x04034b50;
+const ZIP_CENTRAL_DIRECTORY_SIGNATURE = 0x02014b50;
+const ZIP_END_SIGNATURE = 0x06054b50;
+const ZIP_VERSION = 20;
+const ZIP_FLAG_UTF8 = 0x0800;
+const DOS_HOUR_SHIFT = 11;
+const DOS_MINUTE_SHIFT = 5;
+const DOS_SECOND_DIVISOR = 2;
+const DOS_YEAR_BASE = 1980;
+const DOS_YEAR_SHIFT = 9;
+const DOS_MONTH_SHIFT = 5;
+const TEXT_WIDTH_NARROW = 1;
+const TEXT_WIDTH_WIDE = 2;
+const XLSX_COLUMN_LETTER_COUNT = 26;
+const XLSX_COLUMN_FIRST_LETTER_CODE = 65;
+const XLSX_COLUMN_MIN_WIDTH = 6;
+const XLSX_COLUMN_MAX_WIDTH = 255;
+const XLSX_COLUMN_WIDTH_RATIO = 1.05;
+const XLSX_COLUMN_PADDING = 2;
+const XLSX_SHEET_NAME_MAX_LENGTH = 31;
+const XLSX_STYLE_NORMAL = 0;
+const XLSX_STYLE_TITLE = 1;
+const XLSX_STYLE_HEADER = 2;
+
+const UI_SETTINGS = [
+    'requestKeyBytes'      => REQUEST_KEY_BYTES,
+    'autosaveIntervalMs'   => 60000,
+    'submitResetMs'        => 30000,
+    'fetchTimeoutMs'       => 30000,
+    'tagPickerMaxItems'    => 50,
+    'tabMinSections'       => 2,
+    'httpForbidden'        => HTTP_FORBIDDEN,
+    'hexRadix'             => 16,
+    'hexByteDigits'        => 2,
+];

@@ -1,15 +1,15 @@
 <?php
 ?>
 <section class="card">
-  <p><a href="<?= h(url('/index.php')) ?>"><?= h(t('G00', 'back_home_arrow')) ?></a></p>
+  <p><a href="<?= h(url(PATH_INDEX)) ?>"><?= h(t('G00', 'back_home_arrow')) ?></a></p>
   <h1><?= h(t('G20', 'title')) ?></h1>
   <p class="note"><?= h($reviewableDepartmentById ? t('G20', 'lead.reviewer') : t('G20', 'lead.own')) ?></p>
-  <form method="get" action="<?= h(url('/reports/search.php')) ?>" class="form search-form">
+  <form method="get" action="<?= h(url(PATH_REPORTS_SEARCH)) ?>" class="form search-form">
     <input type="hidden" name="search" value="1">
     <label><?= h(t('G20', 'period')) ?></label>
     <div class="filters period-range">
-      <input type="month" name="from" value="<?= h($periodFrom) ?>" min="<?= h(report_oldest_kept_period()) ?>" max="<?= h(date('Y-m')) ?>" aria-label="<?= h(t('G20', 'period_from')) ?>"> <?= h(t('G00', 'range_mark')) ?>
-      <input type="month" name="to" value="<?= h($periodTo) ?>" min="<?= h(report_oldest_kept_period()) ?>" max="<?= h(date('Y-m')) ?>" aria-label="<?= h(t('G20', 'period_to')) ?>">
+      <input type="month" name="from" value="<?= h($periodFrom) ?>" min="<?= h(report_oldest_kept_period()) ?>" max="<?= h(date(FORMAT_PERIOD)) ?>" aria-label="<?= h(t('G20', 'period_from')) ?>"> <?= h(t('G00', 'range_mark')) ?>
+      <input type="month" name="to" value="<?= h($periodTo) ?>" min="<?= h(report_oldest_kept_period()) ?>" max="<?= h(date(FORMAT_PERIOD)) ?>" aria-label="<?= h(t('G20', 'period_to')) ?>">
     </div>
     <?php if ($reviewableDepartmentById): ?>
       <label><?= h(t('G20', 'scope')) ?></label>
@@ -21,7 +21,7 @@
       <input type="hidden" name="scope" value="mine">
     <?php endif; ?>
     <label for="search-keyword"><?= h(t('G20', 'keyword_label')) ?></label>
-    <input type="text" id="search-keyword" name="q" value="<?= h($keywordText) ?>" maxlength="50" placeholder="<?= h(t('G20', 'keyword_example')) ?>">
+    <input type="text" id="search-keyword" name="q" value="<?= h($keywordText) ?>" maxlength="<?= SEARCH_KEYWORD_MAX_LENGTH ?>" placeholder="<?= h(t('G20', 'keyword_example')) ?>">
     <button type="submit" class="primary"><?= h(t('G20', 'search_button')) ?></button>
   </form>
 </section>
@@ -33,11 +33,11 @@
   <?php if (!$searchResult['resultList']): ?>
     <p><?= h_phrases(t('G20', 'no_results')) ?></p>
   <?php else: ?>
-    <h2><?= h_phrases(t('G20', 'result_count', ['count' => count($searchResult['resultList'])])) ?><?= count($searchResult['resultList']) >= 200 ? ' ' . h(t('G20', 'limit_note')) : '' ?></h2>
+    <h2><?= h_phrases(t('G20', 'result_count', ['count' => count($searchResult['resultList'])])) ?><?= count($searchResult['resultList']) >= SEARCH_RESULT_LIMIT ? ' ' . h(t('G20', 'limit_note')) : '' ?></h2>
     <ul class="list search-result-list">
       <?php foreach ($searchResult['resultList'] as $resultItem): ?>
         <li>
-          <a href="<?= h(url('/reports/view.php?id=' . $resultItem['reportId'])) ?>"><?= h(t('G20', 'result_heading', ['name' => $resultItem['ownerName'], 'period' => $resultItem['periodLabel']])) ?></a>
+          <a href="<?= h(url(PATH_REPORTS_VIEW . '?id=' . $resultItem['reportId'])) ?>"><?= h(t('G20', 'result_heading', ['name' => $resultItem['ownerName'], 'period' => $resultItem['periodLabel']])) ?></a>
           <span class="tag"><?= h($resultItem['statusLabel']) ?></span>
           <?php foreach ($resultItem['matchList'] as $matchItem): ?>
             <div class="comment-snippet"><span class="note"><?= h($matchItem['label']) ?>:</span> <?= h($matchItem['snippetText']) ?></div>

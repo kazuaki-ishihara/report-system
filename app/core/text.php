@@ -46,11 +46,11 @@ function str_len(string $s): int
     if (function_exists('mb_strlen')) {
         return mb_strlen($s, 'UTF-8');
     }
-    return (int) preg_match_all('/./us', $s);
+    return (int) preg_match_all(PATTERN_ANY_CHARACTER, $s);
 }
 
 function has_control_chars(string $s, bool $allowNewline = false): bool
 {
-    $pattern = $allowNewline ? '/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/' : '/[\x00-\x1F\x7F]/';
+    $pattern = $allowNewline ? '/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/' : PATTERN_CONTROL_CHARACTER;
     return preg_match($pattern, $s) === 1;
 }

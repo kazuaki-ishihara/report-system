@@ -1,15 +1,15 @@
 <?php
 $status = $report['status'] ?? null;
 $isProxy = $proxyContext !== null;
-$isDraft = $status === null || $status === 'draft';
+$isDraft = $status === null || $status === REPORT_STATUS_DRAFT;
 $err = function (string $k) use ($errors): ?string { return $errors[$k] ?? null; };
 ?>
 <section class="card">
   <?php if ($isProxy): ?>
-  <p><a href="<?= h(url('/reports/view.php?id=' . (int) $report['id'])) ?>"><?= h(t('G04', 'back_to_detail')) ?></a></p>
+  <p><a href="<?= h(url(PATH_REPORTS_VIEW . '?id=' . (int) $report['id'])) ?>"><?= h(t('G04', 'back_to_detail')) ?></a></p>
   <h1><?= h(t('G04', 'proxy_heading', ['name' => (string) $proxyContext['owner']['display_name'], 'period' => period_label($period)])) ?> <?= report_status_tag_html($status) ?> <span class="tag tag-open"><?= h(t('G04', 'proxy_badge')) ?></span></h1>
   <?php else: ?>
-  <p><a href="<?= h(url('/index.php')) ?>"><?= h(t('G00', 'back_home_arrow')) ?></a></p>
+  <p><a href="<?= h(url(PATH_INDEX)) ?>"><?= h(t('G00', 'back_home_arrow')) ?></a></p>
   <h1><?= h(t('G00', 'report_of_period', ['period' => period_label($period)])) ?> <?= report_status_tag_html($status) ?></h1>
   <?php endif; ?>
   <?php foreach ($notices as $n): ?>
@@ -19,8 +19,8 @@ $err = function (string $k) use ($errors): ?string { return $errors[$k] ?? null;
     <div class="flash flash-error" role="alert"><?= h_lines($errors['general'] ?? t('G04', 'fix_required')) ?></div>
   <?php endif; ?>
   <?php if ($isDraft && !empty($state['carry_from']) && !$isProxy): ?>
-    <form method="post" action="<?= h(url('/reports/save.php')) ?>" class="unchanged-box"
-          data-confirm="<?= h($status === 'draft' ? msg('confirm.submit_unchanged') : msg('confirm.submit_unchanged')) ?>">
+    <form method="post" action="<?= h(url(PATH_REPORTS_SAVE)) ?>" class="unchanged-box"
+          data-confirm="<?= h($status === REPORT_STATUS_DRAFT ? msg('confirm.submit_unchanged') : msg('confirm.submit_unchanged')) ?>">
       <?= form_hidden() ?>
       <input type="hidden" name="period" value="<?= h($period) ?>">
       <p><?= h_phrases(t('G04', 'unchanged_note')) ?></p>
@@ -28,7 +28,7 @@ $err = function (string $k) use ($errors): ?string { return $errors[$k] ?? null;
     </form>
   <?php endif; ?>
   <?php if ($isDraft && $copySources): ?>
-    <form method="get" action="<?= h(url('/reports/edit.php')) ?>" class="copy-box"
+    <form method="get" action="<?= h(url(PATH_REPORTS_EDIT)) ?>" class="copy-box"
           data-confirm="<?= h(msg('confirm.copy_report')) ?>">
       <input type="hidden" name="period" value="<?= h($period) ?>">
       <label for="copy_from"><?= h(t('G04', 'copy_heading')) ?></label>
@@ -41,11 +41,11 @@ $err = function (string $k) use ($errors): ?string { return $errors[$k] ?? null;
       <p class="note"><?= h_phrases(t('G04', 'copy_note')) ?></p>
     </form>
   <?php endif; ?>
-  <?php if ($status === 'submitted' && !$isProxy): ?>
+  <?php if ($status === REPORT_STATUS_SUBMITTED && !$isProxy): ?>
     <p class="note"><?= h_phrases(t('G04', 'submitted_note')) ?></p>
   <?php endif; ?>
 
-  <form method="post" action="<?= h(url('/reports/save.php')) ?>" class="form report-form" id="report-form"
+  <form method="post" action="<?= h(url(PATH_REPORTS_SAVE)) ?>" class="form report-form" id="report-form"
         data-autosave="<?= $isDraft ? '1' : '0' ?>" data-leave-warn="1"
         data-unsaved="<?= ($errors || !empty($state['copy_from']) || !empty($state['unsaved'])) ? '1' : '0' ?>">
     <?= form_hidden() ?>
@@ -86,15 +86,15 @@ $err = function (string $k) use ($errors): ?string { return $errors[$k] ?? null;
     </div>
   </form>
 
-  <?php if ($status === 'submitted' && !$isProxy): ?>
-    <form method="post" action="<?= h(url('/reports/save.php')) ?>" class="inline" data-confirm="<?= h(msg('confirm.withdraw')) ?>">
+  <?php if ($status === REPORT_STATUS_SUBMITTED && !$isProxy): ?>
+    <form method="post" action="<?= h(url(PATH_REPORTS_SAVE)) ?>" class="inline" data-confirm="<?= h(msg('confirm.withdraw')) ?>">
       <?= form_hidden() ?>
       <input type="hidden" name="period" value="<?= h($period) ?>">
       <button type="submit" name="action" value="withdraw"><?= h(t('G04', 'withdraw')) ?></button>
     </form>
-    <a href="<?= h(url('/reports/view.php?id=' . (int) $report['id'])) ?>"><?= h(t('G04', 'view_comments_and_checks')) ?></a>
-  <?php elseif ($status === 'draft' && !$isProxy): ?>
-    <form method="post" action="<?= h(url('/reports/save.php')) ?>" class="inline" data-confirm="<?= h(msg('confirm.delete_draft')) ?>">
+    <a href="<?= h(url(PATH_REPORTS_VIEW . '?id=' . (int) $report['id'])) ?>"><?= h(t('G04', 'view_comments_and_checks')) ?></a>
+  <?php elseif ($status === REPORT_STATUS_DRAFT && !$isProxy): ?>
+    <form method="post" action="<?= h(url(PATH_REPORTS_SAVE)) ?>" class="inline" data-confirm="<?= h(msg('confirm.delete_draft')) ?>">
       <?= form_hidden() ?>
       <input type="hidden" name="period" value="<?= h($period) ?>">
       <button type="submit" name="action" value="delete" class="danger"><?= h(t('G04', 'delete_draft')) ?></button>

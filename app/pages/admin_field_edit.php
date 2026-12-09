@@ -15,7 +15,7 @@ $field = null;
 if ($id !== null) {
     $field = db_one('SELECT * FROM report_fields WHERE id = ?', [$id]);
     if ($field === null) {
-        error_page(404);
+        error_page(HTTP_NOT_FOUND);
     }
 }
 $used = $field !== null && db_val('SELECT 1 FROM report_field_values WHERE field_id = ? LIMIT 1', [(int) $field['id']]) !== null;
@@ -33,9 +33,9 @@ if (is_post()) {
         $flags[$flagName] = ($_POST[$flagName] ?? '') === '1' ? 1 : 0;
     }
 
-    validate_text($label, t('G12', 'label'), 60, true, $errors);
-    validate_text($help, t('G12', 'help_text'), 300, false, $errors, true);
-    validate_text($placeholder, t('G12', 'placeholder'), 100, false, $errors);
+    validate_text($label, t('G12', 'label'), FIELD_LABEL_MAX_LENGTH, true, $errors);
+    validate_text($help, t('G12', 'help_text'), FIELD_HELP_MAX_LENGTH, false, $errors, true);
+    validate_text($placeholder, t('G12', 'placeholder'), FIELD_PLACEHOLDER_MAX_LENGTH, false, $errors);
     if (!isset(FIELD_TYPES[$type])) {
         $errors[] = msg('error.field_type_invalid');
     }
@@ -53,22 +53,22 @@ if (is_post()) {
             } while (db_val('SELECT 1 FROM report_fields WHERE code = ?', [$code]) !== null);
         }
         $newFieldCode = $code;
-        if (preg_match('/\A[a-z][a-z0-9_]{2,39}\z/', $code) !== 1) {
+        if (preg_match(PATTERN_FIELD_CODE, $code) !== 1) {
             $errors[] = msg('error.field_code_rule');
         } elseif (db_val('SELECT 1 FROM report_fields WHERE code = ?', [$code]) !== null) {
             $errors[] = msg('error.field_code_taken');
         }
     }
 
-    if ($field !== null && $used && (string) $field['field_type'] !== $type && !($field['field_type'] === 'single_text' && $type === 'multi_text')) {
+    if ($field !== null && $used && (string) $field['field_type'] !== $type && !($field['field_type'] === FIELD_TYPE_SINGLE_TEXT && $type === FIELD_TYPE_MULTI_TEXT)) {
         $errors[] = msg('error.field_type_locked');
     }
 
     $settings = [];
     $maxLengthText = post_str('max_length');
     if ($maxLengthText !== '') {
-        if (preg_match('/\A\d+\z/', $maxLengthText) !== 1 || (int) $maxLengthText < 1 || (int) $maxLengthText > 10000) {
-            $errors[] = msg('error.number_range', ['label' => t('G12', 'max_length'), 'min' => 1, 'max' => 10000]);
+        if (preg_match(PATTERN_DIGITS, $maxLengthText) !== 1 || (int) $maxLengthText < FIELD_MAX_LENGTH_MIN || (int) $maxLengthText > FIELD_MAX_LENGTH_LIMIT) {
+            $errors[] = msg('error.number_range', ['label' => t('G12', 'max_length'), 'min' => FIELD_MAX_LENGTH_MIN, 'max' => FIELD_MAX_LENGTH_LIMIT]);
         } else {
             $settings['max_length'] = (int) $maxLengthText;
         }
@@ -100,7 +100,7 @@ if (is_post()) {
             return $fieldId;
         });
         flash('success', msg('info.field_saved'));
-        rk_done('/admin/fields.php');
+        rk_done(PATH_ADMIN_FIELDS);
     }
     rk_cancel();
 }

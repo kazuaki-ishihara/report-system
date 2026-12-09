@@ -14,7 +14,7 @@ $lastTemplateIndex = count($templateList) - 1;
         <form method="post" action="<?= h(url($selfPath)) ?>" class="message-form">
           <?= form_hidden() ?>
           <input type="hidden" name="template_id" value="<?= (int) $template['id'] ?>">
-          <textarea name="body" maxlength="300" rows="2" aria-label="<?= h(t('G19', 'template')) ?> <?= $templateIndex + 1 ?>"><?= h($template['body']) ?></textarea>
+          <textarea name="body" maxlength="<?= COMMENT_TEMPLATE_MAX_LENGTH ?>" rows="<?= COMMENT_TEMPLATE_EDIT_ROWS ?>" aria-label="<?= h(t('G19', 'template')) ?> <?= $templateIndex + 1 ?>"><?= h($template['body']) ?></textarea>
           <button type="submit" name="action" value="update" class="small"><?= h(t('G00', 'save')) ?></button>
           <button type="submit" name="action" value="move_up" class="small" <?= $templateIndex === 0 ? 'disabled' : '' ?>><?= h(t('G00', 'move_up')) ?></button>
           <button type="submit" name="action" value="move_down" class="small" <?= $templateIndex === $lastTemplateIndex ? 'disabled' : '' ?>><?= h(t('G00', 'move_down')) ?></button>
@@ -30,7 +30,7 @@ $lastTemplateIndex = count($templateList) - 1;
     <form method="post" action="<?= h(url($selfPath)) ?>" class="form" data-leave-warn="1">
       <?= form_hidden() ?>
       <label for="new-template-body"><?= h(t('G19', 'template_label')) ?></label>
-      <textarea id="new-template-body" name="body" maxlength="300" rows="3" placeholder="<?= h(t('G19', 'template_example')) ?>"><?= h($typedBodyText) ?></textarea>
+      <textarea id="new-template-body" name="body" maxlength="<?= COMMENT_TEMPLATE_MAX_LENGTH ?>" rows="<?= COMMENT_TEMPLATE_NEW_ROWS ?>" placeholder="<?= h(t('G19', 'template_example')) ?>"><?= h($typedBodyText) ?></textarea>
       <button type="submit" name="action" value="add" class="primary"><?= h(t('G19', 'add_button')) ?></button>
     </form>
   <?php endif; ?>

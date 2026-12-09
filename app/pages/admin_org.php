@@ -18,11 +18,11 @@ if (is_post()) {
 
     if ($action === 'dept_save') {
         $departmentName = post_str('name');
-        validate_text($departmentName, t('G14', 'department_name'), 40, true, $errors);
+        validate_text($departmentName, t('G14', 'department_name'), DEPARTMENT_NAME_MAX_LENGTH, true, $errors);
         if (!$errors) {
             db_exec('UPDATE departments SET name = ?, updated_at = ? WHERE id = ?', [$departmentName, now(), $departmentId]);
             flash('success', msg('info.saved'));
-            rk_done('/admin/org.php?tab=department');
+            rk_done(PATH_ADMIN_ORG . '?tab=department');
         }
         rk_cancel();
 
@@ -30,19 +30,19 @@ if (is_post()) {
         $finalUserIdText = post_str('final_user_id');
         $finalUserId = null;
         if ($finalUserIdText !== '') {
-            if (preg_match('/\A\d{1,10}\z/', $finalUserIdText) !== 1
+            if (preg_match(PATTERN_ID_TEXT, $finalUserIdText) !== 1
                 || db_one('SELECT id FROM users WHERE id = ? AND is_active = 1 AND department_id = ?', [(int) $finalUserIdText, $departmentId]) === null) {
-                error_page(400);
+                error_page(HTTP_BAD_REQUEST);
             }
             if (specialist_title_of((int) $finalUserIdText) !== '') {
-                error_page(400, msg('error.specialist_cannot_review'));
+                error_page(HTTP_BAD_REQUEST, msg('error.specialist_cannot_review'));
             }
             $finalUserId = (int) $finalUserIdText;
         }
         $isRoleTitleMismatch = $finalUserId !== null && !role_title_fits_final((string) db_val('SELECT role_title FROM users WHERE id = ?', [$finalUserId]));
         if ($isRoleTitleMismatch && post_str('role_mismatch_ok') !== '1' && !is_final_reviewer_of($finalUserId, $departmentId)) {
             rk_cancel();
-            redirect('/admin/org.php?tab=department&final_check=' . $finalUserId . '#dept-final');
+            redirect(PATH_ADMIN_ORG . '?tab=department&final_check=' . $finalUserId . '#dept-final');
         }
         tx(function () use ($departmentId, $finalUserId): void {
             db_exec('DELETE FROM department_reviewers WHERE department_id = ? AND is_final = 1', [$departmentId]);
@@ -52,10 +52,10 @@ if (is_post()) {
             }
         });
         flash('success', $finalUserId === null ? msg('info.final_removed') : msg('info.final_saved'));
-        rk_done('/admin/org.php?tab=department#dept-final');
+        rk_done(PATH_ADMIN_ORG . '?tab=department#dept-final');
 
     } else {
-        error_page(400);
+        error_page(HTTP_BAD_REQUEST);
     }
 }
 

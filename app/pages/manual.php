@@ -6,12 +6,12 @@ $user = page_start();
 
 if (isset($_GET['image'])) {
     $imageName = get_str('image');
-    if (preg_match('/\A[A-Za-z0-9_\-]{1,80}\.png\z/', $imageName) !== 1 || !isset(manual_image_names()[$imageName])) {
-        error_page(404);
+    if (preg_match(PATTERN_MANUAL_IMAGE_NAME, $imageName) !== 1 || !isset(manual_image_names()[$imageName])) {
+        error_page(HTTP_NOT_FOUND);
     }
-    $imagePath = manual_directory() . '/images/' . $imageName;
+    $imagePath = manual_directory() . '/' . MANUAL_IMAGE_DIRECTORY_NAME . '/' . $imageName;
     if (!is_file($imagePath)) {
-        error_page(404);
+        error_page(HTTP_NOT_FOUND);
     }
     header('Content-Type: image/png');
     header('Content-Length: ' . (string) filesize($imagePath));
@@ -21,7 +21,7 @@ if (isset($_GET['image'])) {
 
 $manualHtml = manual_html();
 if ($manualHtml === null) {
-    error_page(404, msg('error.manual_missing'));
+    error_page(HTTP_NOT_FOUND, msg('error.manual_missing'));
 }
 $pageHtml = manual_page_html($manualHtml);
 header('Content-Type: text/html; charset=UTF-8');

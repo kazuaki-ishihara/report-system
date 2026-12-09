@@ -18,14 +18,14 @@ $isSearchRequested = isset($_GET['search']);
 
 $errorTextList = [];
 if (!is_valid_period($periodFrom) || !is_valid_period($periodTo)) {
-    error_page(400);
+    error_page(HTTP_BAD_REQUEST);
 }
 if (!report_period_in_range($periodFrom) || !report_period_in_range($periodTo)) {
     $errorTextList[] = msg('error.period_out_of_range');
 } elseif ($periodFrom > $periodTo) {
     $errorTextList[] = msg('error.search_period_order');
 }
-validate_text($keywordText, t('G20', 'keyword'), 50, false, $errorTextList);
+validate_text($keywordText, t('G20', 'keyword'), SEARCH_KEYWORD_MAX_LENGTH, false, $errorTextList);
 
 $searchDepartmentIdList = array_map('intval', array_keys($reviewableDepartmentById));
 

@@ -4,15 +4,15 @@ $threadStatusLabelByCode = ['open' => t('G00', 'thread.open'), 'answered' => t('
 $statusFilterLabelByName = ['unresolved' => t('G18', 'filter.unresolved'), 'open' => t('G00', 'thread.open'), 'answered' => t('G00', 'thread.answered'), 'resolved' => t('G00', 'thread.resolved')];
 ?>
 <section class="card">
-  <p><a href="<?= h(url('/index.php')) ?>"><?= h(t('G00', 'back_home_arrow')) ?></a></p>
+  <p><a href="<?= h(url(PATH_INDEX)) ?>"><?= h(t('G00', 'back_home_arrow')) ?></a></p>
   <h1><?= h(t('G18', 'title')) ?></h1>
   <nav class="tabs">
     <?php if ($isReviewer || $tabName === 'sent'): ?>
-      <a href="<?= h(url('/reports/comments.php?tab=sent&status=' . rawurlencode($statusFilterName))) ?>" class="<?= $tabName === 'sent' ? 'active' : '' ?>"><?= h(t('G18', 'tab.sent')) ?></a>
+      <a href="<?= h(url(PATH_REPORTS_COMMENTS . '?tab=sent&status=' . rawurlencode($statusFilterName))) ?>" class="<?= $tabName === 'sent' ? 'active' : '' ?>"><?= h(t('G18', 'tab.sent')) ?></a>
     <?php endif; ?>
-    <a href="<?= h(url('/reports/comments.php?tab=received&status=' . rawurlencode($statusFilterName))) ?>" class="<?= $tabName === 'received' ? 'active' : '' ?>"><?= h(t('G18', 'tab.received')) ?></a>
+    <a href="<?= h(url(PATH_REPORTS_COMMENTS . '?tab=received&status=' . rawurlencode($statusFilterName))) ?>" class="<?= $tabName === 'received' ? 'active' : '' ?>"><?= h(t('G18', 'tab.received')) ?></a>
   </nav>
-  <form method="get" action="<?= h(url('/reports/comments.php')) ?>" class="filters">
+  <form method="get" action="<?= h(url(PATH_REPORTS_COMMENTS)) ?>" class="filters">
     <input type="hidden" name="tab" value="<?= h($tabName) ?>">
     <select name="status" aria-label="<?= h(t('G18', 'status')) ?>">
       <?php foreach ($statusFilterLabelByName as $filterName => $filterLabel): ?>
@@ -29,8 +29,8 @@ $statusFilterLabelByName = ['unresolved' => t('G18', 'filter.unresolved'), 'open
     <ul class="list comment-list">
       <?php foreach ($commentItemList as $commentItem): ?>
         <li>
-          <a href="<?= h(url('/reports/view.php?id=' . $commentItem['reportId'] . '#comment-' . $commentItem['commentId'])) ?>">
-            <span class="tag <?= $commentItem['threadStatus'] === 'open' ? 'tag-open' : '' ?>"><?= h($threadStatusLabelByCode[$commentItem['threadStatus']] ?? '') ?></span>
+          <a href="<?= h(url(PATH_REPORTS_VIEW . '?id=' . $commentItem['reportId'] . '#comment-' . $commentItem['commentId'])) ?>">
+            <span class="tag <?= $commentItem['threadStatus'] === COMMENT_THREAD_OPEN ? 'tag-open' : '' ?>"><?= h($threadStatusLabelByCode[$commentItem['threadStatus']] ?? '') ?></span>
             <?= h(t('G18', 'item_heading', ['name' => $commentItem['ownerName'], 'period' => $commentItem['periodLabel'], 'target' => $commentItem['targetLabel']])) ?>
           </a>
           <span class="note">
@@ -41,6 +41,6 @@ $statusFilterLabelByName = ['unresolved' => t('G18', 'filter.unresolved'), 'open
         </li>
       <?php endforeach; ?>
     </ul>
-    <?php if (count($commentItemList) >= 200): ?><p class="note"><?= h_phrases(t('G18', 'limit_note')) ?></p><?php endif; ?>
+    <?php if (count($commentItemList) >= COMMENT_LIST_LIMIT): ?><p class="note"><?= h_phrases(t('G18', 'limit_note')) ?></p><?php endif; ?>
   <?php endif; ?>
 </section>

@@ -8,7 +8,7 @@ $uid = (int) $user['id'];
 $id = input_id('id');
 $report = report_find($id);
 if ($report === null || !can_view_report($user, $report)) {
-    error_page(404);
+    error_page(HTTP_NOT_FOUND);
 }
 $owner = db_one('SELECT id, display_name, login_id FROM users WHERE id = ?', [(int) $report['user_id']]);
 $isOwner = (int) $report['user_id'] === $uid;
@@ -70,7 +70,7 @@ foreach (db_all('SELECT h.*, u.display_name AS author FROM report_value_history 
 
 $previousComparison = report_previous_comparison($user, (int) $report['user_id'], (string) $report['period']);
 
-$canComment = !$isOwner && $isReviewer && $report['status'] !== 'draft';
+$canComment = !$isOwner && $isReviewer && $report['status'] !== REPORT_STATUS_DRAFT;
 
 render('report_view', [
     'commentTemplateList' => comment_template_can_use($user) ? comment_template_rows($uid) : [],

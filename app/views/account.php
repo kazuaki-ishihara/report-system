@@ -10,7 +10,7 @@ $full = (int) $user['must_change_password'] !== 1;
     <?php if ((int) $user['must_change_password'] === 1): ?>
       <p><?= h_phrases(t('G16', 'temp_password_notice')) ?></p>
     <?php endif; ?>
-    <form method="post" action="<?= h(url('/account.php')) ?>" class="form">
+    <form method="post" action="<?= h(url(PATH_ACCOUNT)) ?>" class="form">
       <?= form_hidden(false) ?>
       <input type="hidden" name="action" value="password_change">
       <?php if ((int) $user['must_change_password'] !== 1): ?>
@@ -19,11 +19,11 @@ $full = (int) $user['must_change_password'] !== 1;
       <?php endif; ?>
       <label for="new_password"><?= h(t('G16', 'new_password', ['min' => (int) cfg('password_min_length')])) ?></label>
       <div class="password-field">
-        <input id="new_password" name="new_password" type="password" autocomplete="new-password" maxlength="200" required>
+        <input id="new_password" name="new_password" type="password" autocomplete="new-password" maxlength="<?= PASSWORD_INPUT_MAX_LENGTH ?>" required>
         <button type="button" class="toggle-password" data-target="new_password"><?= h(t('G00', 'show')) ?></button>
       </div>
       <label for="new_password_confirm"><?= h(t('G16', 'new_password_confirm')) ?></label>
-      <input id="new_password_confirm" name="new_password_confirm" type="password" autocomplete="new-password" maxlength="200" required>
+      <input id="new_password_confirm" name="new_password_confirm" type="password" autocomplete="new-password" maxlength="<?= PASSWORD_INPUT_MAX_LENGTH ?>" required>
       <button type="submit" class="primary"><?= h(t('G16', 'change_button')) ?></button>
     </form>
 

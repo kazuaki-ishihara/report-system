@@ -3,14 +3,14 @@
 declare(strict_types=1);
 
 if (PHP_SAPI !== 'cli') {
-    http_response_code(404);
+    http_response_code(HTTP_NOT_FOUND);
     exit;
 }
 require __DIR__ . '/../bootstrap.php';
 
 $fieldDefinitionList = [];
-foreach (array_slice(file(APP_DIR . '/resources/seed_fields.tsv', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES), 1) as $seedLine) {
-    [$code, $label, $fieldType, $confidentiality, $carryOverFlag, $maxLength, $helpText] = explode("\t", rtrim($seedLine, "\r")) + array_fill(0, 7, '');
+foreach (array_slice(file(SEED_FIELDS_FILE, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES), 1) as $seedLine) {
+    [$code, $label, $fieldType, $confidentiality, $carryOverFlag, $maxLength, $helpText] = explode("\t", rtrim($seedLine, "\r")) + array_fill(0, SEED_FIELD_COLUMN_COUNT, '');
     $fieldDefinitionList[] = [$code, $label, $fieldType, $confidentiality, $carryOverFlag === '1', (int) $maxLength, $helpText];
 }
 
@@ -18,7 +18,7 @@ $insertedCodeList = tx(function () use ($fieldDefinitionList): array {
     $insertedCodeList = [];
     $sortOrder = 0;
     foreach ($fieldDefinitionList as [$code, $label, $fieldType, $confidentiality, $isCarryOver, $maxLength, $helpText]) {
-        $sortOrder += 10;
+        $sortOrder += SORT_ORDER_STEP;
         if (db_val('SELECT 1 FROM report_fields WHERE code = ?', [$code]) !== null) {
             continue;
         }

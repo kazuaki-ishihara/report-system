@@ -12,7 +12,7 @@ function reviewer_role_label(int $userId, string $roleTitle, bool $isFinal): str
     if ($isFinal) {
         return t('G00', 'final_reviewer');
     }
-    if (specialist_title_of($userId) === '' && in_array($roleTitle, ['', 'general', 'contract'], true)) {
+    if (specialist_title_of($userId) === '' && in_array($roleTitle, ['', ROLE_GENERAL, ROLE_CONTRACT], true)) {
         return t('G00', 'reviewer');
     }
     return display_role_title($userId, $roleTitle);
@@ -54,8 +54,6 @@ function is_final_reviewer_of(int $userId, int $departmentId): bool
     return db_val('SELECT 1 FROM department_reviewers WHERE user_id = ? AND department_id = ? AND is_final = 1', [$userId, $departmentId]) !== null;
 }
 
-const REPORT_RANK_BY_ROLE_TITLE = ['general' => 0, 'contract' => 0, 'chief' => 1, 'deputy' => 2, 'manager' => 3];
-
 function report_rank_of_title(string $roleTitle): int
 {
     return REPORT_RANK_BY_ROLE_TITLE[$roleTitle] ?? 0;
@@ -63,7 +61,7 @@ function report_rank_of_title(string $roleTitle): int
 
 function reviewer_report_rank(string $roleTitle, bool $isFinal): int
 {
-    return max(report_rank_of_title($roleTitle), report_rank_of_title($isFinal ? 'manager' : 'chief'));
+    return max(report_rank_of_title($roleTitle), report_rank_of_title($isFinal ? ROLE_MANAGER : ROLE_CHIEF));
 }
 
 function owner_report_rank(int $ownerUserId): int
@@ -72,7 +70,7 @@ function owner_report_rank(int $ownerUserId): int
     if (!isset($rankByUserId[$ownerUserId])) {
         $roleRank = 0;
         foreach (reviewer_departments($ownerUserId) as $isFinal) {
-            $roleRank = max($roleRank, report_rank_of_title($isFinal ? 'manager' : 'chief'));
+            $roleRank = max($roleRank, report_rank_of_title($isFinal ? ROLE_MANAGER : ROLE_CHIEF));
         }
         $rankByUserId[$ownerUserId] = max(report_rank_of_title(user_role_title($ownerUserId)), $roleRank);
     }
@@ -187,7 +185,7 @@ function can_view_report(array $user, array $report): bool
     if ((int) $report['user_id'] === $uid) {
         return true;
     }
-    if ($report['status'] === 'draft') {
+    if ($report['status'] === REPORT_STATUS_DRAFT) {
         return false;
     }
     return reviewer_can_see_report($uid, $report, false);

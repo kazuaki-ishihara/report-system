@@ -7,18 +7,18 @@ $uid = (int) $user['id'];
 
 $period = get_str('period');
 if (!is_valid_period($period)) {
-    error_page(400);
+    error_page(HTTP_BAD_REQUEST);
 }
 if (!report_period_in_range($period)) {
-    error_page(400, msg('error.report_period_out_of_range'));
+    error_page(HTTP_BAD_REQUEST, msg('error.report_period_out_of_range'));
 }
 
 $report = report_find_own($uid, $period);
-if ($report !== null && $report['status'] === 'confirmed') {
-    redirect('/reports/view.php?id=' . (int) $report['id']);
+if ($report !== null && $report['status'] === REPORT_STATUS_CONFIRMED) {
+    redirect(PATH_REPORTS_VIEW . '?id=' . (int) $report['id']);
 }
 if ($report === null && $user['department_id'] === null) {
-    error_page(400, msg('error.no_department'));
+    error_page(HTTP_BAD_REQUEST, msg('error.no_department'));
 }
 
 $notices = [];
@@ -36,8 +36,8 @@ if ($report !== null) {
 
 if (isset($_GET['copy_from'])) {
     $copySourceReportId = input_id('copy_from');
-    if ($report !== null && $report['status'] !== 'draft') {
-        error_page(400, msg('error.cannot_copy_to_submitted'));
+    if ($report !== null && $report['status'] !== REPORT_STATUS_DRAFT) {
+        error_page(HTTP_BAD_REQUEST, msg('error.cannot_copy_to_submitted'));
     }
     $copySourceReport = null;
     foreach (report_copy_sources($uid, $period) as $candidateSourceReport) {
@@ -46,7 +46,7 @@ if (isset($_GET['copy_from'])) {
         }
     }
     if ($copySourceReport === null) {
-        error_page(404);
+        error_page(HTTP_NOT_FOUND);
     }
     $copiedValues = report_copy_values($copySourceReportId, $fields, false);
     $state = ['report' => $copiedValues['values'], 'carry_from' => $state['carry_from'], 'copy_from' => $copySourceReportId];

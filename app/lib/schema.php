@@ -10,7 +10,7 @@ function schema_ensure(PDO $pdo): array
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         name TEXT NOT NULL UNIQUE,
         sort_order INTEGER NOT NULL DEFAULT 0,
-        close_day INTEGER CHECK (close_day BETWEEN 1 AND 31),
+        close_day INTEGER CHECK (close_day BETWEEN " . CLOSE_DAY_MIN . " AND " . CLOSE_DAY_MAX . "),
         is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL

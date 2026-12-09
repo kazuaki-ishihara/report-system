@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 function housekeeping_daily(): void
 {
-    $today = date('Y-m-d');
+    $today = date(FORMAT_DATE);
     $last = db_val("SELECT value FROM app_state WHERE name = 'housekeeping'");
     if ($last === $today) {
         return;
     }
     db_exec("INSERT INTO app_state (name, value) VALUES ('housekeeping', ?) ON CONFLICT(name) DO UPDATE SET value = excluded.value", [$today]);
-    $rkLimit = date('Y-m-d H:i:s', time() - 3600 * (int) cfg('request_key_hours'));
+    $rkLimit = date(FORMAT_DATETIME, time() - SECONDS_PER_HOUR * (int) cfg('request_key_hours'));
     db_exec('DELETE FROM request_keys WHERE created_at < ?', [$rkLimit]);
     try {
         foreach (retention_run() as $line) {
@@ -58,5 +58,5 @@ function retention_delete_reports(array $reportRowList): int
 
 function trash_limit(): string
 {
-    return date('Y-m-d H:i:s', strtotime('-' . (int) cfg('trash_days') . ' days'));
+    return date(FORMAT_DATETIME, strtotime('-' . (int) cfg('trash_days') . ' days'));
 }

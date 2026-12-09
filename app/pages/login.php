@@ -6,12 +6,12 @@ page_start(['auth' => 'none']);
 housekeeping_daily();
 
 if (($_SESSION['stage'] ?? '') === 'full' && session_user() !== null) {
-    redirect('/index.php');
+    redirect(PATH_INDEX);
 }
 
-$next = $_POST['next'] ?? ($_GET['next'] ?? '/index.php');
-if (!is_string($next) || !is_safe_local_path($next) || strpos($next, '/login.php') === 0) {
-    $next = '/index.php';
+$next = $_POST['next'] ?? ($_GET['next'] ?? PATH_INDEX);
+if (!is_string($next) || !is_safe_local_path($next) || strpos($next, PATH_LOGIN) === 0) {
+    $next = PATH_INDEX;
 }
 
 $errors = [];
@@ -35,7 +35,7 @@ if (is_post()) {
                 db_exec('UPDATE users SET password_hash = ? WHERE id = ?', [password_hash($password, PASSWORD_DEFAULT), (int) $user['id']]);
             }
             if (maintenance_blocks($user)) {
-                redirect('/login.php');
+                redirect(PATH_LOGIN);
             }
             session_login($user, 'full');
             redirect($next);

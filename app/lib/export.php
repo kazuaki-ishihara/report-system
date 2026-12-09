@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 function export_safe_cell(string $s): string
 {
-    if ($s !== '' && (strpos("=+-@\t\r", $s[0]) !== false || preg_match('/\A[\x{FF1D}\x{FF0B}\x{FF0D}\x{FF20}]/u', $s) === 1)) {
+    if ($s !== '' && (strpos("=+-@\t\r", $s[0]) !== false || preg_match(PATTERN_FULL_WIDTH_FORMULA_START, $s) === 1)) {
         return "'" . $s;
     }
     return $s;
@@ -33,17 +33,17 @@ function zip_store(array $files): string
     $data = '';
     $central = '';
     $offset = 0;
-    $time = (int) ((date('H') << 11) | (date('i') << 5) | (int) (date('s') / 2));
-    $date = (int) (((date('Y') - 1980) << 9) | (date('n') << 5) | date('j'));
+    $time = (int) ((date(FORMAT_HOUR) << DOS_HOUR_SHIFT) | (date(FORMAT_MINUTE) << DOS_MINUTE_SHIFT) | (int) (date(FORMAT_SECOND) / DOS_SECOND_DIVISOR));
+    $date = (int) (((date(FORMAT_YEAR) - DOS_YEAR_BASE) << DOS_YEAR_SHIFT) | (date(FORMAT_MONTH_NUMBER) << DOS_MONTH_SHIFT) | date(FORMAT_DAY_NUMBER));
     foreach ($files as $name => $content) {
         $crc = crc32($content);
         $len = strlen($content);
-        $local = pack('VvvvvvVVVvv', 0x04034b50, 20, 0x0800, 0, $time, $date, $crc, $len, $len, strlen($name), 0) . $name;
+        $local = pack('VvvvvvVVVvv', ZIP_LOCAL_FILE_SIGNATURE, ZIP_VERSION, ZIP_FLAG_UTF8, 0, $time, $date, $crc, $len, $len, strlen($name), 0) . $name;
         $data .= $local . $content;
-        $central .= pack('VvvvvvvVVVvvvvvVV', 0x02014b50, 20, 20, 0x0800, 0, $time, $date, $crc, $len, $len, strlen($name), 0, 0, 0, 0, 0, $offset) . $name;
+        $central .= pack('VvvvvvvVVVvvvvvVV', ZIP_CENTRAL_DIRECTORY_SIGNATURE, ZIP_VERSION, ZIP_VERSION, ZIP_FLAG_UTF8, 0, $time, $date, $crc, $len, $len, strlen($name), 0, 0, 0, 0, 0, $offset) . $name;
         $offset += strlen($local) + $len;
     }
-    $end = pack('VvvvvVVv', 0x06054b50, 0, 0, count($files), count($files), strlen($central), $offset, 0);
+    $end = pack('VvvvvVVv', ZIP_END_SIGNATURE, 0, 0, count($files), count($files), strlen($central), $offset, 0);
     return $data . $central . $end;
 }
 
@@ -51,14 +51,14 @@ function xlsx_text_width(string $text): int
 {
     $maxWidth = 0;
     foreach (explode("\n", str_replace("\r", '', $text)) as $line) {
-        $characterList = preg_split('//u', $line, -1, PREG_SPLIT_NO_EMPTY);
+        $characterList = preg_split(PATTERN_UTF8, $line, -1, PREG_SPLIT_NO_EMPTY);
         if ($characterList === false) {
             $maxWidth = max($maxWidth, strlen($line));
             continue;
         }
         $lineWidth = 0;
         foreach ($characterList as $character) {
-            $lineWidth += (strlen($character) === 1 || preg_match('/\A[\x{FF61}-\x{FF9F}]\z/u', $character) === 1) ? 1 : 2;
+            $lineWidth += (strlen($character) === 1 || preg_match(PATTERN_HALF_WIDTH_KATAKANA, $character) === 1) ? TEXT_WIDTH_NARROW : TEXT_WIDTH_WIDE;
         }
         $maxWidth = max($maxWidth, $lineWidth);
     }
@@ -70,9 +70,9 @@ function xlsx_col(int $i): string
     $s = '';
     $i++;
     while ($i > 0) {
-        $m = ($i - 1) % 26;
-        $s = chr(65 + $m) . $s;
-        $i = intdiv($i - 1, 26);
+        $m = ($i - 1) % XLSX_COLUMN_LETTER_COUNT;
+        $s = chr(XLSX_COLUMN_FIRST_LETTER_CODE + $m) . $s;
+        $i = intdiv($i - 1, XLSX_COLUMN_LETTER_COUNT);
     }
     return $s;
 }
@@ -80,15 +80,15 @@ function xlsx_col(int $i): string
 function export_xlsx(string $sheetName, array $headerLines, array $header, array $rows): string
 {
     $x = function (string $s): string {
-        $s = (string) preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F]/', '', $s);
+        $s = (string) preg_replace(PATTERN_EXPORT_CONTROL_CHARACTER, '', $s);
         return htmlspecialchars($s, ENT_XML1 | ENT_QUOTES, 'UTF-8');
     };
     $all = [];
     foreach ($headerLines as $hl) {
-        $all[] = ['cells' => [$hl], 'style' => 1];
+        $all[] = ['cells' => [$hl], 'style' => XLSX_STYLE_TITLE];
     }
-    $all[] = ['cells' => [], 'style' => 0];
-    $all[] = ['cells' => $header, 'style' => 2];
+    $all[] = ['cells' => [], 'style' => XLSX_STYLE_NORMAL];
+    $all[] = ['cells' => $header, 'style' => XLSX_STYLE_HEADER];
     $columnWidthList = [];
     foreach (array_merge([$header], $rows) as $cellList) {
         foreach (array_values($cellList) as $columnIndex => $cellValue) {
@@ -97,10 +97,10 @@ function export_xlsx(string $sheetName, array $headerLines, array $header, array
     }
     $columnXml = '';
     foreach ($columnWidthList as $columnIndex => $textWidth) {
-        $columnXml .= '<col min="' . ($columnIndex + 1) . '" max="' . ($columnIndex + 1) . '" width="' . min(255, max(6, (int) ceil($textWidth * 1.05) + 2)) . '" customWidth="1"/>';
+        $columnXml .= '<col min="' . ($columnIndex + 1) . '" max="' . ($columnIndex + 1) . '" width="' . min(XLSX_COLUMN_MAX_WIDTH, max(XLSX_COLUMN_MIN_WIDTH, (int) ceil($textWidth * XLSX_COLUMN_WIDTH_RATIO) + XLSX_COLUMN_PADDING)) . '" customWidth="1"/>';
     }
     foreach ($rows as $r) {
-        $all[] = ['cells' => $r, 'style' => 0];
+        $all[] = ['cells' => $r, 'style' => XLSX_STYLE_NORMAL];
     }
     $sheetRows = '';
     foreach ($all as $ri => $row) {
@@ -126,7 +126,7 @@ function export_xlsx(string $sheetName, array $headerLines, array $header, array
             . '</Relationships>',
         'xl/workbook.xml' => '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
             . '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
-            . '<sheets><sheet name="' . $x(mb_substr($sheetName, 0, 31)) . '" sheetId="1" r:id="rId1"/></sheets></workbook>',
+            . '<sheets><sheet name="' . $x(mb_substr($sheetName, 0, XLSX_SHEET_NAME_MAX_LENGTH)) . '" sheetId="1" r:id="rId1"/></sheets></workbook>',
         'xl/_rels/workbook.xml.rels' => '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
             . '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
             . '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'

@@ -20,7 +20,7 @@ if ($isReviewerOfDept) {
 }
 
 if (is_post()) {
-    error_page(400);
+    error_page(HTTP_BAD_REQUEST);
 }
 
 $filter = get_str('filter', 'all');
@@ -49,7 +49,7 @@ $stats = ['members' => count($rows), 'submitted' => 0, 'confirmed' => 0, 'unchec
 $list = [];
 $firstUnchecked = null;
 foreach ($rows as $r) {
-    $submitted = in_array($r['status'], ['submitted', 'confirmed'], true);
+    $submitted = in_array($r['status'], [REPORT_STATUS_SUBMITTED, REPORT_STATUS_CONFIRMED], true);
     $mine = (int) $r['user_id'] === $uid;
     $reportForPermission = $r['report_id'] === null ? null : [
         'id' => (int) $r['report_id'], 'user_id' => (int) $r['report_user_id'], 'department_id' => $r['report_department_id'],
@@ -65,7 +65,7 @@ foreach ($rows as $r) {
     if ($submitted) {
         $stats['submitted']++;
     }
-    if ($r['status'] === 'confirmed') {
+    if ($r['status'] === REPORT_STATUS_CONFIRMED) {
         $stats['confirmed']++;
     }
     if ($r['my_state'] === 'unchecked' || $r['my_state'] === 'updated') {
@@ -87,7 +87,7 @@ foreach ($rows as $r) {
     }
 }
 if ($filter === 'unchecked' && $firstUnchecked !== null && ($_GET['go'] ?? '') === '1') {
-    redirect('/reports/view.php?id=' . $firstUnchecked . '&seq=1');
+    redirect(PATH_REPORTS_VIEW . '?id=' . $firstUnchecked . '&seq=1');
 }
 
 render('status_index', [

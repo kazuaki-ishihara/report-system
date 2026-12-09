@@ -5,7 +5,7 @@ declare(strict_types=1);
 $user = page_start();
 $userId = (int) $user['id'];
 deny_unless(comment_template_can_use($user));
-$selfPath = '/admin/comment_templates.php';
+$selfPath = PATH_ADMIN_COMMENT_TEMPLATES;
 $errorTextList = [];
 $typedBodyText = '';
 
@@ -28,7 +28,7 @@ if (is_post()) {
     } else {
         $templateId = input_id('template_id', 'POST');
         if (!in_array($templateId, array_map('intval', array_column($templateList, 'id')), true)) {
-            error_page(404);
+            error_page(HTTP_NOT_FOUND);
         }
         if ($action === 'update') {
             $newBodyText = post_text('body');

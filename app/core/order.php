@@ -21,7 +21,7 @@ function order_save(array $orderedIdList, callable $saveSortOrder): void
 {
     tx(function () use ($orderedIdList, $saveSortOrder): void {
         foreach (array_values($orderedIdList) as $orderIndex => $orderedId) {
-            $saveSortOrder((int) $orderedId, ($orderIndex + 1) * 10);
+            $saveSortOrder((int) $orderedId, ($orderIndex + 1) * SORT_ORDER_STEP);
         }
     });
 }
@@ -38,5 +38,5 @@ function order_move(array $orderedIdList, int $targetId, string $direction, call
 
 function order_next($lastSortOrder): int
 {
-    return (int) ($lastSortOrder ?? 0) + 10;
+    return (int) ($lastSortOrder ?? 0) + SORT_ORDER_STEP;
 }

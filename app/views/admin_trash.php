@@ -16,7 +16,7 @@ foreach ($comments as $c) {
     <tbody>
     <?php foreach ($items as $it): ?>
       <tr><td><?= h($it[0]) ?></td><td><?= h($it[1]) ?></td><td><?= h($it[5] === '' ? '—' : $it[5]) ?></td><td><?= h(display_datetime((string) $it[2])) ?></td>
-        <td><form method="post" action="<?= h(url('/admin/trash.php')) ?>" class="inline"><?= form_hidden() ?>
+        <td><form method="post" action="<?= h(url(PATH_ADMIN_TRASH)) ?>" class="inline"><?= form_hidden() ?>
           <input type="hidden" name="id" value="<?= $it[4] ?>"><button type="submit" name="action" value="<?= h($it[3]) ?>" class="small"><?= h(t('G15', 'restore')) ?></button></form></td></tr>
     <?php endforeach; ?>
     </tbody>

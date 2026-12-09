@@ -54,7 +54,7 @@ function search_reports(array $viewer, array $condition): array
             'statusLabel' => report_status_label((string) $candidateReport['status']),
             'matchList'   => $matchList,
         ];
-        if (count($searchResult['resultList']) >= 200) {
+        if (count($searchResult['resultList']) >= SEARCH_RESULT_LIMIT) {
             break;
         }
     }
@@ -79,14 +79,14 @@ function search_keyword_matches(array $viewer, array $report, string $normalized
         if ($matchPosition === false) {
             continue;
         }
-        $snippetStart = max(0, $matchPosition - 20);
-        $snippetText = ($snippetStart > 0 ? '…' : '') . mb_substr(str_replace("\n", ' ', $searchedText), $snippetStart, 60, 'UTF-8')
-            . (mb_strlen($searchedText, 'UTF-8') > $snippetStart + 60 ? '…' : '');
+        $snippetStart = max(0, $matchPosition - SEARCH_SNIPPET_LEAD);
+        $snippetText = ($snippetStart > 0 ? '…' : '') . mb_substr(str_replace("\n", ' ', $searchedText), $snippetStart, SEARCH_SNIPPET_LENGTH, 'UTF-8')
+            . (mb_strlen($searchedText, 'UTF-8') > $snippetStart + SEARCH_SNIPPET_LENGTH ? '…' : '');
         $matchList[] = [
             'label'       => $field['label'],
             'snippetText' => $snippetText,
         ];
-        if (count($matchList) >= 5) {
+        if (count($matchList) >= SEARCH_MATCHES_PER_REPORT) {
             return $matchList;
         }
     }

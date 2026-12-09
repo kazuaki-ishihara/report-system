@@ -13,5 +13,5 @@ function cfg(string $key)
 
 function now(): string
 {
-    return date('Y-m-d H:i:s');
+    return date(FORMAT_DATETIME);
 }

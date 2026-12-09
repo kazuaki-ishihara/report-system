@@ -1,12 +1,12 @@
 <?php
 ?>
 <section class="card wide">
-  <p><a href="<?= h(url('/status/index.php?period=' . rawurlencode($period))) ?>"><?= h(t('G09', 'back_to_status')) ?></a></p>
+  <p><a href="<?= h(url(PATH_STATUS_INDEX . '?period=' . rawurlencode($period))) ?>"><?= h(t('G09', 'back_to_status')) ?></a></p>
   <h1><?= h(t('G09', 'title')) ?></h1>
-  <form method="get" action="<?= h(url('/status/compare.php')) ?>" class="filters">
-    <input type="month" name="period" value="<?= h($period) ?>" min="<?= h(report_oldest_kept_period()) ?>" max="<?= h(date('Y-m')) ?>" aria-label="<?= h(t('G09', 'period')) ?>">
+  <form method="get" action="<?= h(url(PATH_STATUS_COMPARE)) ?>" class="filters">
+    <input type="month" name="period" value="<?= h($period) ?>" min="<?= h(report_oldest_kept_period()) ?>" max="<?= h(date(FORMAT_PERIOD)) ?>" aria-label="<?= h(t('G09', 'period')) ?>">
     <button type="submit"><?= h(t('G00', 'show')) ?></button>
-    <?php if (!is_mobile_request()): ?><a class="button" href="<?= h(url('/export/index.php?period=' . rawurlencode($period))) ?>"><?= h(t('G09', 'to_export')) ?></a><?php endif; ?>
+    <?php if (!is_mobile_request()): ?><a class="button" href="<?= h(url(PATH_EXPORT_INDEX . '?period=' . rawurlencode($period))) ?>"><?= h(t('G09', 'to_export')) ?></a><?php endif; ?>
   </form>
 
   <?php if (!$data['rows']): ?>
@@ -20,7 +20,7 @@
       <tbody>
       <?php foreach ($data['rows'] as $r): ?>
         <tr>
-          <td><a href="<?= h(url('/reports/view.php?id=' . (int) $r['report_id'])) ?>"><?= h($r['name']) ?></a></td>
+          <td><a href="<?= h(url(PATH_REPORTS_VIEW . '?id=' . (int) $r['report_id'])) ?>"><?= h($r['name']) ?></a></td>
           <?php foreach ($data['columns'] as $f):
               $key = (int) $r['report_id'] . ':' . (int) $f['id']; ?>
             <td><?php if (isset($hasFree[$key])): ?><button type="button" class="small open-cell" data-cell="<?= h($key) ?>"><?= h(t('G09', 'open')) ?></button><span class="cell-text"></span><?php endif; ?></td>

@@ -23,7 +23,7 @@ function report_previous_value_html(array $comparison, array $field, string $cur
 
 function report_edit_render(array $user, string $period, ?array $report, array $fields, array $state, array $errors, array $notices = [], ?array $proxyContext = null): void
 {
-    $isDraft = $report === null || $report['status'] === 'draft';
+    $isDraft = $report === null || $report['status'] === REPORT_STATUS_DRAFT;
     $ownerUserId = $proxyContext !== null ? (int) $proxyContext['owner']['id'] : (int) $user['id'];
     render('report_edit', [
         'copySources' => $isDraft && $proxyContext === null ? report_copy_sources($ownerUserId, $period) : [],
@@ -42,6 +42,6 @@ function report_edit_render(array $user, string $period, ?array $report, array $
 
 function report_status_tag_html(?string $status): string
 {
-    $statusClassName = $status === null ? 'none' : (in_array($status, ['draft', 'submitted', 'confirmed'], true) ? $status : 'none');
+    $statusClassName = $status === null ? 'none' : (in_array($status, [REPORT_STATUS_DRAFT, REPORT_STATUS_SUBMITTED, REPORT_STATUS_CONFIRMED], true) ? $status : 'none');
     return '<span class="tag status-tag status-' . $statusClassName . '">' . h(report_status_label($status)) . '</span>';
 }

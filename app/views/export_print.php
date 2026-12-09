@@ -9,7 +9,7 @@ $nowrapClass = function (int $columnIndex) use ($nowrapColumnList): string {
     <p class="warn"><?= h($headerLines[0]) ?></p>
     <h1><?= h($headerLines[1]) ?></h1>
     <p class="note"><?= h($headerLines[2]) ?></p>
-    <?php for ($lineIndex = 3; $lineIndex < count($headerLines); $lineIndex++): ?>
+    <?php for ($lineIndex = EXPORT_HEADER_FIXED_LINES; $lineIndex < count($headerLines); $lineIndex++): ?>
     <p><?= h($headerLines[$lineIndex]) ?></p>
     <?php endfor; ?>
   </div>

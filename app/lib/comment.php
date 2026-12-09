@@ -2,10 +2,6 @@
 
 declare(strict_types=1);
 
-const REPORT_COMMENT_MAX_LENGTH = 1000;
-
-const REPORT_COMMENT_TYPE_LABELS = ['request' => 'comment_type.request', 'confirm' => 'comment_type.confirm', 'note' => 'comment_type.note'];
-
 function comment_insert(int $reportId, ?int $fieldId, int $userId, ?int $parentId, string $commentType, ?string $threadStatus, string $commentText): int
 {
     db_exec(
@@ -25,7 +21,7 @@ function comment_own_or_fail(int $commentId, int $reportId, int $userId): array
 {
     $commentRow = db_one('SELECT * FROM report_field_comments WHERE id = ? AND report_id = ?', [$commentId, $reportId]);
     if ($commentRow === null || $commentRow['deleted_at'] !== null) {
-        error_page(404);
+        error_page(HTTP_NOT_FOUND);
     }
     deny_unless((int) $commentRow['user_id'] === $userId);
     return $commentRow;
@@ -33,7 +29,7 @@ function comment_own_or_fail(int $commentId, int $reportId, int $userId): array
 
 function comment_set_thread_status(int $headCommentId, string $threadStatus, int $userId): void
 {
-    if ($threadStatus === 'resolved') {
+    if ($threadStatus === COMMENT_THREAD_RESOLVED) {
         db_exec("UPDATE report_field_comments SET thread_status = 'resolved', resolved_by = ?, resolved_at = ?, updated_at = ? WHERE id = ?", [$userId, now(), now(), $headCommentId]);
         return;
     }

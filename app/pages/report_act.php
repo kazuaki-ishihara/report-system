@@ -9,10 +9,10 @@ $action = post_action(['comment', 'reply', 'resolve', 'reopen', 'comment_edit', 
 $id = input_id('report_id', 'POST');
 $report = report_find($id);
 if ($report === null || !can_view_report($user, $report)) {
-    error_page(404);
+    error_page(HTTP_NOT_FOUND);
 }
-if ($report['status'] === 'draft') {
-    error_page(404);
+if ($report['status'] === REPORT_STATUS_DRAFT) {
+    error_page(HTTP_NOT_FOUND);
 }
 rk_begin('report.act.' . $action, $uid);
 
@@ -22,7 +22,7 @@ $isReviewer = !$isOwner && reviewer_can_see_report($uid, $report, false);
 $isExpectedReviewer = !$isOwner && in_array($uid, report_expected_reviewer_ids($report), true);
 deny_unless($isOwner || $isReviewer);
 $isFinal = reviewer_can_see_report($uid, $report, true, false);
-$back = '/reports/view.php?id=' . $id;
+$back = PATH_REPORTS_VIEW . '?id=' . $id;
 
 $readComment = function () use ($back): string {
     $text = post_text('comment');
@@ -40,14 +40,14 @@ switch ($action) {
         deny_unless(!$isOwner && $isReviewer);
         $type = post_str('comment_type');
         if (!isset(REPORT_COMMENT_TYPE_LABELS[$type])) {
-            error_page(400);
+            error_page(HTTP_BAD_REQUEST);
         }
         $fid = (int) post_str('field_id');
         if ($fid !== 0 && db_val('SELECT 1 FROM report_record_fields WHERE report_id = ? AND field_id = ?', [$id, $fid]) === null) {
-            error_page(400);
+            error_page(HTTP_BAD_REQUEST);
         }
         $text = $readComment();
-        $cid = comment_insert($id, $fid === 0 ? null : $fid, $uid, null, $type, $type === 'note' ? null : 'open', $text);
+        $cid = comment_insert($id, $fid === 0 ? null : $fid, $uid, null, $type, $type === COMMENT_TYPE_NOTE ? null : COMMENT_THREAD_OPEN, $text);
         flash('success', msg('info.commented'));
         rk_done($back . '#comment-' . $cid);
 
@@ -57,14 +57,14 @@ switch ($action) {
         $parentId = input_id('parent_id', 'POST');
         $head = db_one('SELECT * FROM report_field_comments WHERE id = ? AND report_id = ? AND parent_id IS NULL', [$parentId, $id]);
         if ($head === null) {
-            error_page(404);
+            error_page(HTTP_NOT_FOUND);
         }
         if ($action === 'reply') {
             $text = $readComment();
             $cid = tx(function () use ($id, $head, $uid, $text, $isOwner): int {
-                $cid = comment_insert($id, $head['field_id'] === null ? null : (int) $head['field_id'], $uid, (int) $head['id'], 'note', null, $text);
-                if ($isOwner && $head['thread_status'] === 'open') {
-                    comment_set_thread_status((int) $head['id'], 'answered', $uid);
+                $cid = comment_insert($id, $head['field_id'] === null ? null : (int) $head['field_id'], $uid, (int) $head['id'], COMMENT_TYPE_NOTE, null, $text);
+                if ($isOwner && $head['thread_status'] === COMMENT_THREAD_OPEN) {
+                    comment_set_thread_status((int) $head['id'], COMMENT_THREAD_ANSWERED, $uid);
                 }
                 return $cid;
             });
@@ -73,9 +73,9 @@ switch ($action) {
         }
         deny_unless((int) $head['user_id'] === $uid || $isFinal);
         if ($head['thread_status'] === null) {
-            error_page(400);
+            error_page(HTTP_BAD_REQUEST);
         }
-        comment_set_thread_status((int) $head['id'], $action === 'resolve' ? 'resolved' : 'open', $uid);
+        comment_set_thread_status((int) $head['id'], $action === 'resolve' ? COMMENT_THREAD_RESOLVED : COMMENT_THREAD_OPEN, $uid);
         flash('success', $action === 'resolve' ? msg('info.resolved') : msg('info.reopened'));
         rk_done($back . '#comment-' . (int) $head['id']);
 
@@ -107,10 +107,10 @@ switch ($action) {
             $nextId = review_next_unchecked_id($user, $deptId, (string) $report['period']);
             flash('success', msg('info.checked'));
             if ($nextId !== null) {
-                rk_done('/reports/view.php?id=' . (int) $nextId . '&seq=1');
+                rk_done(PATH_REPORTS_VIEW . '?id=' . (int) $nextId . '&seq=1');
             }
             flash('info', msg('info.no_more_unchecked'));
-            rk_done('/status/index.php?period=' . rawurlencode((string) $report['period']));
+            rk_done(PATH_STATUS_INDEX . '?period=' . rawurlencode((string) $report['period']));
         }
         flash('success', msg('info.checked'));
         rk_done($back);
@@ -118,11 +118,11 @@ switch ($action) {
     case 'confirm':
     case 'unconfirm':
         deny_unless($isFinal && !$isOwner);
-        if ($action === 'confirm' && $report['status'] !== 'submitted') {
-            error_page(400);
+        if ($action === 'confirm' && $report['status'] !== REPORT_STATUS_SUBMITTED) {
+            error_page(HTTP_BAD_REQUEST);
         }
-        if ($action === 'unconfirm' && $report['status'] !== 'confirmed') {
-            error_page(400);
+        if ($action === 'unconfirm' && $report['status'] !== REPORT_STATUS_CONFIRMED) {
+            error_page(HTTP_BAD_REQUEST);
         }
         tx(function () use ($action, $id, $uid, $report, $isOwner) {
             $now = now();
@@ -131,15 +131,15 @@ switch ($action) {
                 if (!$isOwner) {
                     review_mark_checked($id, $uid, (int) $report['revision'], $now);
                 }
-                report_status_history_add($id, 'submitted', 'confirmed', $uid, $now);
+                report_status_history_add($id, REPORT_STATUS_SUBMITTED, REPORT_STATUS_CONFIRMED, $uid, $now);
             } else {
                 db_exec("UPDATE report_records SET status = 'submitted', confirmed_by = NULL, confirmed_at = NULL, updated_at = ? WHERE id = ?", [$now, $id]);
-                report_status_history_add($id, 'confirmed', 'submitted', $uid, $now);
+                report_status_history_add($id, REPORT_STATUS_CONFIRMED, REPORT_STATUS_SUBMITTED, $uid, $now);
             }
         });
         flash('success', $action === 'confirm' ? msg('info.confirmed') : msg('info.unconfirmed'));
         rk_done($back);
 
     default:
-        error_page(400);
+        error_page(HTTP_BAD_REQUEST);
 }

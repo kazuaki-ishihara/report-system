@@ -2,12 +2,6 @@
 
 declare(strict_types=1);
 
-const TEXT_MASTER_FILES = [
-    'screens'      => 'screens.tsv',
-    'screen_items' => 'screen_items.tsv',
-    'messages'     => 'messages.tsv',
-];
-
 function text_master_unescape(string $cell): string
 {
     return strtr($cell, ['\\n' => "\n", '\\t' => "\t", '\\\\' => '\\']);
@@ -15,7 +9,7 @@ function text_master_unescape(string $cell): string
 
 function text_master_file_rows(string $masterName): array
 {
-    $path = APP_DIR . '/resources/' . TEXT_MASTER_FILES[$masterName];
+    $path = RESOURCES_DIR . '/' . TEXT_MASTER_FILES[$masterName];
     if (!is_file($path)) {
         return [];
     }

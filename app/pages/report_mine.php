@@ -5,7 +5,7 @@ declare(strict_types=1);
 $user = page_start();
 $uid = (int) $user['id'];
 $page = isset($_GET['page']) ? input_id('page') : 1;
-$per = 12;
+$per = REPORT_MINE_PAGE_SIZE;
 
 $rows = db_all(
     "SELECT r.id, r.user_id, r.department_id, r.period, r.status, r.revision, r.unchanged,

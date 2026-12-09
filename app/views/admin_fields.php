@@ -1,11 +1,11 @@
 <?php
-$back = '/admin/fields.php';
+$back = PATH_ADMIN_FIELDS;
 ?>
 <section class="card wide">
   <h1><?= h(t('G12', 'title')) ?></h1>
   <div class="filters">
-    <a class="button" href="<?= h(url('/admin/field_edit.php')) ?>"><?= h(t('G12', 'add_field')) ?></a>
-    <a class="button" href="<?= h(url('/admin/field_edit.php?preview=1')) ?>"><?= h(t('G12', 'preview_title')) ?></a>
+    <a class="button" href="<?= h(url(PATH_ADMIN_FIELD_EDIT)) ?>"><?= h(t('G12', 'add_field')) ?></a>
+    <a class="button" href="<?= h(url(PATH_ADMIN_FIELD_EDIT . '?preview=1')) ?>"><?= h(t('G12', 'preview_title')) ?></a>
   </div>
   <p class="note"><?= h_phrases(t('G12', 'change_note')) ?></p>
 
@@ -24,7 +24,7 @@ $back = '/admin/fields.php';
             <td class="note"><?= (int) $r['carry_over'] === 1 ? h(t('G12', 'carry_over_tag')) : '' ?></td>
             <td><?= (int) $r['used'] > 0 ? h(t('G12', 'used_count', ['count' => (int) $r['used']])) : '—' ?></td>
             <td class="actions">
-              <a href="<?= h(url('/admin/field_edit.php?id=' . (int) $r['id'])) ?>"><?= h(t('G12', 'edit')) ?></a>
+              <a href="<?= h(url(PATH_ADMIN_FIELD_EDIT . '?id=' . (int) $r['id'])) ?>"><?= h(t('G12', 'edit')) ?></a>
               <?php if ($state === 1): ?>
                 <?php foreach (['move_up' => '↑', 'move_down' => '↓'] as $act => $lbl): ?>
                   <form method="post" action="<?= h(url($back)) ?>" class="inline"><?= form_hidden() ?>

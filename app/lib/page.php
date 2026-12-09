@@ -5,7 +5,7 @@ declare(strict_types=1);
 function deny_unless(bool $isAllowed): void
 {
     if (!$isAllowed) {
-        error_page(403);
+        error_page(HTTP_FORBIDDEN);
     }
 }
 
@@ -55,7 +55,7 @@ function page_start(array $opt = []): ?array
             session_abort();
         }
         header_remove('Set-Cookie');
-        json_response(['ok' => false, 'reason' => 'login'], 401);
+        json_response(['ok' => false, 'reason' => 'login'], HTTP_UNAUTHORIZED);
     }
     if ($user === null) {
         if (is_post()) {
@@ -67,28 +67,28 @@ function page_start(array $opt = []): ?array
             $next = substr($next, strlen($base));
         }
         $q = is_safe_local_path($next) && !is_post() ? '?next=' . rawurlencode($next) : '';
-        redirect('/login.php' . $q);
+        redirect(PATH_LOGIN . $q);
     }
     if (maintenance_blocks($user)) {
         session_logout();
         if (is_json_request()) {
-            json_response(['ok' => false, 'reason' => 'login'], 401);
+            json_response(['ok' => false, 'reason' => 'login'], HTTP_UNAUTHORIZED);
         }
-        redirect('/login.php');
+        redirect(PATH_LOGIN);
     }
     $allow = $opt['allow'] ?? [];
     $stage = $_SESSION['stage'] ?? '';
     if ($stage !== 'full') {
         session_logout();
-        redirect('/login.php');
+        redirect(PATH_LOGIN);
     }
     if ((int) $user['must_change_password'] === 1 && !in_array('must_change', $allow, true)) {
-        redirect('/account.php');
+        redirect(PATH_ACCOUNT);
     }
     if (is_post()) {
         csrf_check();
         if (maintenance_blocks($user)) {
-            error_page(503, maintenance_notice_text());
+            error_page(HTTP_SERVICE_UNAVAILABLE, maintenance_notice_text());
         }
     }
     return $user;
