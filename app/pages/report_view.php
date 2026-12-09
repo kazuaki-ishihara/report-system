@@ -72,7 +72,7 @@ $previousComparison = report_previous_comparison($user, (int) $report['user_id']
 
 $canComment = !$isOwner && $isReviewer && $report['status'] !== REPORT_STATUS_DRAFT;
 
-render('report_view', [
+render(VIEW_REPORT_VIEW, [
     'commentTemplateList' => comment_template_can_use($user) ? comment_template_rows($uid) : [],
     'previousComparison' => $previousComparison,
     'title'         => t('G05', 'title', ['period' => period_label((string) $report['period'])]),

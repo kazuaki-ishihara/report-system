@@ -20,15 +20,15 @@ if (is_post()) {
         rk_done($selfPath . '#field-' . $fid);
     } elseif ($action === ACTION_DEACTIVATE || $action === ACTION_ACTIVATE) {
         db_exec('UPDATE report_fields SET is_active = ?, updated_at = ? WHERE id = ?', [$action === ACTION_ACTIVATE ? 1 : 0, now(), $fid]);
-        flash('success', $action === ACTION_ACTIVATE ? msg('info.field_activated') : msg('info.field_deactivated'));
+        flash(FLASH_SUCCESS, $action === ACTION_ACTIVATE ? msg('info.field_activated') : msg('info.field_deactivated'));
         rk_done($selfPath . '#field-' . $fid);
     } elseif ($action === ACTION_DELETE) {
         if (form_field_is_used($fid)) {
-            flash('error', msg('error.field_in_use'));
+            flash(FLASH_ERROR, msg('error.field_in_use'));
             rk_done($selfPath . '#field-' . $fid);
         }
         db_exec('DELETE FROM report_fields WHERE id = ?', [$fid]);
-        flash('success', msg('info.field_deleted', ['label' => (string) $field['label']]));
+        flash(FLASH_SUCCESS, msg('info.field_deleted', ['label' => (string) $field['label']]));
         rk_done($selfPath);
     }
     error_page(HTTP_BAD_REQUEST);
@@ -44,7 +44,7 @@ foreach ($fieldRowList as $fieldRow) {
     $isUsedByFieldId[(int) $fieldRow['id']] = form_field_is_used((int) $fieldRow['id']);
 }
 
-render('admin_fields', [
+render(VIEW_ADMIN_FIELDS, [
     'title'           => t('G12', 'title'),
     'user'            => $user,
     'rows'            => $fieldRowList,

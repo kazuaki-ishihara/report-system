@@ -15,7 +15,7 @@ if (is_post()) {
     $action = page_action($user, REQUEST_KEY_SCOPE_ADMIN, [ACTION_MAINTENANCE_START, ACTION_MAINTENANCE_END]);
     if ($action === ACTION_MAINTENANCE_END) {
         maintenance_end();
-        flash('success', msg('info.maintenance_ended'));
+        flash(FLASH_SUCCESS, msg('info.maintenance_ended'));
         rk_done(PATH_ADMIN_INDEX);
     }
     $untilInputText = post_str('until');
@@ -35,13 +35,13 @@ if (is_post()) {
     }
     if (!$maintenanceErrorTextList && $graceSeconds > 0) {
         maintenance_start($untilDateTime->format(FORMAT_DATETIME), $maintenanceMessageText, (int) $user['id'], $graceSeconds);
-        flash('success', msg('info.maintenance_scheduled_saved', [
+        flash(FLASH_SUCCESS, msg('info.maintenance_scheduled_saved', [
             'starts' => display_datetime(date(FORMAT_DATETIME, time() + $graceSeconds)), 'until' => display_datetime($untilDateTime->format(FORMAT_DATETIME))]));
         rk_done(PATH_ADMIN_INDEX);
     }
     if (!$maintenanceErrorTextList) {
         maintenance_start($untilDateTime->format(FORMAT_DATETIME), $maintenanceMessageText, (int) $user['id']);
-        flash('success', msg('info.maintenance_started', ['until' => display_datetime($untilDateTime->format(FORMAT_DATETIME))]));
+        flash(FLASH_SUCCESS, msg('info.maintenance_started', ['until' => display_datetime($untilDateTime->format(FORMAT_DATETIME))]));
         rk_done(PATH_ADMIN_INDEX);
     }
     rk_cancel();
@@ -80,7 +80,7 @@ foreach ($adminMenuItemList as $adminMenuItem) {
     $cardList[] = ['path' => $sectionPath, 'label' => $sectionLabel, 'description' => $descriptionText, 'statusList' => $statusList, 'groupLabel' => $cardGroupLabel];
 }
 
-render('admin_home', [
+render(VIEW_ADMIN_HOME, [
     'title'                    => t('G21', 'title'),
     'user'                     => $user,
     'cardList'                 => $cardList,

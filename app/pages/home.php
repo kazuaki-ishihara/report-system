@@ -70,7 +70,7 @@ foreach (reviewer_departments($uid) as $deptId => $isFinal) {
 }
 
 $roleDutyList = role_summary_duty_list($uid);
-render('home', [
+render(VIEW_HOME, [
     'roleLabelList'               => role_summary_label_list($user),
     'roleDutyTextList'            => array_map('role_summary_duty_text', $roleDutyList),
     'rolePermissionList'          => role_summary_permission_list($user, $roleDutyList),

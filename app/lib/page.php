@@ -59,7 +59,7 @@ function page_start(array $opt = []): ?array
     }
     if ($user === null) {
         if (is_post()) {
-            flash('error', msg('error.session_expired_not_saved'));
+            flash(FLASH_ERROR, msg('error.session_expired_not_saved'));
         }
         $next = (string) ($_SERVER['REQUEST_URI'] ?? '');
         $base = cfg('base_path');

@@ -46,7 +46,7 @@ if (is_post()) {
     }
 }
 
-render('login', [
+render(VIEW_LOGIN, [
     'title'   => t('G01', 'title'),
     'user'    => null,
     'errors'  => $errors,

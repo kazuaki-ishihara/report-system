@@ -40,7 +40,7 @@ if ($isSearchRequested && !$errorTextList) {
     ]);
 }
 
-render('search', [
+render(VIEW_SEARCH, [
     'title'                    => t('G20', 'title'),
     'user'                     => $user,
     'reviewableDepartmentById' => $reviewableDepartmentById,

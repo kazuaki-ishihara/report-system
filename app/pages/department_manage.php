@@ -26,7 +26,7 @@ if (is_post()) {
         }
         if (!$errorTextList) {
             db_exec('UPDATE departments SET close_day = ?, updated_at = ? WHERE id = ?', [$closeDay, now(), $departmentId]);
-            flash('success', msg('info.saved'));
+            flash(FLASH_SUCCESS, msg('info.saved'));
             rk_done($selfPath . '#dept-basic');
         }
 
@@ -94,7 +94,7 @@ if (is_post()) {
                 }
                 team_scope_line_assert($departmentId);
             });
-            flash('success', msg('info.reviewers_saved'));
+            flash(FLASH_SUCCESS, msg('info.reviewers_saved'));
             rk_done($selfPath . '#dept-members');
         } catch (LineRequiredException $lineRequired) {
             $errorTextList[] = msg('error.line_missing_not_saved') . "\n" . implode("\n", $lineRequired->problemTextList);
@@ -128,7 +128,7 @@ if (is_post()) {
                 }
             }
             if (!$errorTextList) {
-                flash('success', msg('info.team_saved'));
+                flash(FLASH_SUCCESS, msg('info.team_saved'));
                 rk_done($selfPath . '#dept-teams');
             }
         }
@@ -137,7 +137,7 @@ if (is_post()) {
     $department = db_one('SELECT * FROM departments WHERE id = ?', [$departmentId]);
 }
 
-render('department_manage', [
+render(VIEW_DEPARTMENT_MANAGE, [
     'title'                     => t('G23', 'title'),
     'user'                      => $user,
     'department'                => $department,

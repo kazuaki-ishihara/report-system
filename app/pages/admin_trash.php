@@ -12,7 +12,7 @@ if (is_post()) {
     $expired = function (string $deletedAt) use ($limit): void {
         if ($deletedAt < $limit) {
             rk_cancel();
-            flash('error', msg('error.trash_expired', ['days' => (int) cfg('trash_days')]));
+            flash(FLASH_ERROR, msg('error.trash_expired', ['days' => (int) cfg('trash_days')]));
             redirect(PATH_ADMIN_TRASH);
         }
     };
@@ -23,7 +23,7 @@ if (is_post()) {
         }
         $expired((string) $report['deleted_at']);
         if (report_find_own((int) $report['user_id'], (string) $report['period']) !== null) {
-            flash('error', msg('error.trash_report_replaced'));
+            flash(FLASH_ERROR, msg('error.trash_report_replaced'));
             rk_done(PATH_ADMIN_TRASH);
         }
         db_exec('UPDATE report_records SET deleted_at = NULL, updated_at = ? WHERE id = ?', [now(), $id]);
@@ -34,14 +34,14 @@ if (is_post()) {
         }
         $expired((string) $comment['deleted_at']);
         if ($comment['report_deleted'] !== null || $comment['comment_text'] === '') {
-            flash('error', msg('error.trash_comment_unrestorable'));
+            flash(FLASH_ERROR, msg('error.trash_comment_unrestorable'));
             rk_done(PATH_ADMIN_TRASH);
         }
         db_exec('UPDATE report_field_comments SET deleted_at = NULL, updated_at = ? WHERE id = ?', [now(), $id]);
     } else {
         error_page(HTTP_BAD_REQUEST);
     }
-    flash('success', msg('info.restored'));
+    flash(FLASH_SUCCESS, msg('info.restored'));
     rk_done(PATH_ADMIN_TRASH);
 }
 
@@ -53,4 +53,4 @@ $comments = db_all(
       WHERE c.deleted_at IS NOT NULL AND c.deleted_at >= ? AND c.comment_text <> '' ORDER BY c.deleted_at DESC",
     [t('G00', 'whole_report'), $limit]
 );
-render('admin_trash', ['title' => t('G15', 'title'), 'user' => $user, 'reports' => $reports, 'comments' => $comments]);
+render(VIEW_ADMIN_TRASH, ['title' => t('G15', 'title'), 'user' => $user, 'reports' => $reports, 'comments' => $comments]);

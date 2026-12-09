@@ -9,7 +9,7 @@ $deptId = page_department($depts);
 $mobile = is_mobile_request();
 
 if (!is_post()) {
-    render('export_index', [
+    render(VIEW_EXPORT_INDEX, [
         'title' => t('G10', 'title'), 'user' => $user, 'depts' => $depts, 'mobile' => $mobile,
         'period' => get_str('period', report_target_period($user)),
     ]);
@@ -56,7 +56,7 @@ $fileBase = 'report_' . preg_replace(PATTERN_FILE_NAME_UNSAFE, '_', $depts[$dept
 
 $headerLines = [t('G00', 'field_conf.internal'), $title, $exporter];
 if ($format === EXPORT_FORMAT_PRINT) {
-    render('export_print', [
+    render(VIEW_EXPORT_PRINT, [
         'title' => $title, 'user' => $user, 'headerLines' => $headerLines, 'header' => $header, 'rows' => $rows,
         'nowrapColumnList' => $printNowrapColumnList,
     ]);

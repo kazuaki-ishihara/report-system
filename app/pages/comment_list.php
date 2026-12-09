@@ -65,7 +65,7 @@ foreach ($commentRowList as $commentRow) {
     ];
 }
 
-render('comment_list', [
+render(VIEW_COMMENT_LIST, [
     'title'            => t('G18', 'title'),
     'user'             => $user,
     'tabName'          => $tabName,

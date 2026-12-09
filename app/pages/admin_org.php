@@ -21,7 +21,7 @@ if (is_post()) {
         validate_text($departmentName, t('G14', 'department_name'), DEPARTMENT_NAME_MAX_LENGTH, true, $errors);
         if (!$errors) {
             db_exec('UPDATE departments SET name = ?, updated_at = ? WHERE id = ?', [$departmentName, now(), $departmentId]);
-            flash('success', msg('info.saved'));
+            flash(FLASH_SUCCESS, msg('info.saved'));
             rk_done(PATH_ADMIN_ORG . '?tab=' . ORG_TAB_DEPARTMENT);
         }
         rk_cancel();
@@ -51,7 +51,7 @@ if (is_post()) {
                 db_exec('INSERT INTO department_reviewers (department_id, user_id, is_final, sort_order, team_id) VALUES (?, ?, 1, 0, NULL)', [$departmentId, $finalUserId]);
             }
         });
-        flash('success', $finalUserId === null ? msg('info.final_removed') : msg('info.final_saved'));
+        flash(FLASH_SUCCESS, $finalUserId === null ? msg('info.final_removed') : msg('info.final_saved'));
         rk_done(PATH_ADMIN_ORG . '?tab=' . ORG_TAB_DEPARTMENT . '#dept-final');
 
     } else {
@@ -140,4 +140,4 @@ if ($tab === ORG_TAB_DEPARTMENT) {
     $vars['searchText'] = $searchText;
 }
 
-render('admin_org', $vars);
+render(VIEW_ADMIN_ORG, $vars);

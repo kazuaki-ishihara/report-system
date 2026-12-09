@@ -19,6 +19,30 @@ const DATABASE_FILE_DEFAULT = APP_DIR . '/data/reports.sqlite';
 const LOG_DIR_DEFAULT = APP_DIR . '/logs';
 const PHP_FILE_EXTENSION = '.php';
 const VIEW_LAYOUT_FILE = VIEWS_DIR . '/layout.php';
+const VIEW_ACCOUNT = 'account';
+const VIEW_ADMIN_DB_MAINT = 'admin_db_maint';
+const VIEW_ADMIN_FIELD_EDIT = 'admin_field_edit';
+const VIEW_ADMIN_FIELD_PREVIEW = 'admin_field_preview';
+const VIEW_ADMIN_FIELDS = 'admin_fields';
+const VIEW_ADMIN_HOME = 'admin_home';
+const VIEW_ADMIN_ORG = 'admin_org';
+const VIEW_ADMIN_TRASH = 'admin_trash';
+const VIEW_ADMIN_USER_EDIT = 'admin_user_edit';
+const VIEW_COMMENT_LIST = 'comment_list';
+const VIEW_COMMENT_TEMPLATES = 'comment_templates';
+const VIEW_DEPARTMENT_MANAGE = 'department_manage';
+const VIEW_ERROR = 'error';
+const VIEW_EXPORT_INDEX = 'export_index';
+const VIEW_EXPORT_PRINT = 'export_print';
+const VIEW_HOME = 'home';
+const VIEW_LOGIN = 'login';
+const VIEW_REPORT_EDIT = 'report_edit';
+const VIEW_REPORT_MINE = 'report_mine';
+const VIEW_REPORT_VIEW = 'report_view';
+const VIEW_SEARCH = 'search';
+const VIEW_SETUP = 'setup';
+const VIEW_STATUS_COMPARE = 'status_compare';
+const VIEW_STATUS_INDEX = 'status_index';
 const PAGE_FILE_ACCOUNT = PAGES_DIR . '/account.php';
 const PAGE_FILE_ADMIN_DB_MAINT = PAGES_DIR . '/admin_db_maint.php';
 const PAGE_FILE_ADMIN_FIELD_EDIT = PAGES_DIR . '/admin_field_edit.php';
@@ -189,16 +213,16 @@ const FINAL_ROLE_TITLE_LIST = [ROLE_MANAGER];
 const REPORT_RANK_BY_ROLE_TITLE = [ROLE_GENERAL => 0, ROLE_CONTRACT => 0, ROLE_CHIEF => 1, ROLE_DEPUTY => 2, ROLE_MANAGER => 3];
 
 const ADMIN_SECTION_PATH_BY_TEMPLATE = [
-    'admin_home'          => PATH_ADMIN_INDEX,
-    'admin_fields'        => PATH_ADMIN_FIELDS,
-    'admin_field_edit'    => PATH_ADMIN_FIELDS,
-    'admin_field_preview' => PATH_ADMIN_FIELDS,
-    'comment_templates'   => PATH_ADMIN_COMMENT_TEMPLATES,
-    'admin_org'           => PATH_ADMIN_ORG,
-    'department_manage'   => PATH_ADMIN_DEPARTMENT,
-    'admin_user_edit'     => PATH_ADMIN_ORG,
-    'admin_trash'         => PATH_ADMIN_TRASH,
-    'admin_db_maint'      => PATH_ADMIN_DB_MAINT,
+    VIEW_ADMIN_HOME          => PATH_ADMIN_INDEX,
+    VIEW_ADMIN_FIELDS        => PATH_ADMIN_FIELDS,
+    VIEW_ADMIN_FIELD_EDIT    => PATH_ADMIN_FIELDS,
+    VIEW_ADMIN_FIELD_PREVIEW => PATH_ADMIN_FIELDS,
+    VIEW_COMMENT_TEMPLATES   => PATH_ADMIN_COMMENT_TEMPLATES,
+    VIEW_ADMIN_ORG           => PATH_ADMIN_ORG,
+    VIEW_DEPARTMENT_MANAGE   => PATH_ADMIN_DEPARTMENT,
+    VIEW_ADMIN_USER_EDIT     => PATH_ADMIN_ORG,
+    VIEW_ADMIN_TRASH         => PATH_ADMIN_TRASH,
+    VIEW_ADMIN_DB_MAINT      => PATH_ADMIN_DB_MAINT,
 ];
 const MENU_ITEM_ACCOUNT = 'account';
 const MENU_ITEM_ADMIN_HOME = 'admin_home';
@@ -223,12 +247,12 @@ const MENU_CARD_PHRASE_BY_PATH = [
 ];
 const ADMIN_MENU_GROUPS = [MENU_GROUP_DEPARTMENT, MENU_GROUP_SYSTEM];
 const SCREEN_ID_BY_TEMPLATE = [
-    'login' => 'G01', 'home' => 'G03', 'report_edit' => 'G04', 'report_view' => 'G05', 'report_mine' => 'G06',
-    'status_index' => 'G08', 'status_compare' => 'G09', 'export_index' => 'G10', 'export_print' => 'G10',
-    'admin_fields' => 'G12', 'admin_field_edit' => 'G12', 'admin_field_preview' => 'G12',
-    'admin_org' => 'G14', 'admin_user_edit' => 'G14', 'admin_trash' => 'G15', 'account' => 'G16',
-    'comment_list' => 'G18', 'comment_templates' => 'G19', 'search' => 'G20', 'admin_home' => 'G21',
-    'department_manage' => 'G23', 'admin_db_maint' => 'G28', 'error' => 'G00',
+    VIEW_LOGIN => 'G01', VIEW_HOME => 'G03', VIEW_REPORT_EDIT => 'G04', VIEW_REPORT_VIEW => 'G05', VIEW_REPORT_MINE => 'G06',
+    VIEW_STATUS_INDEX => 'G08', VIEW_STATUS_COMPARE => 'G09', VIEW_EXPORT_INDEX => 'G10', VIEW_EXPORT_PRINT => 'G10',
+    VIEW_ADMIN_FIELDS => 'G12', VIEW_ADMIN_FIELD_EDIT => 'G12', VIEW_ADMIN_FIELD_PREVIEW => 'G12',
+    VIEW_ADMIN_ORG => 'G14', VIEW_ADMIN_USER_EDIT => 'G14', VIEW_ADMIN_TRASH => 'G15', VIEW_ACCOUNT => 'G16',
+    VIEW_COMMENT_LIST => 'G18', VIEW_COMMENT_TEMPLATES => 'G19', VIEW_SEARCH => 'G20', VIEW_ADMIN_HOME => 'G21',
+    VIEW_DEPARTMENT_MANAGE => 'G23', VIEW_ADMIN_DB_MAINT => 'G28', VIEW_ERROR => 'G00',
 ];
 
 const FIELD_TYPES = [
@@ -529,6 +553,21 @@ const HEALTH_NG_TEXT = 'ng';
 const SQLITE_DSN_PREFIX = 'sqlite:';
 const REAUTH_ID_PREFIX_MIGRATE = 'migrate';
 
+const FLASH_SUCCESS = 'success';
+const FLASH_ERROR = 'error';
+const FLASH_INFO = 'info';
+
+const CLI_OPTION_LOGIN = 'login';
+const CLI_OPTION_NAME = 'name';
+const CLI_OPTION_REVIEWER = 'reviewer';
+const CLI_OPTION_FINAL = 'final';
+const CLI_OPTION_DB = 'db';
+const CLI_OPTION_VALUE_SUFFIX = ':';
+
+const FETCH_METHOD_POST = 'POST';
+const FETCH_CREDENTIALS = 'same-origin';
+const FETCH_ACCEPT_JSON = 'application/json';
+
 const UI_SETTINGS = [
     'requestKeyBytes'      => REQUEST_KEY_BYTES,
     'autosaveIntervalMs'   => 60000,
@@ -544,4 +583,7 @@ const UI_SETTINGS = [
     'reasonLogin'          => JSON_REASON_LOGIN,
     'reasonNotDraft'       => JSON_REASON_NOT_DRAFT,
     'reasonConflict'       => JSON_REASON_CONFLICT,
+    'fetchMethodPost'      => FETCH_METHOD_POST,
+    'fetchCredentials'     => FETCH_CREDENTIALS,
+    'fetchAcceptJson'      => FETCH_ACCEPT_JSON,
 ];

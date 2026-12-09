@@ -90,7 +90,7 @@ function menu_cards(array $user): array
 function screen_help_text(string $templateName): string
 {
     $screenId = SCREEN_ID_BY_TEMPLATE[$templateName] ?? null;
-    if ($screenId === null || $screenId === 'G00' || $templateName === 'login' || $templateName === 'export_print') {
+    if ($screenId === null || $screenId === 'G00' || $templateName === VIEW_LOGIN || $templateName === VIEW_EXPORT_PRINT) {
         return '';
     }
     return t($screenId, 'help.' . $templateName);

@@ -60,7 +60,7 @@ if ($action === ACTION_WITHDRAW) {
         db_exec("UPDATE report_records SET status = 'draft', updated_at = ? WHERE id = ?", [now(), (int) $report['id']]);
         report_status_history_add((int) $report['id'], REPORT_STATUS_SUBMITTED, REPORT_STATUS_DRAFT, $uid, now());
     });
-    flash('success', msg('info.withdrawn'));
+    flash(FLASH_SUCCESS, msg('info.withdrawn'));
     rk_done(PATH_REPORTS_EDIT . '?period=' . rawurlencode($period));
 }
 if ($action === ACTION_DELETE) {
@@ -68,7 +68,7 @@ if ($action === ACTION_DELETE) {
         error_page(HTTP_BAD_REQUEST);
     }
     db_exec('UPDATE report_records SET deleted_at = ?, updated_at = ? WHERE id = ?', [now(), now(), (int) $report['id']]);
-    flash('success', msg('info.draft_deleted'));
+    flash(FLASH_SUCCESS, msg('info.draft_deleted'));
     rk_done(PATH_INDEX);
 }
 if ($action === ACTION_AUTOSAVE && $report !== null && $report['status'] !== REPORT_STATUS_DRAFT) {
@@ -223,20 +223,20 @@ if ($isJson) {
     rk_done_json(['ok' => true, 'saved_at' => date(FORMAT_TIME_MINUTE)]);
 }
 if ($action === ACTION_SUBMIT) {
-    flash('success', msg('info.submitted'));
+    flash(FLASH_SUCCESS, msg('info.submitted'));
     rk_done(PATH_REPORTS_VIEW . '?id=' . $reportId);
 }
 if ($isProxy) {
     if ($proxyChanged) {
-        flash('success', msg('info.proxy_saved', ['name' => (string) $proxyOwner['display_name']]));
+        flash(FLASH_SUCCESS, msg('info.proxy_saved', ['name' => (string) $proxyOwner['display_name']]));
     } else {
-        flash('info', msg('info.proxy_unchanged'));
+        flash(FLASH_INFO, msg('info.proxy_unchanged'));
     }
     rk_done(PATH_REPORTS_VIEW . '?id=' . $reportId);
 }
 if ($action === ACTION_SAVE) {
-    flash('success', msg('info.report_saved'));
+    flash(FLASH_SUCCESS, msg('info.report_saved'));
     rk_done(PATH_REPORTS_VIEW . '?id=' . $reportId);
 }
-flash('success', msg('info.draft_saved'));
+flash(FLASH_SUCCESS, msg('info.draft_saved'));
 rk_done(PATH_REPORTS_EDIT . '?period=' . rawurlencode($period));

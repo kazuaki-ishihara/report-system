@@ -29,7 +29,7 @@ $readComment = function () use ($back): string {
     $errorText = comment_text_error($text);
     if ($errorText !== null) {
         rk_cancel();
-        flash('error', $errorText);
+        flash(FLASH_ERROR, $errorText);
         redirect($back);
     }
     return $text;
@@ -48,7 +48,7 @@ switch ($action) {
         }
         $text = $readComment();
         $cid = comment_insert($id, $fid === 0 ? null : $fid, $uid, null, $type, $type === COMMENT_TYPE_NOTE ? null : COMMENT_THREAD_OPEN, $text);
-        flash('success', msg('info.commented'));
+        flash(FLASH_SUCCESS, msg('info.commented'));
         rk_done($back . '#comment-' . $cid);
 
     case ACTION_REPLY:
@@ -68,7 +68,7 @@ switch ($action) {
                 }
                 return $cid;
             });
-            flash('success', msg('info.replied'));
+            flash(FLASH_SUCCESS, msg('info.replied'));
             rk_done($back . '#comment-' . $cid);
         }
         deny_unless((int) $head['user_id'] === $uid || $isFinal);
@@ -76,7 +76,7 @@ switch ($action) {
             error_page(HTTP_BAD_REQUEST);
         }
         comment_set_thread_status((int) $head['id'], $action === ACTION_RESOLVE ? COMMENT_THREAD_RESOLVED : COMMENT_THREAD_OPEN, $uid);
-        flash('success', $action === ACTION_RESOLVE ? msg('info.resolved') : msg('info.reopened'));
+        flash(FLASH_SUCCESS, $action === ACTION_RESOLVE ? msg('info.resolved') : msg('info.reopened'));
         rk_done($back . '#comment-' . (int) $head['id']);
 
     case ACTION_COMMENT_EDIT:
@@ -85,19 +85,19 @@ switch ($action) {
         $text = $readComment();
         if ($text === (string) $comment['comment_text']) {
             rk_cancel();
-            flash('success', msg('info.comment_unchanged'));
+            flash(FLASH_SUCCESS, msg('info.comment_unchanged'));
             redirect($back . '#comment-' . $cid);
         }
         db_exec('UPDATE report_field_comments SET comment_text = ?, edited_at = ?, updated_at = ? WHERE id = ?',
             [$text, now(), now(), $cid]);
-        flash('success', msg('info.comment_edited'));
+        flash(FLASH_SUCCESS, msg('info.comment_edited'));
         rk_done($back . '#comment-' . $cid);
 
     case ACTION_COMMENT_DELETE:
         $cid = input_id('comment_id', 'POST');
         comment_own_or_fail($cid, $id, $uid);
         db_exec('UPDATE report_field_comments SET deleted_at = ?, updated_at = ? WHERE id = ?', [now(), now(), $cid]);
-        flash('success', msg('info.comment_deleted'));
+        flash(FLASH_SUCCESS, msg('info.comment_deleted'));
         rk_done($back);
 
     case ACTION_CHECK:
@@ -105,14 +105,14 @@ switch ($action) {
         review_mark_checked($id, $uid, (int) $report['revision'], now());
         if (($_POST['seq'] ?? '') === '1') {
             $nextId = review_next_unchecked_id($user, $deptId, (string) $report['period']);
-            flash('success', msg('info.checked'));
+            flash(FLASH_SUCCESS, msg('info.checked'));
             if ($nextId !== null) {
                 rk_done(PATH_REPORTS_VIEW . '?id=' . (int) $nextId . '&seq=1');
             }
-            flash('info', msg('info.no_more_unchecked'));
+            flash(FLASH_INFO, msg('info.no_more_unchecked'));
             rk_done(PATH_STATUS_INDEX . '?period=' . rawurlencode((string) $report['period']));
         }
-        flash('success', msg('info.checked'));
+        flash(FLASH_SUCCESS, msg('info.checked'));
         rk_done($back);
 
     case ACTION_CONFIRM:
@@ -137,7 +137,7 @@ switch ($action) {
                 report_status_history_add($id, REPORT_STATUS_CONFIRMED, REPORT_STATUS_SUBMITTED, $uid, $now);
             }
         });
-        flash('success', $action === ACTION_CONFIRM ? msg('info.confirmed') : msg('info.unconfirmed'));
+        flash(FLASH_SUCCESS, $action === ACTION_CONFIRM ? msg('info.confirmed') : msg('info.unconfirmed'));
         rk_done($back);
 
     default:

@@ -25,7 +25,7 @@ function report_edit_render(array $user, string $period, ?array $report, array $
 {
     $isDraft = $report === null || $report['status'] === REPORT_STATUS_DRAFT;
     $ownerUserId = $proxyContext !== null ? (int) $proxyContext['owner']['id'] : (int) $user['id'];
-    render('report_edit', [
+    render(VIEW_REPORT_EDIT, [
         'copySources' => $isDraft && $proxyContext === null ? report_copy_sources($ownerUserId, $period) : [],
         'previousComparison' => report_previous_comparison($user, $ownerUserId, $period),
         'title'    => $proxyContext !== null ? t('G04', 'proxy_title', ['name' => $proxyContext['owner']['display_name'], 'period' => period_label($period)]) : t('G04', 'title', ['period' => period_label($period)]),

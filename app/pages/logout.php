@@ -9,11 +9,11 @@ if (!is_post()) {
     error_page(HTTP_BAD_REQUEST);
 }
 if (empty($_SESSION['uid'])) {
-    flash('info', msg('info.already_logged_out'));
+    flash(FLASH_INFO, msg('info.already_logged_out'));
     redirect(PATH_LOGIN);
 }
 csrf_check();
 session_logout();
 session_boot();
-flash('info', msg('info.logged_out'));
+flash(FLASH_INFO, msg('info.logged_out'));
 redirect(PATH_LOGIN);

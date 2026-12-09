@@ -8,15 +8,15 @@ if (PHP_SAPI !== 'cli') {
 }
 require __DIR__ . '/../bootstrap.php';
 
-$opt = getopt('', ['login:', 'name:', 'reviewer', 'final']);
-$login = auth_normalize_login_id((string) ($opt['login'] ?? ''));
-$name = trim((string) ($opt['name'] ?? ''));
+$opt = getopt('', [CLI_OPTION_LOGIN . CLI_OPTION_VALUE_SUFFIX, CLI_OPTION_NAME . CLI_OPTION_VALUE_SUFFIX, CLI_OPTION_REVIEWER, CLI_OPTION_FINAL]);
+$login = auth_normalize_login_id((string) ($opt[CLI_OPTION_LOGIN] ?? ''));
+$name = trim((string) ($opt[CLI_OPTION_NAME] ?? ''));
 if (!auth_is_valid_login_id($login) || $name === '') {
     fwrite(STDERR, msg('cli.create_user_usage') . "\n");
     fwrite(STDERR, msg('cli.login_id_rule') . "\n");
     exit(1);
 }
-if (isset($opt['final']) && db_val('SELECT 1 FROM department_reviewers WHERE department_id = ? AND is_final = 1', [main_department_id()]) !== null) {
+if (isset($opt[CLI_OPTION_FINAL]) && db_val('SELECT 1 FROM department_reviewers WHERE department_id = ? AND is_final = 1', [main_department_id()]) !== null) {
     fwrite(STDERR, msg('cli.final_exists') . PHP_EOL);
     exit(1);
 }
@@ -32,13 +32,13 @@ $id = tx(function () use ($opt, $login, $name, $temp) {
     db_exec(
         'INSERT INTO users (password_hash, role_title, created_at, login_id, display_name, department_id, must_change_password, updated_at)
          VALUES (?, ?, ?, ?, ?, ?, 1, ?)',
-        [password_hash($temp, PASSWORD_DEFAULT), isset($opt['final']) ? ROLE_MANAGER : ROLE_GENERAL, now(), $login, $name, $deptId, now()]
+        [password_hash($temp, PASSWORD_DEFAULT), isset($opt[CLI_OPTION_FINAL]) ? ROLE_MANAGER : ROLE_GENERAL, now(), $login, $name, $deptId, now()]
     );
     $id = (int) db()->lastInsertId();
-    if (isset($opt['reviewer']) || isset($opt['final'])) {
+    if (isset($opt[CLI_OPTION_REVIEWER]) || isset($opt[CLI_OPTION_FINAL])) {
         db_exec(
             'INSERT INTO department_reviewers (department_id, user_id, is_final) VALUES (?, ?, ?)',
-            [(int) $deptId, $id, isset($opt['final']) ? 1 : 0]
+            [(int) $deptId, $id, isset($opt[CLI_OPTION_FINAL]) ? 1 : 0]
         );
     }
     return $id;

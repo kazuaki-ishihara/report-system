@@ -172,9 +172,9 @@ if (is_post()) {
         if (!$errors && $target !== null) {
             $tid = (int) $target['id'];
             if ($removedRoleTextList) {
-                flash('info', msg('info.roles_removed', ['roles' => implode(t('G00', 'list_separator'), $removedRoleTextList)]));
+                flash(FLASH_INFO, msg('info.roles_removed', ['roles' => implode(t('G00', 'list_separator'), $removedRoleTextList)]));
             }
-            flash('success', msg('info.saved'));
+            flash(FLASH_SUCCESS, msg('info.saved'));
             rk_done(PATH_ADMIN_USER_EDIT . '?id=' . $tid);
         }
         rk_cancel();
@@ -190,7 +190,7 @@ if (is_post()) {
             $_SESSION['show_temp_password'] = ['id' => $tid, 'password' => $temp];
         } else {
             db_exec('UPDATE users SET session_version = session_version + 1 WHERE id = ?', [$tid]);
-            flash('success', msg('info.logged_out_everywhere'));
+            flash(FLASH_SUCCESS, msg('info.logged_out_everywhere'));
         }
         rk_done(PATH_ADMIN_USER_EDIT . '?id=' . $tid);
     } else {
@@ -215,7 +215,7 @@ $teamOptionList = array_map(function (array $teamRow): array {
 
 $reviewerLineRowList = $target === null ? [] : db_all('SELECT r.department_id, r.team_id, d.name FROM department_reviewers r JOIN departments d ON d.id = r.department_id
     WHERE r.user_id = ? AND r.is_final = 0 ORDER BY d.sort_order, d.id', [(int) $target['id']]);
-render('admin_user_edit', [
+render(VIEW_ADMIN_USER_EDIT, [
     'teamOptionList' => $teamOptionList,
     'reviewerLineRowList' => $reviewerLineRowList,
     'title'       => $target === null ? t('G14', 'user_add_title') : t('G14', 'user_edit_title'),

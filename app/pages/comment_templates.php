@@ -21,7 +21,7 @@ if (is_post()) {
         }
         if (!$errorTextList) {
             comment_template_insert($userId, $typedBodyText, comment_template_next_sort_order($templateList));
-            flash('success', msg('info.template_added'));
+            flash(FLASH_SUCCESS, msg('info.template_added'));
             rk_done($selfPath);
         }
         rk_cancel();
@@ -35,14 +35,14 @@ if (is_post()) {
             $updateErrorText = text_error($newBodyText, t('G19', 'template'), COMMENT_TEMPLATE_MAX_LENGTH, true, true);
             if ($updateErrorText !== null) {
                 rk_cancel();
-                flash('error', $updateErrorText);
+                flash(FLASH_ERROR, $updateErrorText);
                 redirect($selfPath);
             }
             comment_template_update($templateId, $newBodyText);
-            flash('success', msg('info.template_saved'));
+            flash(FLASH_SUCCESS, msg('info.template_saved'));
         } elseif ($action === ACTION_DELETE) {
             comment_template_delete($templateId);
-            flash('success', msg('info.template_deleted'));
+            flash(FLASH_SUCCESS, msg('info.template_deleted'));
         } else {
             comment_template_move($templateList, $templateId, $action === ACTION_MOVE_UP ? ORDER_DIRECTION_UP : ORDER_DIRECTION_DOWN);
         }
@@ -50,7 +50,7 @@ if (is_post()) {
     }
 }
 
-render('comment_templates', [
+render(VIEW_COMMENT_TEMPLATES, [
     'title'            => t('G19', 'title'),
     'user'             => $user,
     'templateList'     => comment_template_rows($userId),

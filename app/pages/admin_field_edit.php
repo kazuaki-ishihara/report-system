@@ -7,7 +7,7 @@ $uid = (int) $user['id'];
 deny_unless(can_manage_fields($user));
 
 if (isset($_GET['preview'])) {
-    render('admin_field_preview', ['title' => t('G12', 'preview_title'), 'user' => $user, 'fields' => form_template_fields()]);
+    render(VIEW_ADMIN_FIELD_PREVIEW, ['title' => t('G12', 'preview_title'), 'user' => $user, 'fields' => form_template_fields()]);
 }
 
 $id = isset($_GET['id']) ? input_id('id') : null;
@@ -99,13 +99,13 @@ if (is_post()) {
             }
             return $fieldId;
         });
-        flash('success', msg('info.field_saved'));
+        flash(FLASH_SUCCESS, msg('info.field_saved'));
         rk_done(PATH_ADMIN_FIELDS);
     }
     rk_cancel();
 }
 
-render('admin_field_edit', [
+render(VIEW_ADMIN_FIELD_EDIT, [
     'title'          => $field === null ? t('G12', 'add_title') : t('G12', 'edit_title'),
     'user'           => $user,
     'field'          => $field,

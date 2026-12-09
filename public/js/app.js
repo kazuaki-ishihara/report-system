@@ -334,7 +334,7 @@
     if (!btn || !window.fetch) { return; }
     var u = new URL(window.location.href);
     u.search = '?cell=' + encodeURIComponent(btn.getAttribute('data-cell'));
-    fetch(u.toString(), { credentials: 'same-origin' })
+    fetch(u.toString(), { credentials: uiSettings.fetchCredentials })
       .then(function (r) { return r.json(); })
       .then(function (j) {
         var span = btn.nextElementSibling;
@@ -472,7 +472,7 @@
       data.set('request_key', randomHex(uiSettings.requestKeyBytes));
       var ctrl = window.AbortController ? new AbortController() : null;
       var timer = window.setTimeout(function () { if (ctrl) { ctrl.abort(); } }, uiSettings.fetchTimeoutMs);
-      fetch(form.getAttribute('action'), { method: 'POST', body: data, credentials: 'same-origin', headers: { Accept: 'application/json' }, signal: ctrl ? ctrl.signal : undefined })
+      fetch(form.getAttribute('action'), { method: uiSettings.fetchMethodPost, body: data, credentials: uiSettings.fetchCredentials, headers: { Accept: uiSettings.fetchAcceptJson }, signal: ctrl ? ctrl.signal : undefined })
         .then(function (response) {
           return response.json().catch(function () { return { ok: false, reason: uiSettings.reasonError }; });
         })

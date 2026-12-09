@@ -59,7 +59,7 @@ if (is_post()) {
     }
 }
 
-render('setup', [
+render(VIEW_SETUP, [
     'title'       => t('G02', 'title'),
     'user'        => null,
     'errors'      => $errors,

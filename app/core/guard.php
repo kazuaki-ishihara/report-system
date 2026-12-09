@@ -40,7 +40,7 @@ function rk_begin(string $action, int $userId): void
             error_page(HTTP_BAD_REQUEST);
         }
         if ($row['status'] === 'done' && $row['result_url'] !== null) {
-            flash('info', msg('info.already_processed'));
+            flash(FLASH_INFO, msg('info.already_processed'));
             redirect($row['result_url']);
         }
         error_page(HTTP_CONFLICT, msg('error.still_processing'));

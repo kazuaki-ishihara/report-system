@@ -33,13 +33,13 @@ if (is_post()) {
         } else {
             auth_set_password($uid, $new);
             session_login(db_one('SELECT * FROM users WHERE id = ?', [$uid]), 'full');
-            flash('success', msg('info.password_changed'));
+            flash(FLASH_SUCCESS, msg('info.password_changed'));
             redirect(PATH_INDEX);
         }
     }
 }
 
-render('account', [
+render(VIEW_ACCOUNT, [
     'title'  => t('G16', 'title'),
     'user'   => $user,
     'errors' => $errors,

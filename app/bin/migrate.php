@@ -8,9 +8,9 @@ if (PHP_SAPI !== 'cli') {
 }
 require __DIR__ . '/../bootstrap.php';
 
-$opt = getopt('', ['db:']);
-if (isset($opt['db'])) {
-    $GLOBALS['APP_CONFIG']['db_path'] = (string) $opt['db'];
+$opt = getopt('', [CLI_OPTION_DB . CLI_OPTION_VALUE_SUFFIX]);
+if (isset($opt[CLI_OPTION_DB])) {
+    $GLOBALS['APP_CONFIG']['db_path'] = (string) $opt[CLI_OPTION_DB];
 }
 
 $log = tx(function (PDO $pdo) {

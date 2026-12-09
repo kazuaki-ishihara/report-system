@@ -90,7 +90,7 @@ if ($filter === 'unchecked' && $firstUnchecked !== null && ($_GET['go'] ?? '') =
     redirect(PATH_REPORTS_VIEW . '?id=' . $firstUnchecked . '&seq=1');
 }
 
-render('status_index', [
+render(VIEW_STATUS_INDEX, [
     'title' => t('G08', 'title'), 'user' => $user, 'deptId' => $deptId, 'period' => $period,
     'filter' => $filter, 'list' => $list, 'stats' => $stats, 'firstUnchecked' => $firstUnchecked,
 ]);

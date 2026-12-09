@@ -25,7 +25,7 @@ if (is_post()) {
     }
 }
 
-render('admin_db_maint', [
+render(VIEW_ADMIN_DB_MAINT, [
     'title' => t('G28', 'title'), 'user' => $user, 'selfPath' => $selfPath, 'isMaintenance' => $isMaintenance, 'errorTextList' => $errorTextList,
     'migrateLogLineList' => $migrateLogLineList,
 ]);
