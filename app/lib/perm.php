@@ -69,19 +69,6 @@ function is_reviewer_of(int $userId, int $departmentId): bool
     return db_val('SELECT 1 FROM department_reviewers WHERE user_id = ? AND department_id = ?', [$userId, $departmentId]) !== null;
 }
 
-function reviewer_does_check(int $userId, int $departmentId): bool
-{
-    return db_val('SELECT 1 FROM department_reviewers WHERE user_id = ? AND department_id = ? AND (does_check = 1 OR is_final = 1)', [$userId, $departmentId]) !== null;
-}
-
-function reviewer_default_does_check(int $userId, bool $isFinal): int
-{
-    if ($isFinal) {
-        return 1;
-    }
-    return (string) db_val('SELECT role_title FROM users WHERE id = ?', [$userId]) === '課長代理' ? 1 : 0;
-}
-
 function is_final_reviewer_of(int $userId, int $departmentId): bool
 {
     return db_val('SELECT 1 FROM department_reviewers WHERE user_id = ? AND department_id = ? AND is_final = 1', [$userId, $departmentId]) !== null;
@@ -259,7 +246,7 @@ function report_expected_reviewer_ids(array $report): array
 {
     $expectedReviewerIdList = [];
     foreach (db_all('SELECT DISTINCT r.user_id FROM department_reviewers r JOIN users u ON u.id = r.user_id AND u.is_active = 1
-                      WHERE r.user_id <> ? AND (r.does_check = 1 OR r.is_final = 1)', [(int) $report['user_id']]) as $reviewerRow) {
+                      WHERE r.user_id <> ?', [(int) $report['user_id']]) as $reviewerRow) {
         if (reviewer_can_see_report((int) $reviewerRow['user_id'], $report, false, false)) {
             $expectedReviewerIdList[] = (int) $reviewerRow['user_id'];
         }

@@ -114,8 +114,7 @@ function department_manage_member_rows(int $departmentId): array
 {
     return db_all(
         'SELECT u.id, u.login_id, u.display_name, u.role_title, u.department_id, u.team_id,
-                (r.user_id IS NOT NULL) AS is_reviewer, COALESCE(r.is_final, 0) AS is_final, r.team_id AS reviewer_team_id,
-                r.does_check
+                (r.user_id IS NOT NULL) AS is_reviewer, COALESCE(r.is_final, 0) AS is_final, r.team_id AS reviewer_team_id
            FROM users u
            LEFT JOIN department_reviewers r ON r.user_id = u.id AND r.department_id = ?
           WHERE u.is_active = 1 AND u.department_id = ?

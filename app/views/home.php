@@ -68,9 +68,8 @@ $editUrl = url('/reports/edit.php?period=' . rawurlencode($period));
 <?php foreach ($reviewSections as $r): ?>
 <section class="card reviewer">
   <h2><?= h($r['dept']['name']) ?> <?= h(period_label($period)) ?>（確認）</h2>
-  <p><?php if ($r['doesCheck']): ?>未チェック <strong><?= (int) $r['unchecked'] ?></strong>件 ／ <?php endif; ?>回答あり <strong><?= (int) $r['answered'] ?></strong>件
+  <p>未チェック <strong><?= (int) $r['unchecked'] ?></strong>件 ／ 回答あり <strong><?= (int) $r['answered'] ?></strong>件
     <?php if ($r['notSubmitted'] !== null): ?> ／ 未提出 <strong><?= (int) $r['notSubmitted'] ?></strong>人<?php endif; ?></p>
-  <?php if (!$r['doesCheck']): ?><p class="note"><?= h_phrases('この課では、報告のチェックをしません。') ?></p><?php endif; ?>
   <?php if ($r['unchecked'] > 0): ?>
     <a class="button primary" href="<?= h(url('/status/index.php?period=' . rawurlencode($period) . '&filter=unchecked&go=1')) ?>">未チェックを順に見る</a>
   <?php endif; ?>

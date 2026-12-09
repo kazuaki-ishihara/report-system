@@ -35,9 +35,8 @@ foreach (reviewer_departments($uid) as $deptId => $isFinal) {
     if ($dept === null) {
         continue;
     }
-    $doesCheck = reviewer_does_check($uid, (int) $deptId);
     $unchecked = 0;
-    foreach (!$doesCheck ? [] : db_all(
+    foreach (db_all(
         "SELECT r.* FROM report_records r
            LEFT JOIN report_reviews v ON v.report_id = r.id AND v.user_id = ?
           WHERE r.department_id = ? AND r.period = ? AND r.status IN ('submitted', 'confirmed')
@@ -65,7 +64,7 @@ foreach (reviewer_departments($uid) as $deptId => $isFinal) {
         );
     }
     $reviewSections[] = [
-        'dept' => $dept, 'isFinal' => $isFinal, 'unchecked' => $unchecked, 'doesCheck' => $doesCheck,
+        'dept' => $dept, 'isFinal' => $isFinal, 'unchecked' => $unchecked,
         'answered' => $answered, 'notSubmitted' => $notSubmitted,
     ];
 }

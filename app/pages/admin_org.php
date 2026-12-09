@@ -49,7 +49,7 @@ if (is_post()) {
             db_exec('DELETE FROM department_reviewers WHERE department_id = ? AND is_final = 1', [$departmentId]);
             if ($finalUserId !== null) {
                 db_exec('DELETE FROM department_reviewers WHERE department_id = ? AND user_id = ?', [$departmentId, $finalUserId]);
-                db_exec('INSERT INTO department_reviewers (department_id, user_id, is_final, sort_order, team_id, does_check) VALUES (?, ?, 1, 0, NULL, 1)', [$departmentId, $finalUserId]);
+                db_exec('INSERT INTO department_reviewers (department_id, user_id, is_final, sort_order, team_id) VALUES (?, ?, 1, 0, NULL)', [$departmentId, $finalUserId]);
             }
         });
         flash('success', $finalUserId === null ? msg('課長を外しました') : msg('課長を保存しました'));

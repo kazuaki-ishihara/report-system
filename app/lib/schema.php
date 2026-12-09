@@ -43,7 +43,6 @@ function schema_ensure(PDO $pdo): array
             is_final INTEGER NOT NULL DEFAULT 0 CHECK (is_final IN (0, 1)),
             sort_order INTEGER NOT NULL DEFAULT 0,
             team_id INTEGER REFERENCES department_teams(id),
-            does_check INTEGER NOT NULL DEFAULT 1 CHECK (does_check IN (0, 1)),
             PRIMARY KEY (department_id, user_id)
         )",
         "CREATE UNIQUE INDEX IF NOT EXISTS ux_department_final ON department_reviewers (department_id) WHERE is_final = 1",

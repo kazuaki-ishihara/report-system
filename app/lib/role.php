@@ -26,7 +26,6 @@ function role_summary_duty_list(int $userId): array
             'isFinal'        => $grant['isFinal'],
             'teamName'       => $grant['isTeamScoped'] && $grant['teamId'] !== null ? (string) db_val('SELECT name FROM department_teams WHERE id = ?', [$grant['teamId']]) : '',
             'isTeamless'     => $grant['isTeamScoped'] && $grant['teamId'] === null,
-            'doesCheck'      => reviewer_does_check($userId, $grant['departmentId']),
         ];
     }
     return $dutyList;
@@ -72,7 +71,7 @@ function role_summary_permission_list(array $user, array $dutyList): array
         } elseif (!empty($duty['isTeamless'])) {
             $permissionList[] = $departmentPrefix . '担当のラインが決まっていないため、報告を見られない（課長が「課の管理」で決める）';
         } else {
-            $permissionList[] = $departmentPrefix . $rangeText . 'の報告を見る、コメントする' . ($duty['doesCheck'] ? '、チェックする' : '（チェックはしない設定）');
+            $permissionList[] = $departmentPrefix . $rangeText . 'の報告を見る、コメントする、チェックする';
         }
     }
     if (can_manage_system($user)) {

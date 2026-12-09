@@ -29,30 +29,27 @@ $renderTeamOptions = function (?int $selectedTeamId, string $emptyLabel) use ($a
   </section>
 
   <section id="dept-members" data-tab-title="確認者と課員">
-    <p class="note">「チェックする」の人だけが報告のチェックをします。</p>
     <p class="note"><?= h_phrases(msg('役職が一般、主任、課長代理の人と、確認者には、ラインが要ります。')) ?></p>
     <?php if ($activeTeamList === []): ?><p class="note no-line-guide"><?= h_phrases(msg('まだラインがありません。「ライン」のタブで足してください。')) ?></p><?php endif; ?>
-    <form method="post" action="<?= h($selfUrl) ?>" class="form" data-confirm="<?= h(msg('確認者、チェックする人、ラインを保存します。よろしいですか？')) ?>">
+    <form method="post" action="<?= h($selfUrl) ?>" class="form" data-confirm="<?= h(msg('確認者とラインを保存します。よろしいですか？')) ?>">
       <?= form_hidden() ?>
       <input type="hidden" name="action" value="members_save">
       <input type="search" class="table-filter" data-filter-table="#department-member-table" placeholder="名前・ID で絞り込む" hidden>
       <table class="table" id="department-member-table">
-        <thead><tr><th>名前</th><th>役職</th><th>ライン</th><th>確認者</th><th>担当のライン</th><th>チェックする</th></tr></thead>
+        <thead><tr><th>名前</th><th>役職</th><th>ライン</th><th>確認者</th><th>担当のライン</th></tr></thead>
         <tbody>
         <?php foreach ($memberRowList as $memberRow):
             $memberUserId = (int) $memberRow['id'];
             $isFinalMember = (int) $memberRow['is_final'] === 1;
             $isReviewerMember = (int) $memberRow['is_reviewer'] === 1;
             $isSpecialistMember = specialist_title_of($memberUserId) !== '';
-            $isDepartmentMember = (int) $memberRow['department_id'] === $departmentId;
-            $doesCheckChecked = $isReviewerMember ? (int) $memberRow['does_check'] === 1 : (string) $memberRow['role_title'] === '課長代理'; ?>
+            $isDepartmentMember = (int) $memberRow['department_id'] === $departmentId; ?>
           <tr>
             <td><?= h($memberRow['display_name']) ?> <span class="note"><?= h((string) $memberRow['login_id']) ?></span></td>
             <td><?= h(display_role_title($memberUserId, (string) $memberRow['role_title'])) ?></td>
             <td><?php if ($isDepartmentMember): ?><select name="member_team[<?= $memberUserId ?>]" aria-label="<?= h($memberRow['display_name']) ?>のライン"><?= $renderTeamOptions($memberRow['team_id'] === null ? null : (int) $memberRow['team_id'], 'ラインなし') ?></select><?php else: ?>—<?php endif; ?></td>
             <td><?php if ($isFinalMember): ?><strong>課長</strong><?php elseif ($isSpecialistMember): ?>—<?php else: ?><label class="check small"><input type="checkbox" name="reviewer[<?= $memberUserId ?>]" value="1" <?= $isReviewerMember ? 'checked' : '' ?>> 確認者</label><?php endif; ?></td>
             <td><?php if ($isFinalMember): ?>全ライン<?php elseif ($isSpecialistMember): ?>—<?php else: ?><select name="reviewer_team[<?= $memberUserId ?>]" aria-label="<?= h($memberRow['display_name']) ?>の担当のライン"><?= $renderTeamOptions($memberRow['reviewer_team_id'] === null ? null : (int) $memberRow['reviewer_team_id'], '（未定）') ?></select><?php endif; ?></td>
-            <td><?php if ($isFinalMember): ?>常にする<?php elseif ($isSpecialistMember): ?>—<?php else: ?><label class="check small"><input type="checkbox" name="does_check[<?= $memberUserId ?>]" value="1" <?= $doesCheckChecked ? 'checked' : '' ?>> する</label><?php endif; ?></td>
           </tr>
         <?php endforeach; ?>
         </tbody>

@@ -44,7 +44,7 @@ if (is_post()) {
         }
         $teamIdSet = array_fill_keys(array_map('intval', array_column(department_teams_of($departmentId, true), 'id')), true);
         $postedArrayByName = [];
-        foreach (['reviewer', 'reviewer_team', 'does_check', 'member_team'] as $postedName) {
+        foreach (['reviewer', 'reviewer_team', 'member_team'] as $postedName) {
             $postedArrayByName[$postedName] = $_POST[$postedName] ?? [];
             if (!is_array($postedArrayByName[$postedName])) {
                 error_page(400);
@@ -64,11 +64,9 @@ if (is_post()) {
             }
             return (int) $teamIdText;
         };
-        foreach (['reviewer', 'does_check'] as $postedName) {
-            foreach (array_keys($postedArrayByName[$postedName]) as $postedUserId) {
-                if (specialist_title_of((int) $postedUserId) !== '') {
-                    error_page(400, msg('専門職の人は、課長、確認者にできません。'));
-                }
+        foreach (array_keys($postedArrayByName['reviewer']) as $postedUserId) {
+            if (specialist_title_of((int) $postedUserId) !== '') {
+                error_page(400, msg('専門職の人は、課長、確認者にできません。'));
             }
         }
         $savePlanList = [];
@@ -78,7 +76,6 @@ if (is_post()) {
                 'isFinal'      => $isFinalMember,
                 'isReviewer'   => $isFinalMember || ($postedArrayByName['reviewer'][$memberUserId] ?? '') === '1',
                 'reviewerTeam' => $isFinalMember ? null : $teamIdOrNull((string) ($postedArrayByName['reviewer_team'][$memberUserId] ?? '')),
-                'doesCheck'    => $isFinalMember ? 1 : (($postedArrayByName['does_check'][$memberUserId] ?? '') === '1' ? 1 : 0),
                 'memberTeam'   => (int) $memberRow['department_id'] === $departmentId ? $teamIdOrNull((string) ($postedArrayByName['member_team'][$memberUserId] ?? '')) : null,
                 'isMember'     => (int) $memberRow['department_id'] === $departmentId,
                 'wasReviewer'  => (int) $memberRow['is_reviewer'] === 1,
@@ -89,11 +86,11 @@ if (is_post()) {
                 foreach ($savePlanList as $memberUserId => $savePlan) {
                     if ($savePlan['isFinal']) {
                     } elseif ($savePlan['isReviewer'] && $savePlan['wasReviewer']) {
-                        db_exec('UPDATE department_reviewers SET team_id = ?, does_check = ? WHERE department_id = ? AND user_id = ?',
-                            [$savePlan['reviewerTeam'], $savePlan['doesCheck'], $departmentId, $memberUserId]);
+                        db_exec('UPDATE department_reviewers SET team_id = ? WHERE department_id = ? AND user_id = ?',
+                            [$savePlan['reviewerTeam'], $departmentId, $memberUserId]);
                     } elseif ($savePlan['isReviewer']) {
-                        db_exec('INSERT INTO department_reviewers (department_id, user_id, is_final, sort_order, team_id, does_check) VALUES (?, ?, 0, ?, ?, ?)',
-                            [$departmentId, $memberUserId, $memberUserId * 10, $savePlan['reviewerTeam'], $savePlan['doesCheck']]);
+                        db_exec('INSERT INTO department_reviewers (department_id, user_id, is_final, sort_order, team_id) VALUES (?, ?, 0, ?, ?)',
+                            [$departmentId, $memberUserId, $memberUserId * 10, $savePlan['reviewerTeam']]);
                     } elseif ($savePlan['wasReviewer']) {
                         db_exec('DELETE FROM department_reviewers WHERE department_id = ? AND user_id = ? AND is_final = 0', [$departmentId, $memberUserId]);
                     }

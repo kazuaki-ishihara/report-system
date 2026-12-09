@@ -18,7 +18,6 @@ if (!isset($depts[$deptId])) {
     error_page(403);
 }
 $isReviewerOfDept = is_reviewer_of($uid, $deptId);
-$doesCheckInDept = $isReviewerOfDept && reviewer_does_check($uid, $deptId);
 $hiddenSpecialistIdSet = array_fill_keys(specialist_unviewable_user_id_list(true), true);
 $isFinalOfDept = is_final_reviewer_of($uid, $deptId);
 $unlistedSpecialistIdSet = $isReviewerOfDept && !$isFinalOfDept ? array_fill_keys(specialist_unviewable_user_id_list(false), true) : $hiddenSpecialistIdSet;
@@ -67,7 +66,7 @@ foreach ($rows as $r) {
         'status' => (string) $r['status'], 'deleted_at' => $r['deleted_at'], 'revision' => (int) $r['revision'],
     ];
     $r['can_view'] = $submitted && $reportForPermission !== null && reviewer_can_see_report($uid, $reportForPermission, false);
-    $r['my_state'] = (!$r['can_view'] || $mine || !$doesCheckInDept) ? '' : ($r['my_check'] === null ? 'unchecked' : ((int) $r['my_check'] < (int) $r['revision'] ? 'updated' : 'checked'));
+    $r['my_state'] = (!$r['can_view'] || $mine || !$isReviewerOfDept) ? '' : ($r['my_check'] === null ? 'unchecked' : ((int) $r['my_check'] < (int) $r['revision'] ? 'updated' : 'checked'));
     $checkCounts = $submitted ? report_check_counts($reportForPermission) : ['checked' => 0, 'expected' => 0];
     $r['checked'] = $checkCounts['checked'];
     $r['reviewers'] = $checkCounts['expected'];
