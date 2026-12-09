@@ -20,7 +20,7 @@ $err = function (string $fieldKey) use ($errors): ?string { return $errors[$fiel
   <?php endif; ?>
   <?php if ($isDraft && !empty($state['carry_from']) && !$isProxy): ?>
     <form method="post" action="<?= h(url(PATH_REPORTS_SAVE)) ?>" class="unchanged-box"
-          data-confirm="<?= h($status === REPORT_STATUS_DRAFT ? msg('confirm.submit_unchanged') : msg('confirm.submit_unchanged')) ?>">
+          data-confirm="<?= h(msg('confirm.submit_unchanged')) ?>">
       <?= form_hidden() ?>
       <input type="hidden" name="period" value="<?= h($period) ?>">
       <p><?= h_phrases(t('G04', 'unchanged_note')) ?></p>
