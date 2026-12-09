@@ -21,7 +21,7 @@ if (isset($_GET['image'])) {
 
 $manualHtml = manual_html();
 if ($manualHtml === null) {
-    error_page(404, msg('マニュアルが見つかりません。課長に連絡してください。'));
+    error_page(404, msg('error.manual_missing'));
 }
 $pageHtml = manual_page_html($manualHtml);
 header('Content-Type: text/html; charset=UTF-8');

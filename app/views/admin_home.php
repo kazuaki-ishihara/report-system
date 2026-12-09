@@ -1,35 +1,35 @@
 <?php
 ?>
 <section class="card wide">
-  <h1>管理のトップ</h1>
+  <h1><?= h(t('G21', 'title')) ?></h1>
   <?php if ($canManageSystem): ?>
-  <section class="maintenance-box" aria-label="メンテナンス">
-    <h2>メンテナンス</h2>
+  <section class="maintenance-box" aria-label="<?= h(t('G21', 'maintenance')) ?>">
+    <h2><?= h(t('G21', 'maintenance')) ?></h2>
     <?php foreach ($maintenanceErrorTextList as $maintenanceErrorText): ?><div class="flash flash-error" role="alert"><?= h_lines($maintenanceErrorText) ?></div><?php endforeach; ?>
     <?php if ($maintenanceState === null && $maintenancePendingState !== null): ?>
-      <p class="maintenance-pending"><span class="tag tag-open">メンテナンスの予告中</span> <?= h(display_datetime($maintenancePendingState['starts_at'])) ?> からメンテナンス中（<?= h(display_datetime($maintenancePendingState['until'])) ?> まで）。それまでの間に、報告を書いている人の入力を下書きに保存させています。</p>
-      <form method="post" action="<?= h(url('/admin/index.php')) ?>" class="inline" data-confirm="<?= h(msg('メンテナンスを取りやめます。よろしいですか？')) ?>">
+      <p class="maintenance-pending"><span class="tag tag-open"><?= h(t('G21', 'maintenance_pending')) ?></span> <?= h(t('G21', 'maintenance_pending_text', ['starts' => display_datetime($maintenancePendingState['starts_at']), 'until' => display_datetime($maintenancePendingState['until'])])) ?></p>
+      <form method="post" action="<?= h(url('/admin/index.php')) ?>" class="inline" data-confirm="<?= h(msg('confirm.cancel_maintenance')) ?>">
         <?= form_hidden() ?>
-        <button type="submit" name="action" value="maintenance_end">メンテナンスを取りやめる</button>
+        <button type="submit" name="action" value="maintenance_end"><?= h(t('G21', 'cancel_maintenance')) ?></button>
       </form>
     <?php elseif ($maintenanceState !== null): ?>
-      <p><span class="tag tag-open">メンテナンス中</span> <?= h(display_datetime($maintenanceState['until'])) ?> まで<?= $maintenanceState['message'] !== '' ? '（' . h($maintenanceState['message']) . '）' : '' ?></p>
-      <form method="post" action="<?= h(url('/admin/index.php')) ?>" class="inline" data-confirm="<?= h(msg('メンテナンスを終えて、全員が保存などの操作をできるようにします。よろしいですか？')) ?>">
+      <p><span class="tag tag-open"><?= h(t('G21', 'maintenance_active')) ?></span> <?= h($maintenanceState['message'] !== '' ? t('G21', 'maintenance_active_until_message', ['until' => display_datetime($maintenanceState['until']), 'message' => $maintenanceState['message']]) : t('G21', 'maintenance_active_until', ['until' => display_datetime($maintenanceState['until'])])) ?></p>
+      <form method="post" action="<?= h(url('/admin/index.php')) ?>" class="inline" data-confirm="<?= h(msg('confirm.end_maintenance')) ?>">
         <?= form_hidden() ?>
-        <button type="submit" name="action" value="maintenance_end" class="primary">メンテナンスを終える</button>
+        <button type="submit" name="action" value="maintenance_end" class="primary"><?= h(t('G21', 'end_maintenance')) ?></button>
       </form>
     <?php else: ?>
-      <form method="post" action="<?= h(url('/admin/index.php')) ?>" class="filters maintenance-form" data-confirm="<?= h(msg('課長以外の人は、終わるまで保存などの操作ができません。')
+      <form method="post" action="<?= h(url('/admin/index.php')) ?>" class="filters maintenance-form" data-confirm="<?= h(msg('confirm.maintenance_blocks_others')
           . ($maintenanceGraceMinutes > 0
-            ? msg('{minutes} 分後にメンテナンス中になります。よろしいですか？', ['minutes' => $maintenanceGraceMinutes])
-            : msg('それでもメンテナンス中にしますか？'))) ?>">
+            ? msg('confirm.maintenance_starts_in', ['minutes' => $maintenanceGraceMinutes])
+            : msg('confirm.maintenance_start_anyway'))) ?>">
         <?= form_hidden() ?>
-        <label for="maintenance_until">終わる日時</label>
+        <label for="maintenance_until"><?= h(t('G21', 'maintenance_until')) ?></label>
         <input id="maintenance_until" name="until" type="datetime-local" value="<?= h(date('Y-m-d\TH:i', time() + 3600)) ?>" required>
-        <input name="message" type="text" maxlength="<?= MAINTENANCE_MESSAGE_MAX_LENGTH ?>" placeholder="一言（例: 新しい版に入れ替えています）" aria-label="一言">
-        <button type="submit" name="action" value="maintenance_start">メンテナンス中にする</button>
+        <input name="message" type="text" maxlength="<?= MAINTENANCE_MESSAGE_MAX_LENGTH ?>" placeholder="<?= h(t('G21', 'maintenance_message_label')) ?>" aria-label="<?= h(t('G21', 'maintenance_message')) ?>">
+        <button type="submit" name="action" value="maintenance_start"><?= h(t('G21', 'start_maintenance')) ?></button>
       </form>
-      <p class="note"><?= h_phrases('終わる日時を過ぎると自動で終わります。') ?></p>
+      <p class="note"><?= h_phrases(t('G21', 'maintenance_auto_end_note')) ?></p>
     <?php endif; ?>
   </section>
   <?php endif; ?>

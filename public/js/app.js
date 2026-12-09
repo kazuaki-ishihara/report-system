@@ -10,8 +10,15 @@
     element.style.whiteSpace = String(text).indexOf('\n') >= 0 ? 'pre-line' : '';
   }
 
-  function M(defaultText, placeholderValues) {
-    var displayText = defaultText;
+  var uiTextById = {};
+  try {
+    uiTextById = JSON.parse((document.getElementById('ui-text') || {}).textContent || '{}');
+  } catch (parseError) {
+    uiTextById = {};
+  }
+
+  function M(textId, placeholderValues) {
+    var displayText = Object.prototype.hasOwnProperty.call(uiTextById, textId) ? uiTextById[textId] : textId;
     Object.keys(placeholderValues || {}).forEach(function (placeholderName) {
       displayText = displayText.split('{' + placeholderName + '}').join(String(placeholderValues[placeholderName]));
     });
@@ -31,7 +38,7 @@
     if (!input) { return; }
     var show = input.type === 'password';
     input.type = show ? 'text' : 'password';
-    btn.textContent = show ? '隠す' : '表示';
+    btn.textContent = show ? M('hide') : M('show');
   });
 
   function showCopyResult(button, resultText) {
@@ -52,10 +59,10 @@
       copyValue = copySource.textContent.trim();
     }
     if (!copyValue) {
-      showCopyResult(copyButton, M('コピーする文字がありません'));
+      showCopyResult(copyButton, M('nothing_to_copy'));
       return;
     }
-    var onCopied = function () { showCopyResult(copyButton, M('コピーしました')); };
+    var onCopied = function () { showCopyResult(copyButton, M('copied')); };
     var copyByCommand = function () {
       var copyHolder = document.createElement('span');
       copyHolder.textContent = copyValue;
@@ -76,7 +83,7 @@
       try { isCopied = document.execCommand('copy'); } catch (copyError) { isCopied = false; }
       pageSelection.removeAllRanges();
       document.body.removeChild(copyHolder);
-      showCopyResult(copyButton, isCopied ? M('コピーしました') : M('コピーできませんでした。選んでコピーしてください'));
+      showCopyResult(copyButton, isCopied ? M('copied') : M('copy_failed'));
     };
     if (navigator.clipboard && window.isSecureContext) {
       navigator.clipboard.writeText(copyValue).then(onCopied, copyByCommand);
@@ -199,7 +206,7 @@
       clearButton.type = 'button';
       clearButton.className = 'tag-picker-clear';
       clearButton.textContent = '×';
-      clearButton.setAttribute('aria-label', M('選んでいる人を外す'));
+      clearButton.setAttribute('aria-label', M('clear_selection'));
       clearButton.addEventListener('click', function () { choose(''); searchInput.focus(); });
       chosenChip.appendChild(clearButton);
       chipArea.appendChild(chosenChip);
@@ -255,7 +262,7 @@
         var footNote = document.createElement('li');
         footNote.className = 'tag-picker-note';
         footNote.setAttribute('role', 'presentation');
-        footNote.textContent = matchedCount === 0 ? M('合う人がいません。') : M('ほかに {count} 人います。もう少し絞り込んでください。', { count: matchedCount - shownCount });
+        footNote.textContent = matchedCount === 0 ? M('no_match') : M('more_matches', { count: matchedCount - shownCount });
         resultList.appendChild(footNote);
       }
       resultList.hidden = false;
@@ -300,7 +307,7 @@
     var msg = (submitter && submitter.getAttribute('data-confirm')) || f.getAttribute('data-confirm');
     if (msg && !window.confirm(msg)) { e.preventDefault(); return; }
     f.querySelectorAll('input[type=checkbox][data-confirm-on]').forEach(function (cb) {
-      if (cb.checked && !cb.defaultChecked && !window.confirm(M('{text}。よろしいですか？', { text: cb.getAttribute('data-confirm-on') }))) {
+      if (cb.checked && !cb.defaultChecked && !window.confirm(M('confirm_on', { text: cb.getAttribute('data-confirm-on') }))) {
         e.preventDefault();
       }
     });
@@ -324,10 +331,10 @@
       .then(function (r) { return r.json(); })
       .then(function (j) {
         var span = btn.nextElementSibling;
-        setMessageText(span, j.ok ? j.text : M('表示できません'));
+        setMessageText(span, j.ok ? j.text : M('cannot_show'));
         btn.hidden = true;
       })
-      .catch(function () { btn.textContent = M('通信エラー'); });
+      .catch(function () { btn.textContent = M('network_error'); });
   });
 
   var wizardForm = document.getElementById('report-form');
@@ -377,7 +384,7 @@
       if (isReviewStep || !stepList.length) {
         wizardForm.classList.remove('wizard-active');
         wizardForm.classList.add('wizard-review');
-        setMessageText(wizardProgress, M('答えの一覧です。確かめてから、保存、提出してください。'));
+        setMessageText(wizardProgress, M('wizard_review'));
         wizardPrevButton.hidden = false;
         wizardNextButton.hidden = true;
         return;
@@ -388,10 +395,10 @@
       var currentStep = stepList[wizardStepIndex];
       currentStep.block.classList.add('wizard-current-block');
       currentStep.elements.forEach(function (stepElement) { stepElement.classList.add('wizard-current'); });
-      setMessageText(wizardProgress, M('{current} / {total} 問', {current: wizardStepIndex + 1, total: stepList.length}));
+      setMessageText(wizardProgress, M('wizard_progress', {current: wizardStepIndex + 1, total: stepList.length}));
       wizardPrevButton.hidden = wizardStepIndex === 0;
       wizardNextButton.hidden = false;
-      setMessageText(wizardNextButton, wizardStepIndex === stepList.length - 1 ? M('答えを確かめる') : M('次へ'));
+      setMessageText(wizardNextButton, wizardStepIndex === stepList.length - 1 ? M('wizard_check') : M('wizard_next'));
       var focusTarget = currentStep.elements[0].querySelector('input:not([type=hidden]), select, textarea');
       if (focusTarget && document.activeElement !== focusTarget) { try { focusTarget.focus({preventScroll: true}); } catch (focusError) { focusTarget.focus(); } }
       wizardForm.scrollIntoView({block: 'start'});
@@ -400,7 +407,7 @@
       var isStepMode = narrowScreenQuery.matches && readWizardMode() === 'step' && !wizardForm.querySelector('.field .field-error');
       wizardNav.hidden = !isStepMode;
       wizardModeSwitch.hidden = !narrowScreenQuery.matches;
-      setMessageText(wizardToggleButton, isStepMode ? M('一覧で表示する') : M('1 問ずつ表示する'));
+      setMessageText(wizardToggleButton, isStepMode ? M('wizard_list') : M('wizard_step'));
       if (isStepMode) {
         showWizardStep();
       } else {
@@ -465,32 +472,32 @@
         .then(function (j) {
           if (j.reason === 'login' || (j.reason === 'error' && j.status === 403)) {
             dirty = true;
-            if (j.reason === 'login') { showAutosaveStatus(M('ログインが切れたため自動保存できませんでした。入力は残っています')); }
+            if (j.reason === 'login') { showAutosaveStatus(M('autosave_login')); }
             return;
           }
           if (j.reason === 'not_draft') {
             stopped = true;
-            showAutosaveStatus(M('この報告は提出済みのため、自動保存を止めました。画面を開き直してください'));
+            showAutosaveStatus(M('autosave_submitted'));
             return;
           }
           if (j.reason === 'error') {
             dirty = true;
-            showAutosaveStatus(M('エラーのため自動保存できませんでした。入力は残っています。「下書き保存」を押してください'));
+            showAutosaveStatus(M('autosave_error'));
             return;
           }
           if (j.reason === 'conflict') {
-            if (status) { setMessageText(status, M('同じ月の報告が別の画面で作られたため、自動保存を止めました。「下書き保存」を押してください')); }
+            if (status) { setMessageText(status, M('autosave_conflict')); }
             stopped = true;
             return;
           }
-          var resultText = j.ok ? M('自動保存しました {time}', { time: j.saved_at }) : M('自動保存できませんでした（入力を確かめてください）');
+          var resultText = j.ok ? M('autosaved', { time: j.saved_at }) : M('autosave_invalid');
           showAutosaveStatus(resultText);
           if (!j.ok) { dirty = true; }
           if (j.ok && seq === editSeq) { unsaved = false; }
         })
         .catch(function () {
           dirty = true;
-          if (status) { setMessageText(status, M('通信が切れたため自動保存できませんでした。入力は残っています')); }
+          if (status) { setMessageText(status, M('autosave_offline')); }
         })
         .then(function () { window.clearTimeout(timer); });
     };

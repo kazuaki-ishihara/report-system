@@ -7,7 +7,7 @@ $uid = (int) $user['id'];
 deny_unless(can_manage_fields($user));
 
 if (isset($_GET['preview'])) {
-    render('admin_field_preview', ['title' => 'プレビュー', 'user' => $user, 'fields' => form_template_fields()]);
+    render('admin_field_preview', ['title' => t('G12', 'preview_title'), 'user' => $user, 'fields' => form_template_fields()]);
 }
 
 $id = isset($_GET['id']) ? input_id('id') : null;
@@ -33,14 +33,14 @@ if (is_post()) {
         $flags[$flagName] = ($_POST[$flagName] ?? '') === '1' ? 1 : 0;
     }
 
-    validate_text($label, '表示名', 60, true, $errors);
-    validate_text($help, '説明文', 300, false, $errors, true);
-    validate_text($placeholder, '入力例', 100, false, $errors);
+    validate_text($label, t('G12', 'label'), 60, true, $errors);
+    validate_text($help, t('G12', 'help_text'), 300, false, $errors, true);
+    validate_text($placeholder, t('G12', 'placeholder'), 100, false, $errors);
     if (!isset(FIELD_TYPES[$type])) {
-        $errors[] = msg('入力欄の種類が正しくありません');
+        $errors[] = msg('error.field_type_invalid');
     }
     if (!isset(FIELD_CONF[$conf])) {
-        $errors[] = msg('機密区分が正しくありません');
+        $errors[] = msg('error.field_conf_invalid');
     }
 
     $newFieldCode = '';
@@ -54,21 +54,21 @@ if (is_post()) {
         }
         $newFieldCode = $code;
         if (preg_match('/\A[a-z][a-z0-9_]{2,39}\z/', $code) !== 1) {
-            $errors[] = msg('コードは英小文字で始まる、英小文字、数字、_ の 3〜40 文字にしてください');
+            $errors[] = msg('error.field_code_rule');
         } elseif (db_val('SELECT 1 FROM report_fields WHERE code = ?', [$code]) !== null) {
-            $errors[] = msg('同じコードの項目があります');
+            $errors[] = msg('error.field_code_taken');
         }
     }
 
     if ($field !== null && $used && (string) $field['field_type'] !== $type && !($field['field_type'] === 'single_text' && $type === 'multi_text')) {
-        $errors[] = msg('この項目には入力済みのデータがあるため、入力欄をこの種類には変えられません');
+        $errors[] = msg('error.field_type_locked');
     }
 
     $settings = [];
     $maxLengthText = post_str('max_length');
     if ($maxLengthText !== '') {
         if (preg_match('/\A\d+\z/', $maxLengthText) !== 1 || (int) $maxLengthText < 1 || (int) $maxLengthText > 10000) {
-            $errors[] = msg('{label}は {min}〜{max} にしてください', ['label' => '最大文字数', 'min' => 1, 'max' => 10000]);
+            $errors[] = msg('error.number_range', ['label' => t('G12', 'max_length'), 'min' => 1, 'max' => 10000]);
         } else {
             $settings['max_length'] = (int) $maxLengthText;
         }
@@ -99,14 +99,14 @@ if (is_post()) {
             }
             return $fieldId;
         });
-        flash('success', msg('保存しました。これから作る報告に反映されます'));
+        flash('success', msg('info.field_saved'));
         rk_done('/admin/fields.php');
     }
     rk_cancel();
 }
 
 render('admin_field_edit', [
-    'title'          => $field === null ? '項目の追加' : '項目の編集',
+    'title'          => $field === null ? t('G12', 'add_title') : t('G12', 'edit_title'),
     'user'           => $user,
     'field'          => $field,
     'used'           => $used,

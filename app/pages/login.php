@@ -5,8 +5,6 @@ declare(strict_types=1);
 page_start(['auth' => 'none']);
 housekeeping_daily();
 
-const LOGIN_MSG_FAIL = 'ログイン ID またはパスワードが違います';
-
 if (($_SESSION['stage'] ?? '') === 'full' && session_user() !== null) {
     redirect('/index.php');
 }
@@ -24,14 +22,14 @@ if (is_post()) {
     $loginId = auth_normalize_login_id(post_str('login_id'));
     $password = post_str('password', false);
     if ($loginId === '' || $password === '') {
-        $errors[] = 'ログイン ID とパスワードを入れてください';
+        $errors[] = msg('error.login_required');
     } else {
         $user = auth_find_user($loginId);
         if ($user === null || (int) $user['is_active'] !== 1) {
             auth_dummy_verify($password);
-            $errors[] = LOGIN_MSG_FAIL;
+            $errors[] = msg('error.login_failed');
         } elseif (!password_verify($password, (string) $user['password_hash'])) {
-            $errors[] = LOGIN_MSG_FAIL;
+            $errors[] = msg('error.login_failed');
         } else {
             if (password_needs_rehash((string) $user['password_hash'], PASSWORD_DEFAULT)) {
                 db_exec('UPDATE users SET password_hash = ? WHERE id = ?', [password_hash($password, PASSWORD_DEFAULT), (int) $user['id']]);
@@ -46,7 +44,7 @@ if (is_post()) {
 }
 
 render('login', [
-    'title'   => 'ログイン',
+    'title'   => t('G01', 'title'),
     'user'    => null,
     'errors'  => $errors,
     'loginId' => $loginId,

@@ -15,20 +15,27 @@ const ADMIN_SECTION_PATH_BY_TEMPLATE = [
     'admin_db_maint'      => '/admin/db_maint.php',
 ];
 
-const MENU_GROUPS = ['ホーム', '報告', '確認', '課の設定', 'システムの管理', 'ヘルプ・アカウント'];
+const MENU_GROUPS = ['home', 'report', 'review', 'department', 'system', 'help'];
 
-const MENU_ITEM_PHRASES = [
-    '/reports/mine.php' => '月次報告', '/reports/comments.php' => 'コメント', '/reports/search.php' => '検索',
-    '/status/index.php' => '課の報告の提出状況', '/export/index.php' => '報告の出力',
-    '/admin/department.php' => '課の締め日・確認者', '/admin/fields.php' => '報告の項目', '/admin/comment_templates.php' => 'コメントの定型文',
-    '/manual.php' => 'マニュアル', '/account.php' => 'パスワードの設定',
+const MENU_CARD_PHRASE_BY_PATH = [
+    '/reports/mine.php', '/reports/comments.php', '/reports/search.php', '/status/index.php', '/export/index.php',
+    '/admin/department.php', '/admin/fields.php', '/admin/comment_templates.php', '/manual.php', '/account.php',
 ];
 
-const MENU_SUBGROUP_PHRASES = ['組織とアカウント' => '組織とアカウント', '保守' => 'システムの保守'];
+const MENU_SUBGROUPS = ['org', 'maint'];
 
-const ADMIN_MENU_GROUPS = ['課の設定', 'システムの管理'];
+const ADMIN_MENU_GROUPS = ['department', 'system'];
 
-function menu_items(array $user): array
+const SCREEN_ID_BY_TEMPLATE = [
+    'login' => 'G01', 'home' => 'G03', 'report_edit' => 'G04', 'report_view' => 'G05', 'report_mine' => 'G06',
+    'status_index' => 'G08', 'status_compare' => 'G09', 'export_index' => 'G10', 'export_print' => 'G10',
+    'admin_fields' => 'G12', 'admin_field_edit' => 'G12', 'admin_field_preview' => 'G12',
+    'admin_org' => 'G14', 'admin_user_edit' => 'G14', 'admin_trash' => 'G15', 'account' => 'G16',
+    'comment_list' => 'G18', 'comment_templates' => 'G19', 'search' => 'G20', 'admin_home' => 'G21',
+    'department_manage' => 'G23', 'admin_db_maint' => 'G28', 'error' => 'G00',
+];
+
+function menu_item_codes(array $user): array
 {
     $userId = (int) $user['id'];
     $canManageSystem = can_manage_system($user);
@@ -37,38 +44,34 @@ function menu_items(array $user): array
     $isFinalReviewer = in_array(true, $isFinalByReviewerDepartmentId, true);
     $hasReportScreens = $user['department_id'] !== null || $isReviewer
         || db_val('SELECT 1 FROM report_records WHERE user_id = ? LIMIT 1', [$userId]) !== null;
-    $items = [['/index.php', 'ホーム', 'ホーム', '']];
+    $items = [['/index.php', 'home', 'home', '']];
     if ($hasReportScreens) {
-        $items[] = ['/reports/mine.php', '自分の報告', '報告', ''];
-        $items[] = ['/reports/comments.php', 'コメント', '報告', ''];
-        $items[] = ['/reports/search.php', '検索', '報告', ''];
+        $items[] = ['/reports/mine.php', 'mine', 'report', ''];
+        $items[] = ['/reports/comments.php', 'comments', 'report', ''];
+        $items[] = ['/reports/search.php', 'search', 'report', ''];
     }
     if ($isReviewer) {
-        $items[] = ['/status/index.php', '提出状況', '確認', ''];
+        $items[] = ['/status/index.php', 'status', 'review', ''];
     }
     if ($isFinalReviewer) {
-        $items[] = ['/export/index.php', '出力', '確認', ''];
-    }
-    if ($isFinalReviewer) {
-        $items[] = ['/admin/department.php', '課の管理', '課の設定', ''];
-    }
-    if ($isFinalReviewer) {
-        $items[] = ['/admin/fields.php', '項目マスタ', '課の設定', ''];
+        $items[] = ['/export/index.php', 'export', 'review', ''];
+        $items[] = ['/admin/department.php', 'department', 'department', ''];
+        $items[] = ['/admin/fields.php', 'fields', 'department', ''];
     }
     if (comment_template_can_use($user)) {
-        $items[] = ['/admin/comment_templates.php', 'コメントの定型文', '報告', ''];
+        $items[] = ['/admin/comment_templates.php', 'comment_templates', 'report', ''];
     }
     if ($canManageSystem) {
-        $items[] = ['/admin/org.php', '組織・ユーザー', 'システムの管理', '組織とアカウント'];
-        $items[] = ['/admin/trash.php', '削除データ', 'システムの管理', '保守'];
-        $items[] = ['/admin/db_maint.php', 'DB の保守', 'システムの管理', '保守'];
+        $items[] = ['/admin/org.php', 'org', 'system', 'org'];
+        $items[] = ['/admin/trash.php', 'trash', 'system', 'maint'];
+        $items[] = ['/admin/db_maint.php', 'db_maint', 'system', 'maint'];
     }
-    $items[] = ['/manual.php', 'マニュアル', 'ヘルプ・アカウント', ''];
-    $items[] = ['/account.php', 'アカウント設定', 'ヘルプ・アカウント', ''];
+    $items[] = ['/manual.php', 'manual', 'help', ''];
+    $items[] = ['/account.php', 'account', 'help', ''];
     $adminItemCount = count(array_filter($items, function (array $menuItem): bool { return in_array($menuItem[2], ADMIN_MENU_GROUPS, true); }));
     foreach ($adminItemCount >= 2 ? $items : [] as $itemIndex => $menuItem) {
         if (in_array($menuItem[2], ADMIN_MENU_GROUPS, true)) {
-            array_splice($items, $itemIndex, 0, [['/admin/index.php', '管理のトップ', $menuItem[2], '']]);
+            array_splice($items, $itemIndex, 0, [['/admin/index.php', 'admin_home', $menuItem[2], '']]);
             break;
         }
     }
@@ -80,69 +83,67 @@ function menu_items(array $user): array
     return array_map(function (int $itemIndex) use ($items): array { return $items[$itemIndex]; }, $positionByIndex);
 }
 
+function menu_item_texts(array $menuItemCodes): array
+{
+    [$path, $labelCode, $groupCode, $subgroupCode] = $menuItemCodes;
+    return [
+        $path,
+        t('G00', 'menu.item.' . $labelCode),
+        t('G00', 'menu.group.' . $groupCode),
+        $subgroupCode === '' ? '' : t('G00', 'menu.subgroup.' . $subgroupCode),
+    ];
+}
+
+function menu_items(array $user): array
+{
+    return array_map('menu_item_texts', menu_item_codes($user));
+}
+
 function admin_menu_items(array $user): array
 {
-    return array_values(array_filter(menu_items($user), function (array $menuItem): bool {
+    return array_values(array_map('menu_item_texts', array_filter(menu_item_codes($user), function (array $menuItem): bool {
         return in_array($menuItem[2], ADMIN_MENU_GROUPS, true);
-    }));
+    })));
 }
 
 function menu_cards(array $user): array
 {
     $cardByGroup = [];
-    foreach (menu_items($user) as $menuItem) {
-        [$path, $label, $groupName, $subgroupName] = $menuItem;
-        if ($groupName === 'ホーム') {
+    foreach (menu_item_codes($user) as [$path, $labelCode, $groupCode, $subgroupCode]) {
+        if ($groupCode === 'home') {
             continue;
         }
-        $cardByGroup[$groupName] = $cardByGroup[$groupName] ?? ['label' => $groupName, 'description' => '', 'sectionList' => []];
-        $sectionList = &$cardByGroup[$groupName]['sectionList'];
-        if (!$sectionList || end($sectionList)['label'] !== $subgroupName) {
-            $sectionList[] = ['label' => $subgroupName, 'itemList' => []];
+        $cardByGroup[$groupCode] = $cardByGroup[$groupCode] ?? ['label' => t('G00', 'menu.group.' . $groupCode), 'description' => '', 'sectionList' => []];
+        $sectionList = &$cardByGroup[$groupCode]['sectionList'];
+        if (!$sectionList || end($sectionList)['code'] !== $subgroupCode) {
+            $sectionList[] = ['code' => $subgroupCode, 'label' => $subgroupCode === '' ? '' : t('G00', 'menu.subgroup.' . $subgroupCode), 'itemList' => []];
         }
-        $sectionList[count($sectionList) - 1]['itemList'][] = ['path' => $path, 'label' => $label];
+        $sectionList[count($sectionList) - 1]['itemList'][] = ['path' => $path, 'label' => t('G00', 'menu.item.' . $labelCode), 'code' => $labelCode];
         unset($sectionList);
     }
-    foreach ($cardByGroup as $groupName => $menuCard) {
+    foreach ($cardByGroup as $groupCode => $menuCard) {
         $phraseList = [];
         foreach ($menuCard['sectionList'] as $menuSection) {
-            if ($menuSection['label'] !== '' && isset(MENU_SUBGROUP_PHRASES[$menuSection['label']])) {
-                $phraseList[] = MENU_SUBGROUP_PHRASES[$menuSection['label']];
+            if (in_array($menuSection['code'], MENU_SUBGROUPS, true)) {
+                $phraseList[] = t('G00', 'menu.subgroup_phrase.' . $menuSection['code']);
                 continue;
             }
             foreach ($menuSection['itemList'] as $menuLink) {
-                if (isset(MENU_ITEM_PHRASES[$menuLink['path']])) {
-                    $phraseList[] = MENU_ITEM_PHRASES[$menuLink['path']];
+                if (in_array($menuLink['path'], MENU_CARD_PHRASE_BY_PATH, true)) {
+                    $phraseList[] = t('G00', 'menu.phrase.' . $menuLink['code']);
                 }
             }
         }
-        $cardByGroup[$groupName]['description'] = implode('、', array_values(array_unique($phraseList)));
+        $cardByGroup[$groupCode]['description'] = implode(t('G00', 'list_separator'), array_values(array_unique($phraseList)));
     }
     return array_values($cardByGroup);
 }
 
 function screen_help_text(string $templateName): string
 {
-    return match ($templateName) {
-        'home' => msg('今月の報告の状態と、回答待ちのコメントを見ます。'),
-        'report_edit' => msg('報告を書いて提出します。'),
-        'report_view' => msg('報告とコメントを見ます。'),
-        'report_mine' => msg('自分の報告の一覧です。'),
-        'status_index' => msg('課の提出の状態とチェックの進み具合です。'),
-        'status_compare' => msg('課の報告を横に並べて見ます。'),
-        'comment_list' => msg('コメントの一覧です。'),
-        'search' => msg('報告を探します。'),
-        'account' => msg('パスワードを変えます。'),
-        'comment_templates' => msg('コメントの定型文を登録します。'),
-        'admin_fields', 'admin_field_edit' => msg('報告の項目を決めます。'),
-        'department_manage' => msg('課の締め日、確認者、ラインを決めます。'),
-        'admin_home' => msg('管理の入口です。'),
-        'admin_field_preview' => msg('報告の入力画面の見え方を確かめます。'),
-        'admin_org' => msg('課とユーザーを管理します。'),
-        'admin_user_edit' => msg('ユーザーを編集します。'),
-        'admin_trash' => msg('削除した報告とコメントを戻します。'),
-        'export_index' => msg('出力します。'),
-        'admin_db_maint' => msg('DB の形を新しくします。'),
-        default => '',
-    };
+    $screenId = SCREEN_ID_BY_TEMPLATE[$templateName] ?? null;
+    if ($screenId === null || $screenId === 'G00' || $templateName === 'login' || $templateName === 'export_print') {
+        return '';
+    }
+    return t($screenId, 'help.' . $templateName);
 }

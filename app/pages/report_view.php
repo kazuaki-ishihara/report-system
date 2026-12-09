@@ -75,7 +75,7 @@ $canComment = !$isOwner && $isReviewer && $report['status'] !== 'draft';
 render('report_view', [
     'commentTemplateList' => comment_template_can_use($user) ? comment_template_rows($uid) : [],
     'previousComparison' => $previousComparison,
-    'title'         => period_label((string) $report['period']) . 'の報告',
+    'title'         => t('G05', 'title', ['period' => period_label((string) $report['period'])]),
     'user'          => $user,
     'report'        => $report,
     'owner'         => $owner,

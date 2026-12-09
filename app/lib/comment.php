@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 const REPORT_COMMENT_MAX_LENGTH = 1000;
 
-const REPORT_COMMENT_TYPE_LABELS = ['request' => '追加情報の依頼', 'confirm' => '認識の確認', 'note' => '連絡'];
+const REPORT_COMMENT_TYPE_LABELS = ['request' => 'comment_type.request', 'confirm' => 'comment_type.confirm', 'note' => 'comment_type.note'];
 
 function comment_insert(int $reportId, ?int $fieldId, int $userId, ?int $parentId, string $commentType, ?string $threadStatus, string $commentText): int
 {
@@ -18,7 +18,7 @@ function comment_insert(int $reportId, ?int $fieldId, int $userId, ?int $parentI
 
 function comment_text_error(string $commentText): ?string
 {
-    return text_error($commentText, msg('コメント'), REPORT_COMMENT_MAX_LENGTH, true, true);
+    return text_error($commentText, t('G00', 'comment'), REPORT_COMMENT_MAX_LENGTH, true, true);
 }
 
 function comment_own_or_fail(int $commentId, int $reportId, int $userId): array

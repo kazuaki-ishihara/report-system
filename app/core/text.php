@@ -21,14 +21,14 @@ function text_problem(string $value, int $maxLength, bool $allowNewline): ?strin
 function text_error(string $value, string $label, int $maxLength, bool $required, bool $allowNewline = false): ?string
 {
     if ($required && $value === '') {
-        return msg('{label}を入れてください', ['label' => $label]);
+        return msg('error.text_required', ['label' => $label]);
     }
     $problem = text_problem($value, $maxLength, $allowNewline);
     if ($problem === 'control') {
-        return msg('{label}に使えない文字が含まれています', ['label' => $label]);
+        return msg('error.text_bad_chars', ['label' => $label]);
     }
     if ($problem === 'too_long') {
-        return msg('{label}は {max} 文字以内にしてください', ['label' => $label, 'max' => $maxLength]);
+        return msg('error.text_too_long', ['label' => $label, 'max' => $maxLength]);
     }
     return null;
 }

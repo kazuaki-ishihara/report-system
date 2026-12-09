@@ -59,7 +59,7 @@ function page_start(array $opt = []): ?array
     }
     if ($user === null) {
         if (is_post()) {
-            flash('error', msg('ログインが切れていたため、送信した内容は保存されていません。ログインしてから、もう一度入力してください。'));
+            flash('error', msg('error.session_expired_not_saved'));
         }
         $next = (string) ($_SERVER['REQUEST_URI'] ?? '');
         $base = cfg('base_path');

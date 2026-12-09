@@ -18,7 +18,7 @@ $currentMine = $currentPeriod !== $period
 $closeSoon = $closeDate !== null && strtotime($closeDate) - strtotime(date('Y-m-d')) <= 3 * 86400;
 
 $openComments = db_all(
-    "SELECT c.id, c.report_id, COALESCE(rf.label, '報告全体') AS field_label, u.display_name AS author
+    "SELECT c.id, c.report_id, COALESCE(rf.label, ?) AS field_label, u.display_name AS author
        FROM report_field_comments c
        JOIN report_records r ON r.id = c.report_id
        LEFT JOIN report_record_fields rf ON rf.report_id = c.report_id AND rf.field_id = c.field_id
@@ -26,7 +26,7 @@ $openComments = db_all(
       WHERE r.user_id = ? AND r.deleted_at IS NULL
         AND c.parent_id IS NULL AND c.thread_status = 'open' AND c.deleted_at IS NULL
       ORDER BY c.created_at",
-    [$uid]
+    [t('G00', 'whole_report'), $uid]
 );
 
 $reviewSections = [];
@@ -74,7 +74,7 @@ render('home', [
     'roleLabelList'               => role_summary_label_list($user),
     'roleDutyTextList'            => array_map('role_summary_duty_text', $roleDutyList),
     'rolePermissionList'          => role_summary_permission_list($user, $roleDutyList),
-    'title'          => 'ホーム',
+    'title'          => t('G03', 'title'),
     'user'           => $user,
     'period'         => $period,
     'prevPeriod'     => $prevPeriod,

@@ -10,7 +10,7 @@ $errors = [];
 $requireCurrentPassword = function (array $user) use (&$errors): bool {
     $pw = post_str('current_password', false);
     if (!password_verify($pw, (string) $user['password_hash'])) {
-        $errors[] = msg('今のパスワードが違います');
+        $errors[] = msg('error.current_password_wrong');
         return false;
     }
     return true;
@@ -24,23 +24,23 @@ if (is_post()) {
         $confirm = post_str('new_password_confirm', false);
         $pwError = auth_validate_new_password($new, (string) $user['login_id']);
         if ($pwError === null && password_verify($new, (string) $user['password_hash'])) {
-            $pwError = msg('今と同じパスワードは使えません');
+            $pwError = msg('error.password_unchanged');
         }
         if ($pwError !== null) {
             $errors[] = $pwError;
         } elseif ($new !== $confirm) {
-            $errors[] = msg('確認のパスワードが一致しません');
+            $errors[] = msg('error.password_confirm_mismatch');
         } else {
             auth_set_password($uid, $new);
             session_login(db_one('SELECT * FROM users WHERE id = ?', [$uid]), 'full');
-            flash('success', msg('パスワードを変更しました。ほかの端末はログアウトしました'));
+            flash('success', msg('info.password_changed'));
             redirect('/index.php');
         }
     }
 }
 
 render('account', [
-    'title'  => 'アカウント設定',
+    'title'  => t('G16', 'title'),
     'user'   => $user,
     'errors' => $errors,
 ]);

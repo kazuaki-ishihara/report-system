@@ -10,34 +10,35 @@ $mobile = is_mobile_request();
 
 if (!is_post()) {
     render('export_index', [
-        'title' => '出力', 'user' => $user, 'depts' => $depts, 'mobile' => $mobile,
+        'title' => t('G10', 'title'), 'user' => $user, 'depts' => $depts, 'mobile' => $mobile,
         'period' => get_str('period', report_target_period($user)),
     ]);
 }
 
 if ($mobile) {
-    error_page(403, msg('出力は PC から行ってください。'));
+    error_page(403, msg('error.export_pc_only'));
 }
 $format = post_str('format');
 if (!in_array($format, ['print', 'xlsx', 'csv'], true)) {
     error_page(400);
 }
 $stamp = date('Y-m-d H:i');
-$exporter = '出力者: ' . ($user['display_name'] !== '' ? $user['display_name'] : $user['login_id']) . '（' . $user['login_id'] . '）  出力日時: ' . $stamp;
+$exporter = t('G10', 'exporter', ['name' => $user['display_name'] !== '' ? $user['display_name'] : $user['login_id'], 'login' => $user['login_id'], 'time' => $stamp]);
 
 $from = post_str('from');
 $to = post_str('to');
 if (!is_valid_period($from) || !is_valid_period($to) || $from > $to) {
-    error_page(400, msg('対象月を正しく選んでください（開始 ≦ 終了）。'));
+    error_page(400, msg('error.export_period_order'));
 }
 period_or_fail($from);
 period_or_fail($to);
 $data = compare_dataset($deptId, $from, $to, true, $user);
 if (!$data['rows']) {
-    error_page(404, msg('出力する報告がありません。'));
+    error_page(404, msg('error.export_no_reports'));
 }
-$title = '月次報告 ' . $depts[$deptId]['name'] . ' ' . period_label($from) . ($from !== $to ? '〜' . period_label($to) : '');
-$header = ['対象月'];
+$periodRangeText = $from !== $to ? t('G10', 'period_range', ['from' => period_label($from), 'to' => period_label($to)]) : period_label($from);
+$title = t('G10', 'export_title', ['department' => $depts[$deptId]['name'], 'periods' => $periodRangeText]);
+$header = [t('G10', 'period_column')];
 $printNowrapColumnList = [true];
 foreach ($data['columns'] as $f) {
     $header[] = $f['label'];
@@ -53,7 +54,7 @@ foreach ($data['rows'] as $r) {
 }
 $fileBase = 'report_' . preg_replace('/[^\p{L}\p{N}]+/u', '_', $depts[$deptId]['name']) . '_' . $from . ($from !== $to ? '_' . $to : '');
 
-$headerLines = ['社外秘', $title, $exporter];
+$headerLines = [t('G00', 'field_conf.internal'), $title, $exporter];
 if ($format === 'print') {
     render('export_print', [
         'title' => $title, 'user' => $user, 'headerLines' => $headerLines, 'header' => $header, 'rows' => $rows,
@@ -67,7 +68,7 @@ if ($format === 'csv') {
     $body = export_csv($headerLines, $header, $rows);
 } else {
     header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-    $body = export_xlsx('報告', $headerLines, $header, $rows);
+    $body = export_xlsx(t('G10', 'sheet_name'), $headerLines, $header, $rows);
 }
 header("Content-Disposition: attachment; filename=\"export.{$format}\"; filename*=UTF-8''" . rawurlencode($filename));
 header('Content-Length: ' . strlen($body));

@@ -40,7 +40,7 @@ function maintenance_pending_notice_text(): string
     if ($pendingState === null) {
         return '';
     }
-    return msg('{starts} からメンテナンスのため、保存などの操作ができなくなります（{until} まで）。書いている報告は、自動で下書きに保存します。',
+    return msg('info.maintenance_scheduled',
         ['starts' => display_datetime($pendingState['starts_at']), 'until' => display_datetime($pendingState['until'])]);
 }
 
@@ -75,7 +75,7 @@ function maintenance_notice_text(): string
     if ($state === null) {
         return '';
     }
-    $noticeText = msg('メンテナンス中です（{until} まで）。この間は保存などの操作ができません。入力中の内容は、終わってから保存してください。',
+    $noticeText = msg('warning.maintenance_no_save',
         ['until' => display_datetime($state['until'])]);
     return $state['message'] !== '' ? $noticeText . "\n" . $state['message'] : $noticeText;
 }
@@ -86,7 +86,7 @@ function maintenance_login_text(): string
     if ($state === null) {
         return '';
     }
-    $noticeText = msg('メンテナンス中です（{until} まで）。この間は、課長のほかはログインできません。終わってからログインしてください。',
+    $noticeText = msg('warning.maintenance_no_login',
         ['until' => display_datetime($state['until'])]);
     return $state['message'] !== '' ? $noticeText . "\n" . $state['message'] : $noticeText;
 }

@@ -56,7 +56,7 @@ foreach ($commentRowList as $commentRow) {
         'periodLabel'  => period_label((string) $commentRow['period']),
         'ownerName'    => (string) $commentRow['owner_name'],
         'authorName'   => (string) $commentRow['author_name'],
-        'targetLabel'  => (string) $commentRow['field_label'] !== '' ? (string) $commentRow['field_label'] : msg('報告全体'),
+        'targetLabel'  => (string) $commentRow['field_label'] !== '' ? (string) $commentRow['field_label'] : t('G00', 'whole_report'),
         'commentType'  => (string) $commentRow['comment_type'],
         'threadStatus' => (string) $commentRow['thread_status'],
         'snippetText'  => $commentText === null ? '' : mb_strimwidth(str_replace("\n", ' ', $commentText), 0, 80, '…', 'UTF-8'),
@@ -66,7 +66,7 @@ foreach ($commentRowList as $commentRow) {
 }
 
 render('comment_list', [
-    'title'            => 'コメント',
+    'title'            => t('G18', 'title'),
     'user'             => $user,
     'tabName'          => $tabName,
     'statusFilterName' => $statusFilterName,

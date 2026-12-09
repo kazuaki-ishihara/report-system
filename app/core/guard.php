@@ -15,7 +15,7 @@ function csrf_check(): void
     $sent = $_POST['csrf_token'] ?? ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? '');
     $token = $_SESSION['csrf_token'] ?? '';
     if (!is_string($sent) || !is_string($token) || $token === '' || !hash_equals($token, $sent)) {
-        error_page(403, msg('画面を開き直してから、もう一度お試しください。'));
+        error_page(403, msg('error.reload_and_retry'));
     }
 }
 
@@ -40,10 +40,10 @@ function rk_begin(string $action, int $userId): void
             error_page(400);
         }
         if ($row['status'] === 'done' && $row['result_url'] !== null) {
-            flash('info', msg('前の送信で処理済みです。'));
+            flash('info', msg('info.already_processed'));
             redirect($row['result_url']);
         }
-        error_page(409, msg('前の送信をまだ処理しています。しばらく待ってから画面を読み直してください。'));
+        error_page(409, msg('error.still_processing'));
     }
     try {
         db_exec(
@@ -51,7 +51,7 @@ function rk_begin(string $action, int $userId): void
             [$key, $userId, $action, now()]
         );
     } catch (PDOException $e) {
-        error_page(409, msg('前の送信をまだ処理しています。しばらく待ってから画面を読み直してください。'));
+        error_page(409, msg('error.still_processing'));
     }
     $GLOBALS['RK_CURRENT'] = $key;
 }

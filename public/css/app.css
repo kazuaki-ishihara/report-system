@@ -12,7 +12,7 @@
   --ok-bg: #dafbe1;
   --err-bg: #ffebe9;
   --radius: 8px;
-  --font-body: "BIZ UDGothic", "BIZ UDゴシック", "Noto Sans JP", "Noto Sans CJK JP", "Hiragino Sans", Meiryo, sans-serif;
+  --font-body: "BIZ UDGothic", "Noto Sans JP", "Noto Sans CJK JP", "Hiragino Sans", Meiryo, sans-serif;
   --input-bg: #ffffff;
   --button-bg: #f6f8fa;
   --info-bg: #ddf4ff;
@@ -224,8 +224,8 @@ details summary { cursor: pointer; color: var(--primary); }
   .menu-card { padding: 0; }
   .menu-card > summary { cursor: pointer; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; }
   .menu-card > summary h3 { margin: 0; }
-  .menu-card > summary::after { content: "＋"; color: var(--primary); font-weight: 700; }
-  .menu-card[open] > summary::after { content: "－"; }
+  .menu-card > summary::after { content: "\FF0B"; color: var(--primary); font-weight: 700; }
+  .menu-card[open] > summary::after { content: "\FF0D"; }
   .menu-card[open] { padding-bottom: 12px; }
   .menu-card > :not(summary) { margin-left: 14px; margin-right: 14px; }
 }

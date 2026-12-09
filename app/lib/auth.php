@@ -32,13 +32,13 @@ function auth_dummy_verify(string $password): void
 function auth_validate_new_password(string $password, string $loginId): ?string
 {
     if (str_len($password) < (int) cfg('password_min_length')) {
-        return 'パスワードは ' . (int) cfg('password_min_length') . ' 文字以上にしてください';
+        return msg('error.password_too_short', ['min' => (int) cfg('password_min_length')]);
     }
     if (strlen($password) > 72) {
-        return 'パスワードが長すぎます';
+        return msg('error.password_too_long');
     }
     if (auth_normalize_login_id($password) === $loginId) {
-        return 'ログイン ID と同じパスワードは使えません';
+        return msg('error.password_same_as_login');
     }
     return null;
 }

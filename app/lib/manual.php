@@ -35,7 +35,7 @@ function manual_page_html(string $manualHtml): string
     $pageHtml = (string) preg_replace_callback('/src="images\/([A-Za-z0-9_\-]+\.png)"/', static function (array $imageMatch): string {
         return 'src="' . h(url('/manual.php?image=' . rawurlencode($imageMatch[1]))) . '"';
     }, $manualHtml);
-    $linkHtml = '<p class="crumb"><a href="' . h(url('/index.php')) . '">← システムに戻る</a></p>';
+    $linkHtml = '<p class="crumb"><a href="' . h(url('/index.php')) . '">' . h(t('G31', 'back_to_system')) . '</a></p>';
     $navPosition = strpos($pageHtml, '<nav class="toc">');
     if ($navPosition !== false) {
         $insertPosition = $navPosition + strlen('<nav class="toc">');

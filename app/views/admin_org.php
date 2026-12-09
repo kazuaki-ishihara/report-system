@@ -1,63 +1,63 @@
 <?php
 ?>
 <section class="card wide">
-  <h1>組織・ユーザー</h1>
+  <h1><?= h(t('G14', 'title')) ?></h1>
   <nav class="tabs">
-    <a href="<?= h(url('/admin/org.php?tab=department')) ?>" class="<?= $tab === 'department' ? 'active' : '' ?>">課</a>
-    <a href="<?= h(url('/admin/org.php?tab=users')) ?>" class="<?= $tab === 'users' ? 'active' : '' ?>">ユーザー</a>
+    <a href="<?= h(url('/admin/org.php?tab=department')) ?>" class="<?= $tab === 'department' ? 'active' : '' ?>"><?= h(t('G14', 'tab.department')) ?></a>
+    <a href="<?= h(url('/admin/org.php?tab=users')) ?>" class="<?= $tab === 'users' ? 'active' : '' ?>"><?= h(t('G14', 'tab.users')) ?></a>
   </nav>
   <?= error_list_html($errors) ?>
 
 <?php if ($tab === 'department'): ?>
   <div class="tabbed-sections">
-  <section id="dept-basic" data-tab-title="基本">
+  <section id="dept-basic" data-tab-title="<?= h(t('G14', 'section.basic')) ?>">
   <form method="post" action="<?= h(url('/admin/org.php?tab=department')) ?>" class="form">
     <?= form_hidden() ?>
     <input type="hidden" name="action" value="dept_save">
-    <label for="e_name">課の名前</label>
+    <label for="e_name"><?= h(t('G14', 'department_name')) ?></label>
     <input id="e_name" name="name" type="text" maxlength="40" value="<?= h((string) $department['name']) ?>" required>
-    <button type="submit" class="primary">保存</button>
+    <button type="submit" class="primary"><?= h(t('G00', 'save')) ?></button>
   </form>
   </section>
-  <section id="dept-final" data-tab-title="課長">
-  <p class="note"><?= h_phrases('課長を決めます。') ?></p>
+  <section id="dept-final" data-tab-title="<?= h(t('G14', 'section.final')) ?>">
+  <p class="note"><?= h_phrases(t('G14', 'final_note')) ?></p>
   <?php $currentFinalCandidate = null; foreach ($candidates as $candidateRow) { if ((int) $candidateRow['is_final'] === 1) { $currentFinalCandidate = $candidateRow; } } ?>
-  <p>今の課長: <strong><?= $currentFinalCandidate === null ? h(msg('課長がいません（確認を完了にできません）')) : h($currentFinalCandidate['display_name']) ?></strong></p>
+  <p><?= h(t('G14', 'current_final')) ?> <strong><?= $currentFinalCandidate === null ? h(msg('warning.no_final')) : h($currentFinalCandidate['display_name']) ?></strong></p>
   <?php if (!empty($finalCheckCandidate)): ?>
   <div class="flash flash-warning" role="alert" id="final-check">
-    <p><?= h(msg('{name} さんの役職は「{title}」です。', ['name' => $finalCheckCandidate['display_name'], 'title' => (string) $finalCheckCandidate['role_title']])) ?></p>
-    <p><?= h(msg('このまま課長にする場合は、「課長として保存する」を押してください。')) ?></p>
+    <p><?= h(msg('warning.final_role_title_mismatch', ['name' => $finalCheckCandidate['display_name'], 'title' => (string) $finalCheckCandidate['role_title']])) ?></p>
+    <p><?= h(msg('confirm.save_as_final')) ?></p>
     <form method="post" action="<?= h(url('/admin/org.php?tab=department')) ?>" class="inline-form">
       <?= form_hidden() ?>
       <input type="hidden" name="action" value="final_save">
       <input type="hidden" name="final_user_id" value="<?= (int) $finalCheckCandidate['id'] ?>">
       <input type="hidden" name="role_mismatch_ok" value="1">
-      <button type="submit" class="primary">課長として保存する</button>
-      <a class="button" href="<?= h(url('/admin/org.php?tab=department#dept-final')) ?>">保存せずに戻る</a>
+      <button type="submit" class="primary"><?= h(t('G14', 'save_as_final')) ?></button>
+      <a class="button" href="<?= h(url('/admin/org.php?tab=department#dept-final')) ?>"><?= h(t('G14', 'back_without_saving')) ?></a>
     </form>
   </div>
   <?php endif; ?>
   <form method="post" action="<?= h(url('/admin/org.php?tab=department')) ?>" class="form"
-        data-confirm="<?= h(msg('課長を変えます。課長はこの課の全員の報告を見られるようになります。よろしいですか？')) ?>">
+        data-confirm="<?= h(msg('confirm.change_final')) ?>">
     <?= form_hidden() ?>
     <input type="hidden" name="action" value="final_save">
-    <label for="final_user_id">課長</label>
-    <select id="final_user_id" name="final_user_id" class="tag-picker" data-search-placeholder="名前・ID・役職で探す">
-      <option value="">（課長なし）</option>
+    <label for="final_user_id"><?= h(t('G14', 'final_label')) ?></label>
+    <select id="final_user_id" name="final_user_id" class="tag-picker" data-search-placeholder="<?= h(t('G14', 'search_candidates')) ?>">
+      <option value=""><?= h(t('G14', 'no_final_option')) ?></option>
       <?php foreach ($candidates as $candidateRow): ?>
-      <option value="<?= (int) $candidateRow['id'] ?>" <?= (int) $candidateRow['is_final'] === 1 ? 'selected' : '' ?>><?= h($candidateRow['display_name']) ?>（<?= h((string) $candidateRow['login_id']) ?>・<?= h((string) $candidateRow['role_title']) ?>）</option>
+      <option value="<?= (int) $candidateRow['id'] ?>" <?= (int) $candidateRow['is_final'] === 1 ? 'selected' : '' ?>><?= h(t('G14', 'candidate_option', ['name' => $candidateRow['display_name'], 'login' => (string) $candidateRow['login_id'], 'title' => role_title_text((string) $candidateRow['role_title'])])) ?></option>
       <?php endforeach; ?>
     </select>
-    <button type="submit" class="primary">課長を保存</button>
+    <button type="submit" class="primary"><?= h(t('G14', 'save_final')) ?></button>
   </form>
   </section>
-  <section id="dept-members" data-tab-title="課員">
-  <p class="note"><?= h_phrases('この課の有効な人です。') ?></p>
+  <section id="dept-members" data-tab-title="<?= h(t('G14', 'section.members')) ?>">
+  <p class="note"><?= h_phrases(t('G14', 'members_note')) ?></p>
   <?php if (!$memberRowList): ?>
-    <p class="note"><?= h_phrases(msg('この課に所属している人はいません。')) ?></p>
+    <p class="note"><?= h_phrases(t('G14', 'no_members')) ?></p>
   <?php else: ?>
     <table class="table" id="department-member-list">
-      <thead><tr><th>名前</th><th>ログイン ID</th><th>役職</th><th>ライン</th><th>役割</th></tr></thead>
+      <thead><tr><th><?= h(t('G14', 'col.name')) ?></th><th><?= h(t('G14', 'col.login_id')) ?></th><th><?= h(t('G14', 'col.role_title')) ?></th><th><?= h(t('G14', 'col.team')) ?></th><th><?= h(t('G14', 'col.role')) ?></th></tr></thead>
       <tbody>
       <?php foreach ($memberRowList as $memberRow): ?>
         <tr>
@@ -65,7 +65,7 @@
           <td><?= h((string) $memberRow['login_id']) ?></td>
           <td><?= h(display_role_title((int) $memberRow['id'], (string) $memberRow['role_title'])) ?></td>
           <td><?= h((string) ($memberRow['team_name'] ?? '')) ?></td>
-          <td><?= (int) $memberRow['is_reviewer'] === 1 ? h(reviewer_role_label((int) $memberRow['id'], (string) $memberRow['role_title'], (int) $memberRow['is_final'] === 1)) . ($memberRow['reviewer_team_name'] !== null ? '（' . h((string) $memberRow['reviewer_team_name']) . '）' : '') : '' ?></td>
+          <td><?= (int) $memberRow['is_reviewer'] === 1 ? h($memberRow['reviewer_team_name'] !== null ? t('G14', 'reviewer_with_team', ['role' => reviewer_role_label((int) $memberRow['id'], (string) $memberRow['role_title'], (int) $memberRow['is_final'] === 1), 'team' => (string) $memberRow['reviewer_team_name']]) : reviewer_role_label((int) $memberRow['id'], (string) $memberRow['role_title'], (int) $memberRow['is_final'] === 1))  : '' ?></td>
         </tr>
       <?php endforeach; ?>
       </tbody>
@@ -78,17 +78,17 @@
   <form method="get" action="<?= h(url('/admin/org.php')) ?>" class="filters">
     <input type="hidden" name="tab" value="users">
     <select name="state">
-      <option value="active" <?= $state === 'active' ? 'selected' : '' ?>>有効</option>
-      <option value="inactive" <?= $state === 'inactive' ? 'selected' : '' ?>>無効</option>
-      <option value="all" <?= $state === 'all' ? 'selected' : '' ?>>すべて</option>
+      <option value="active" <?= $state === 'active' ? 'selected' : '' ?>><?= h(t('G14', 'filter.active')) ?></option>
+      <option value="inactive" <?= $state === 'inactive' ? 'selected' : '' ?>><?= h(t('G14', 'filter.inactive')) ?></option>
+      <option value="all" <?= $state === 'all' ? 'selected' : '' ?>><?= h(t('G14', 'filter.all')) ?></option>
     </select>
-    <input type="text" name="q" value="<?= h($q) ?>" placeholder="ID・名前で検索">
-    <button type="submit">絞り込む</button>
-    <a class="button" href="<?= h(url('/admin/user_edit.php')) ?>">＋ ユーザーを追加</a>
+    <input type="text" name="q" value="<?= h($q) ?>" placeholder="<?= h(t('G14', 'search_label')) ?>">
+    <button type="submit"><?= h(t('G14', 'search_button')) ?></button>
+    <a class="button" href="<?= h(url('/admin/user_edit.php')) ?>"><?= h(t('G14', 'add_user')) ?></a>
   </form>
-  <input type="search" class="table-filter" data-filter-table="#user-table" placeholder="この一覧をさらに絞り込む" hidden>
+  <input type="search" class="table-filter" data-filter-table="#user-table" placeholder="<?= h(t('G14', 'filter_note')) ?>" hidden>
   <table class="table" id="user-table">
-    <thead><tr><th>ログイン ID</th><th>表示名</th><th>役職</th><th>ライン</th><th>役割</th><th></th></tr></thead>
+    <thead><tr><th><?= h(t('G14', 'col.login_id')) ?></th><th><?= h(t('G14', 'col.display_name')) ?></th><th><?= h(t('G14', 'col.role_title')) ?></th><th><?= h(t('G14', 'col.team')) ?></th><th><?= h(t('G14', 'col.role')) ?></th><th></th></tr></thead>
     <tbody>
     <?php foreach ($users as $u): ?>
       <tr class="<?= (int) $u['is_active'] === 1 ? '' : 'muted' ?>">
@@ -97,8 +97,8 @@
         <td><?= h(display_role_title((int) $u['id'], (string) $u['role_title'])) ?></td>
         <td><?= h((string) ($u['team_name'] ?? '')) ?></td>
         <td><?= h((string) $u['roles']) ?><?php if ((int) $u['final_department_count'] > 0 && !role_title_fits_final((string) $u['role_title'])): ?>
-          <span class="tag tag-open" title="<?= h(msg('役職は「{title}」です。', ['title' => (string) $u['role_title']])) ?>">役職と役割が異なる</span><?php endif; ?></td>
-        <td><a href="<?= h(url('/admin/user_edit.php?id=' . (int) $u['id'])) ?>">編集</a></td>
+          <span class="tag tag-open" title="<?= h(t('G14', 'role_title_is', ['title' => role_title_text((string) $u['role_title'])])) ?>"><?= h(t('G14', 'role_mismatch')) ?></span><?php endif; ?></td>
+        <td><a href="<?= h(url('/admin/user_edit.php?id=' . (int) $u['id'])) ?>"><?= h(t('G14', 'edit')) ?></a></td>
       </tr>
     <?php endforeach; ?>
     </tbody>

@@ -2,8 +2,6 @@
 
 declare(strict_types=1);
 
-const MAIN_DEPARTMENT_DEFAULT_NAME = 'システム2課';
-
 function schema_ensure(PDO $pdo): array
 {
     $log = [];
@@ -23,9 +21,9 @@ function schema_ensure(PDO $pdo): array
         login_id TEXT NOT NULL UNIQUE,
         display_name TEXT NOT NULL DEFAULT '',
         password_hash TEXT NOT NULL,
-        role_title TEXT NOT NULL DEFAULT '一般'
-            CHECK (role_title IN ('一般', '主任', '課長代理', '課長', '契約社員')),
-        specialist_title TEXT NOT NULL DEFAULT '' CHECK (specialist_title IN ('', '技師', '担当課長')),
+        role_title TEXT NOT NULL DEFAULT 'general'
+            CHECK (role_title IN ('general', 'chief', 'deputy', 'manager', 'contract')),
+        specialist_title TEXT NOT NULL DEFAULT '' CHECK (specialist_title IN ('', 'engineer', 'section_manager')),
         department_id INTEGER REFERENCES departments(id),
         team_id INTEGER REFERENCES department_teams(id),
         session_version INTEGER NOT NULL DEFAULT 1,
@@ -223,11 +221,52 @@ function schema_ensure(PDO $pdo): array
          DELETE FROM department_reviewers WHERE user_id = NEW.id;
        END");
 
+    $pdo->exec("CREATE TABLE IF NOT EXISTS screens (
+        screen_id TEXT PRIMARY KEY,
+        screen_name TEXT NOT NULL
+    )");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS screen_items (
+        screen_id TEXT NOT NULL REFERENCES screens(screen_id),
+        item_id TEXT NOT NULL,
+        item_text TEXT NOT NULL,
+        PRIMARY KEY (screen_id, item_id)
+    )");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS messages (
+        message_id TEXT PRIMARY KEY,
+        message_text TEXT NOT NULL
+    )");
+    $log[] = text_master_sync($pdo);
+
     if ((int) $pdo->query('SELECT COUNT(*) FROM departments')->fetchColumn() === 0) {
+        $mainDepartmentName = msg('data.main_department_name');
         $pdo->prepare("INSERT INTO departments (name, sort_order, close_day, is_active, created_at, updated_at) VALUES (?, 0, NULL, 1, ?, ?)")
-            ->execute([MAIN_DEPARTMENT_DEFAULT_NAME, now(), now()]);
-        $log[] = '課「' . MAIN_DEPARTMENT_DEFAULT_NAME . '」を作成';
+            ->execute([$mainDepartmentName, now(), now()]);
+        $log[] = msg('info.department_created', ['name' => $mainDepartmentName]);
     }
 
     return $log;
+}
+
+function text_master_sync(PDO $pdo): string
+{
+    $pdo->exec('DELETE FROM screen_items');
+    $pdo->exec('DELETE FROM messages');
+    $pdo->exec('DELETE FROM screens');
+    $insertScreen = $pdo->prepare('INSERT INTO screens (screen_id, screen_name) VALUES (?, ?)');
+    foreach (text_master_file_rows('screens') as [$screenId, $screenName]) {
+        $insertScreen->execute([$screenId, $screenName]);
+    }
+    $insertItem = $pdo->prepare('INSERT INTO screen_items (screen_id, item_id, item_text) VALUES (?, ?, ?)');
+    $itemCount = 0;
+    foreach (text_master_file_rows('screen_items') as [$screenId, $itemId, $itemText]) {
+        $insertItem->execute([$screenId, $itemId, $itemText]);
+        $itemCount++;
+    }
+    $insertMessage = $pdo->prepare('INSERT INTO messages (message_id, message_text) VALUES (?, ?)');
+    $messageCount = 0;
+    foreach (text_master_file_rows('messages') as [$messageId, $messageText]) {
+        $insertMessage->execute([$messageId, $messageText]);
+        $messageCount++;
+    }
+    return msg('info.text_master_synced', ['items' => $itemCount, 'messages' => $messageCount]);
 }

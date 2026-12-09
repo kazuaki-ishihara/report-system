@@ -20,15 +20,15 @@ if (is_post()) {
         rk_done($selfPath . '#field-' . $fid);
     } elseif ($action === 'deactivate' || $action === 'activate') {
         db_exec('UPDATE report_fields SET is_active = ?, updated_at = ? WHERE id = ?', [$action === 'activate' ? 1 : 0, now(), $fid]);
-        flash('success', $action === 'activate' ? msg('有効にしました') : msg('無効にしました。新しい報告に出なくなります（過去の報告には残ります）'));
+        flash('success', $action === 'activate' ? msg('info.field_activated') : msg('info.field_deactivated'));
         rk_done($selfPath . '#field-' . $fid);
     } elseif ($action === 'delete') {
         if (form_field_is_used($fid)) {
-            flash('error', msg('報告で使われた項目は削除できません。「無効にする」を使ってください'));
+            flash('error', msg('error.field_in_use'));
             rk_done($selfPath . '#field-' . $fid);
         }
         db_exec('DELETE FROM report_fields WHERE id = ?', [$fid]);
-        flash('success', msg('項目「{label}」を削除しました', ['label' => (string) $field['label']]));
+        flash('success', msg('info.field_deleted', ['label' => (string) $field['label']]));
         rk_done($selfPath);
     }
     error_page(400);
@@ -45,7 +45,7 @@ foreach ($fieldRowList as $fieldRow) {
 }
 
 render('admin_fields', [
-    'title'           => '項目マスタ',
+    'title'           => t('G12', 'title'),
     'user'            => $user,
     'rows'            => $fieldRowList,
     'isUsedByFieldId' => $isUsedByFieldId,

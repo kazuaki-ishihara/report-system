@@ -41,13 +41,19 @@ function h_phrases(string $text): string
 
 function h_phrases_chunk(string $lineText): string
 {
-    $phraseList = preg_split('/(?<=[、。〜：）」を])(?![、。，．）」])|(?<=: )|(?=[（「])/u', $lineText, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+    $phraseList = preg_split('/(?<=[\x{3001}\x{3002}\x{301C}\x{FF1A}\x{FF09}\x{300D}\x{3092}])(?![\x{3001}\x{3002}\x{FF0C}\x{FF0E}\x{FF09}\x{300D}])|(?<=: )|(?=[\x{FF08}\x{300C}])/u', $lineText, -1, PREG_SPLIT_NO_EMPTY) ?: [];
     $phraseHtmlList = [];
     foreach ($phraseList as $phraseText) {
         $trailingSpace = substr($phraseText, -1) === ' ' ? ' ' : '';
         $phraseHtmlList[] = '<span class="phrase">' . h(rtrim($phraseText, ' ')) . '</span>' . $trailingSpace;
     }
     return implode('<wbr>', $phraseHtmlList);
+}
+
+function json_script_html(string $elementId, array $data): string
+{
+    return '<script type="application/json" id="' . h($elementId) . '">'
+        . json_encode($data, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) . '</script>';
 }
 
 function error_list_html(array $errorTextList, bool $isPhraseWrapped = false): string

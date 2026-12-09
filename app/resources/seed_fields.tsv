@@ -1,0 +1,8 @@
+code	label	field_type	confidentiality	carry_over	max_length	help_text
+project	案件	multi_text	normal	1	1000	参画している案件を書いてください。複数あるときは改行して書き分けてください。
+duties	担当内容	multi_text	internal	1	1000	
+phase	作業フェーズ	single_text	normal	1	100	要件定義、基本設計、製造、テスト、運用など
+progress	進捗	multi_text	normal	1	1000	問題なく進んでいるか、遅れがあれば理由と今後の見込みを書いてください。
+continuation	案件の継続見込み	multi_text	internal	1	1000	当分続くか、終わりの話があるか（終わる予定の月が分かれば書いてください）。
+staffing	人員の動き	multi_text	internal	1	1000	増員、減員の話があれば書いてください。
+trouble_note	問題・悩み事	multi_text	internal	0	2000	困っていることがあれば記入してください（なければ空欄のままで問題ありません）。

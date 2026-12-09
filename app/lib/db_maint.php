@@ -10,13 +10,7 @@ function byte_size_text(int $byteCount): string
     return number_format(max(1, (int) ceil($byteCount / 1024))) . ' KB';
 }
 
-const DB_MAINT_TABLE_LABELS = [
-    'users' => '利用者', 'departments' => '課', 'department_reviewers' => '課の確認者・課長',
-    'report_fields' => '報告の項目', 'report_records' => '報告',
-    'report_field_values' => '報告の値', 'report_record_fields' => '報告の様式の控え',
-    'report_value_history' => '報告の変更履歴', 'report_status_history' => '報告の状態の履歴', 'report_reviews' => 'チェック',
-    'report_field_comments' => 'コメント',
-];
+const DB_MAINT_LABELED_TABLES = ['users', 'departments', 'department_reviewers', 'report_fields', 'report_records', 'report_field_values', 'report_record_fields', 'report_value_history', 'report_status_history', 'report_reviews', 'report_field_comments'];
 
 function db_maint_reference_info(): array
 {
@@ -54,7 +48,7 @@ function db_maint_column_names(PDO $pdo, string $tableName): array
 
 function db_maint_table_label(string $tableName): string
 {
-    return DB_MAINT_TABLE_LABELS[$tableName] ?? $tableName;
+    return in_array($tableName, DB_MAINT_LABELED_TABLES, true) ? t('G28', 'table.' . $tableName) : $tableName;
 }
 
 function db_maint_event(string $kind, int $userId, string $detailText): void
@@ -73,7 +67,7 @@ function db_maint_reauth(array $user): array
     $errorTextList = [];
     $user = db_one('SELECT * FROM users WHERE id = ?', [(int) $user['id']]) ?? $user;
     if (!password_verify(post_str('operator_password', false), (string) $user['password_hash'])) {
-        $errorTextList[] = msg('パスワードが違います');
+        $errorTextList[] = msg('error.password_wrong');
     }
     return $errorTextList;
 }
@@ -83,6 +77,6 @@ function db_maint_migrate(array $user): array
     $logLineList = tx(function (PDO $pdo): array {
         return schema_ensure($pdo);
     });
-    db_maint_event('migrate', (int) $user['id'], 'DB の形を新しくした（' . count($logLineList) . ' 行）');
+    db_maint_event('migrate', (int) $user['id'], msg('info.migrate_event', ['lines' => count($logLineList)]));
     return $logLineList;
 }

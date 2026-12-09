@@ -11,7 +11,7 @@ function period_shift(string $period, int $months): string
 
 function period_label(string $period): string
 {
-    return (int) substr($period, 0, 4) . '年' . (int) substr($period, 5, 2) . '月';
+    return t('G00', 'period_label', ['year' => (int) substr($period, 0, 4), 'month' => (int) substr($period, 5, 2)]);
 }
 
 function report_target_period(array $user, ?int $today = null): string
@@ -68,7 +68,7 @@ function department_close_day(int $departmentId): ?int
 function period_or_fail(string $period): string
 {
     if (!report_period_in_range($period)) {
-        error_page(400, msg('対象月は、当月と過去 3 か月から選んでください。'));
+        error_page(400, msg('error.period_out_of_range'));
     }
     return $period;
 }

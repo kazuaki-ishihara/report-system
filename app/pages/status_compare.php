@@ -39,6 +39,6 @@ foreach ($data['rows'] as $r) {
 }
 
 render('status_compare', [
-    'title' => '横並び', 'user' => $user, 'deptId' => $deptId, 'period' => $period,
+    'title' => t('G09', 'title'), 'user' => $user, 'deptId' => $deptId, 'period' => $period,
     'data' => $data, 'hasFree' => $hasFree,
 ]);

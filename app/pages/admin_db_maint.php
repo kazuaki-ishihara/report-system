@@ -12,7 +12,7 @@ $migrateLogLineList = null;
 if (is_post()) {
     post_action(['migrate']);
     if (!$isMaintenance) {
-        error_page(400, msg('メンテナンス中にしてから行ってください。'));
+        error_page(400, msg('error.maintenance_required'));
     }
     page_action($user, 'admin.db_maint', ['migrate']);
     $errorTextList = db_maint_reauth($user);
@@ -26,7 +26,7 @@ if (is_post()) {
 }
 
 render('admin_db_maint', [
-    'title' => 'DB の保守', 'user' => $user, 'selfPath' => $selfPath, 'isMaintenance' => $isMaintenance, 'errorTextList' => $errorTextList,
+    'title' => t('G28', 'title'), 'user' => $user, 'selfPath' => $selfPath, 'isMaintenance' => $isMaintenance, 'errorTextList' => $errorTextList,
     'migrateLogLineList' => $migrateLogLineList,
     'eventList' => db_maint_recent_events(),
     'referenceInfo' => db_maint_reference_info(),

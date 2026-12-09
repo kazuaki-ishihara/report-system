@@ -9,11 +9,11 @@ if (!is_post()) {
     error_page(400);
 }
 if (empty($_SESSION['uid'])) {
-    flash('info', msg('ログインの有効期限が切れていたため、すでにログアウトしています。'));
+    flash('info', msg('info.already_logged_out'));
     redirect('/login.php');
 }
 csrf_check();
 session_logout();
 session_boot();
-flash('info', msg('ログアウトしました。'));
+flash('info', msg('info.logged_out'));
 redirect('/login.php');

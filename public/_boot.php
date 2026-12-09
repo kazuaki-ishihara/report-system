@@ -14,5 +14,5 @@ declare(strict_types=1);
         }
     }
     http_response_code(500);
-    exit('ただいま利用できません。');
+    exit('503 Service Unavailable');
 })();

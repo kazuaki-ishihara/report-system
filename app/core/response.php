@@ -33,11 +33,11 @@ function send_security_headers(): void
 function error_page(int $code, ?string $message = null): void
 {
     $messages = [
-        400 => msg('要求の内容が正しくありません。画面を開き直してください。'),
-        403 => msg('この操作を行う権限がありません。'),
-        404 => msg('対象のデータが見つかりません。'),
-        500 => msg('ただいま利用できません。時間をおいてもう一度お試しください。'),
-        503 => msg('ただいま利用できません。時間をおいてもう一度お試しください。'),
+        400 => msg('error.bad_request'),
+        403 => msg('error.forbidden'),
+        404 => msg('error.not_found'),
+        500 => msg('error.unavailable'),
+        503 => msg('error.unavailable'),
     ];
     if (!headers_sent()) {
         http_response_code($code);
@@ -58,7 +58,7 @@ function error_page(int $code, ?string $message = null): void
     while (ob_get_level() > 0) {
         ob_end_clean();
     }
-    view_render('error', ['title' => 'エラー', 'message' => $msg, 'code' => $code, 'user' => null]);
+    view_render('error', ['title' => t('G00', 'error_title'), 'message' => $msg, 'code' => $code, 'user' => null]);
 }
 
 function url(string $path): string

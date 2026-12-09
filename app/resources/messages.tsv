@@ -1,0 +1,160 @@
+message_id	message_text
+cli.create_user_usage	使い方: php app/bin/create_user.php --login=<ID> --name=<表示名> [--reviewer|--final]
+cli.db_open_failed	DB を開けません: {path}
+cli.fields_already_inserted	登録した項目: （登録済み）
+cli.fields_inserted	登録した項目: {codes}
+cli.final_exists	課長はすでにいます。課長を代えるときは、組織・ユーザーの画面の「課長」で行ってください
+cli.login_id_rule	ログイン ID は英小文字・数字・. _ - の 3〜32 文字（メールアドレスは不可）
+cli.login_id_taken	同じログイン ID があります: {login}
+cli.sqlite_missing	PHP の SQLite の拡張（pdo_sqlite）が読み込まれていません。
+cli.tables_checked	テーブルを確認しました: {path}
+cli.temp_password	仮のパスワード: {password}
+cli.temp_password_once	（この表示は一度だけです。本人に伝えてください）
+cli.user_created	利用者を作りました: id={id} login_id={login}
+confirm.cancel_maintenance	メンテナンスを取りやめます。よろしいですか？
+confirm.change_final	課長を変えます。課長はこの課の全員の報告を見られるようになります。よろしいですか？
+confirm.confirm_report	確認を完了にします。完了すると本人は変更できなくなります。よろしいですか？
+confirm.copy_report	選んだ報告の内容を写します。よろしいですか？
+confirm.deactivate_field	新しい報告に出なくなります。過去の報告には残ります。無効にしますか？
+confirm.delete_comment	このコメントを削除します。よろしいですか？
+confirm.delete_draft	この下書きを削除します。よろしいですか？
+confirm.delete_field	項目「{label}」を削除します。元に戻せません。よろしいですか？
+confirm.delete_template	この定型文を削除します。よろしいですか？
+confirm.end_maintenance	メンテナンスを終えて、全員が保存などの操作をできるようにします。よろしいですか？
+confirm.issue_temp_password	仮のパスワードを発行します。よろしいですか？
+confirm.logout_everywhere	この人をすべての端末からログアウトさせます。よろしいですか？
+confirm.maintenance_blocks_others	課長以外の人は、終わるまで保存などの操作ができません。
+confirm.maintenance_start_anyway	それでもメンテナンス中にしますか？
+confirm.maintenance_starts_in	{minutes} 分後にメンテナンス中になります。よろしいですか？
+confirm.roles_will_be_removed	所属を外すと、課の役割（{roles}）も外れます。よければ「役割を外すことを確かめました」に印を付けて、もう一度保存してください
+confirm.save_as_final	このまま課長にする場合は、「課長として保存する」を押してください。
+confirm.save_reviewers	確認者とラインを保存します。よろしいですか？
+confirm.submit_unchanged	前月と同じ内容で提出します。よろしいですか？
+confirm.unconfirm_report	確認完了を取り消して提出済みに戻します。よろしいですか？
+confirm.withdraw	提出を取り下げて下書きに戻します。よろしいですか？
+data.main_department_name	システム2課
+error.bad_request	要求の内容が正しくありません。画面を開き直してください。
+error.cannot_copy_to_submitted	提出済みの報告には写せません。
+error.cannot_deactivate_self	自分自身は無効にできません
+error.cannot_unassign_self	自分の所属を外す、専門職にすることはできません
+error.close_day_range	締め日は 1〜31（31 は月末）にしてください
+error.current_password_wrong	今のパスワードが違います
+error.department_invalid	課が正しくありません
+error.export_no_reports	出力する報告がありません。
+error.export_pc_only	出力は PC から行ってください。
+error.export_period_order	対象月を正しく選んでください（開始 ≦ 終了）。
+error.field_code_rule	コードは英小文字で始まる、英小文字、数字、_ の 3〜40 文字にしてください
+error.field_code_taken	同じコードの項目があります
+error.field_conf_invalid	機密区分が正しくありません
+error.field_in_use	報告で使われた項目は削除できません。「無効にする」を使ってください
+error.field_type_invalid	入力欄の種類が正しくありません
+error.field_type_locked	この項目には入力済みのデータがあるため、入力欄をこの種類には変えられません
+error.forbidden	この操作を行う権限がありません。
+error.line_missing_not_saved	ラインが決まっていない人がいます。保存していません。
+error.login_failed	ログイン ID またはパスワードが違います
+error.login_id_email	ログイン ID にメールアドレスは使えません
+error.login_id_rule	ログイン ID は英小文字、数字、. _ - の 3〜32 文字にしてください
+error.login_id_taken	同じログイン ID があります
+error.login_required	ログイン ID とパスワードを入れてください
+error.maintenance_required	メンテナンス中にしてから行ってください。
+error.maintenance_too_long	メンテナンスは 7 日以内にしてください
+error.maintenance_until_before_start	終わる日時は、メンテナンス中になる時刻（{minutes} 分後）より後にしてください
+error.maintenance_until_past	終わる日時は、今より後にしてください
+error.maintenance_until_required	終わる日時を入れてください
+error.manual_missing	マニュアルが見つかりません。課長に連絡してください。
+error.member_line_missing	{department}: {name} さん（{title}）のラインが決まっていません
+error.move_members_before_deactivate	次の人を別のラインに移してから無効にしてください。
+error.no_department	所属の課が設定されていません。課長に連絡してください。
+error.not_found	対象のデータが見つかりません。
+error.number_range	{label}は {min}〜{max} にしてください
+error.password_confirm_mismatch	確認のパスワードが一致しません
+error.password_same_as_login	ログイン ID と同じパスワードは使えません
+error.password_too_long	パスワードが長すぎます
+error.password_too_short	パスワードは {min} 文字以上にしてください
+error.password_unchanged	今と同じパスワードは使えません
+error.password_wrong	パスワードが違います
+error.period_out_of_range	対象月は、当月と過去 3 か月から選んでください。
+error.proxy_reason_rule	直した理由は、改行を入れずに {max} 文字以内で書いてください
+error.reload_and_retry	画面を開き直してから、もう一度お試しください。
+error.report_confirmed_locked	この報告は確認が完了しているため、変更できません。
+error.report_created_elsewhere	同じ月の報告が別の画面で作られていました。もう一度保存してください。
+error.report_period_out_of_range	作成できるのは、当月と過去 3 か月までの報告です。
+error.reviewer_line_missing	{department}: {name} さん（{title}）は確認者ですが、担当のラインが決まっていません
+error.reviewer_team_invalid	{department} の担当のラインは、その課の有効なラインから選んでください
+error.role_title_invalid	役職が正しくありません
+error.search_period_order	対象月の始めは、終わりと同じ月かそれより前にしてください
+error.session_expired_not_saved	ログインが切れていたため、送信した内容は保存されていません。ログインしてから、もう一度入力してください。
+error.specialist_cannot_review	専門職の人は、課長、確認者にできません。
+error.still_processing	前の送信をまだ処理しています。しばらく待ってから画面を読み直してください。
+error.team_invalid	ラインは、所属の課の有効なラインから選んでください
+error.template_limit	定型文は {max} 件までです
+error.text_bad_chars	{label}に使えない文字が含まれています
+error.text_required	{label}を入れてください
+error.text_too_long	{label}は {max} 文字以内にしてください
+error.trash_comment_unrestorable	報告が削除されているか、本文が残っていないため、戻せません
+error.trash_expired	削除から {days} 日を過ぎているため、戻せません
+error.trash_report_replaced	同じ人、同じ月の報告が新しく作られているため、戻せません
+error.unavailable	ただいま利用できません。時間をおいてもう一度お試しください。
+error.unchanged_without_previous	前月の報告がないため、「変更なし」では提出できません。
+error.value_bad_chars	使えない文字が含まれています
+error.value_invalid	値が正しくありません
+error.value_newline_or_bad_chars	改行や使えない文字が含まれています
+error.value_too_long	{max} 文字以内にしてください（今 {length} 文字）
+info.already_logged_out	ログインの有効期限が切れていたため、すでにログアウトしています。
+info.already_processed	前の送信で処理済みです。
+info.checked	チェック済みにしました
+info.comment_deleted	コメントを削除しました
+info.comment_edited	コメントを直しました
+info.comment_unchanged	コメントは変わっていません
+info.commented	コメントしました
+info.confirmed	確認を完了しました
+info.copied_from_period	{period}の報告の内容を写しました。まだ保存していません。
+info.copied_previous	前月の報告の内容を写しています。変更があったところだけ直してください。
+info.department_created	課「{name}」を作成
+info.draft_deleted	下書きを削除しました
+info.draft_saved	下書きを保存しました
+info.field_activated	有効にしました
+info.field_deactivated	無効にしました。新しい報告に出なくなります（過去の報告には残ります）
+info.field_deleted	項目「{label}」を削除しました
+info.field_saved	保存しました。これから作る報告に反映されます
+info.final_removed	課長を外しました
+info.final_saved	課長を保存しました
+info.forgot_password	パスワードを忘れたときは、課長に連絡してください。
+info.line_required_roles	役職が一般、主任、課長代理の人と、確認者には、ラインが要ります。
+info.logged_out	ログアウトしました。
+info.logged_out_everywhere	すべての端末からログアウトさせました
+info.maintenance_ended	メンテナンスを終えました
+info.maintenance_scheduled	{starts} からメンテナンスのため、保存などの操作ができなくなります（{until} まで）。書いている報告は、自動で下書きに保存します。
+info.maintenance_scheduled_saved	{starts} にメンテナンス中になります（{until} まで）
+info.maintenance_started	メンテナンス中にしました（{until} まで）
+info.migrate_event	DB の形を新しくした（{lines} 行）
+info.no_more_unchecked	未チェックの報告はもうありません
+info.no_teams_yet	まだラインがありません。「ライン」のタブで足してください。
+info.password_changed	パスワードを変更しました。ほかの端末はログアウトしました
+info.previous_values_shown	前月から変わった項目に、前月の値を出しています。
+info.proxy_editing	{name} さんの報告を、課長の代理で直します。
+info.proxy_saved	課長の代理で保存しました。変更の履歴に残り、{name} さんのホームに知らせます
+info.proxy_unchanged	変更がなかったため、保存していません（本人への知らせもしません）
+info.reopened	回答待ちに戻しました
+info.replied	返信しました
+info.report_saved	保存しました。変更があれば確認者に知らせます
+info.resolved	解決にしました
+info.restored	戻しました
+info.reviewers_saved	確認者と課員を保存しました
+info.roles_removed	役割を外しました: {roles}
+info.saved	保存しました
+info.submitted	提出しました
+info.team_saved	ラインを保存しました
+info.template_added	定型文を追加しました
+info.template_deleted	定型文を削除しました
+info.template_saved	定型文を保存しました
+info.text_master_synced	画面の文とメッセージをそろえました（画面の項目 {items}、メッセージ {messages}）
+info.unchanged_needs_fix	前月の内容に直す必要がある項目があります。直して「提出する」を押してください。
+info.unconfirmed	確認完了を取り消しました
+info.withdrawn	提出を取り下げました
+warning.final_role_title_mismatch	{name} さんの役職は「{title}」です。
+warning.line_missing_in_department	ラインが決まっていない人がいます。「確認者と課員」で決めてください。
+warning.maintenance_active_admin	メンテナンス中です。終わったら「メンテナンスを終える」を押してください。
+warning.maintenance_no_login	メンテナンス中です（{until} まで）。この間は、課長のほかはログインできません。終わってからログインしてください。
+warning.maintenance_no_save	メンテナンス中です（{until} まで）。この間は保存などの操作ができません。入力中の内容は、終わってから保存してください。
+warning.no_final	課長がいません（確認を完了にできません）

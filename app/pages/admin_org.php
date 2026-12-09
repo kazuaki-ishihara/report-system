@@ -18,10 +18,10 @@ if (is_post()) {
 
     if ($action === 'dept_save') {
         $departmentName = post_str('name');
-        validate_text($departmentName, '課の名前', 40, true, $errors);
+        validate_text($departmentName, t('G14', 'department_name'), 40, true, $errors);
         if (!$errors) {
             db_exec('UPDATE departments SET name = ?, updated_at = ? WHERE id = ?', [$departmentName, now(), $departmentId]);
-            flash('success', msg('保存しました'));
+            flash('success', msg('info.saved'));
             rk_done('/admin/org.php?tab=department');
         }
         rk_cancel();
@@ -35,7 +35,7 @@ if (is_post()) {
                 error_page(400);
             }
             if (specialist_title_of((int) $finalUserIdText) !== '') {
-                error_page(400, msg('専門職の人は、課長、確認者にできません。'));
+                error_page(400, msg('error.specialist_cannot_review'));
             }
             $finalUserId = (int) $finalUserIdText;
         }
@@ -51,7 +51,7 @@ if (is_post()) {
                 db_exec('INSERT INTO department_reviewers (department_id, user_id, is_final, sort_order, team_id) VALUES (?, ?, 1, 0, NULL)', [$departmentId, $finalUserId]);
             }
         });
-        flash('success', $finalUserId === null ? msg('課長を外しました') : msg('課長を保存しました'));
+        flash('success', $finalUserId === null ? msg('info.final_removed') : msg('info.final_saved'));
         rk_done('/admin/org.php?tab=department#dept-final');
 
     } else {
@@ -59,11 +59,11 @@ if (is_post()) {
     }
 }
 
-$vars = ['title' => '組織・ユーザー', 'user' => $user, 'tab' => $tab, 'errors' => $errors, 'department' => $department];
+$vars = ['title' => t('G14', 'title'), 'user' => $user, 'tab' => $tab, 'errors' => $errors, 'department' => $department];
 
 if ($tab === 'department') {
     $vars['memberRowList'] = db_all(
-        'SELECT u.id, u.login_id, u.display_name, u.role_title, t.name || \'（\' || t.line_no || \'）\' AS team_name, r.is_final, (r.user_id IS NOT NULL) AS is_reviewer, rt.name || \'（\' || rt.line_no || \'）\' AS reviewer_team_name
+        'SELECT u.id, u.login_id, u.display_name, u.role_title, t.name AS team_name, t.line_no AS team_line_no, r.is_final, (r.user_id IS NOT NULL) AS is_reviewer, rt.name AS reviewer_team_name, rt.line_no AS reviewer_team_line_no
            FROM users u
            LEFT JOIN department_teams t ON t.id = u.team_id
            LEFT JOIN department_reviewers r ON r.user_id = u.id AND r.department_id = u.department_id
@@ -72,6 +72,11 @@ if ($tab === 'department') {
           ORDER BY COALESCE(r.is_final, 0) DESC, (r.user_id IS NOT NULL) DESC, t.sort_order, u.display_name',
         [$departmentId]
     );
+    $vars['memberRowList'] = array_map(function (array $memberRow): array {
+        $memberRow = org_row_with_team_label($memberRow);
+        $memberRow['reviewer_team_name'] = $memberRow['reviewer_team_name'] === null ? null : department_team_label(['name' => $memberRow['reviewer_team_name'], 'line_no' => $memberRow['reviewer_team_line_no']]);
+        return $memberRow;
+    }, $vars['memberRowList']);
     $vars['candidates'] = array_values(array_filter(db_all(
         'SELECT u.id, u.login_id, u.display_name, u.role_title, COALESCE(r.is_final, 0) AS is_final
            FROM users u
@@ -108,15 +113,29 @@ if ($tab === 'department') {
         $params[] = $like;
     }
     $vars['users'] = db_all(
-        "SELECT u.*, t.name || '（' || t.line_no || '）' AS team_name,
-                (SELECT CASE r.is_final WHEN 1 THEN '課長' ELSE '確認者' || COALESCE('（' || rt.name || '（' || rt.line_no || '））', '') END
-                   FROM department_reviewers r LEFT JOIN department_teams rt ON rt.id = r.team_id WHERE r.user_id = u.id) AS roles,
+        "SELECT u.*, t.name AS team_name, t.line_no AS team_line_no,
+                (SELECT r.is_final FROM department_reviewers r WHERE r.user_id = u.id LIMIT 1) AS role_is_final,
+                (SELECT rt.name FROM department_reviewers r JOIN department_teams rt ON rt.id = r.team_id WHERE r.user_id = u.id LIMIT 1) AS role_team_name,
+                (SELECT rt.line_no FROM department_reviewers r JOIN department_teams rt ON rt.id = r.team_id WHERE r.user_id = u.id LIMIT 1) AS role_team_line_no,
                 (SELECT COUNT(*) FROM department_reviewers fr WHERE fr.user_id = u.id AND fr.is_final = 1) AS final_department_count
            FROM users u LEFT JOIN department_teams t ON t.id = u.team_id"
         . ($where ? ' WHERE ' . implode(' AND ', $where) : '')
         . ' ORDER BY u.display_name',
         $params
     );
+    $vars['users'] = array_map(function (array $userRow): array {
+        $userRow = org_row_with_team_label($userRow);
+        if ($userRow['role_is_final'] === null) {
+            $userRow['roles'] = '';
+        } elseif ((int) $userRow['role_is_final'] === 1) {
+            $userRow['roles'] = t('G00', 'final_reviewer');
+        } elseif ($userRow['role_team_name'] !== null) {
+            $userRow['roles'] = t('G00', 'reviewer_with_team', ['team' => department_team_label(['name' => $userRow['role_team_name'], 'line_no' => $userRow['role_team_line_no']])]);
+        } else {
+            $userRow['roles'] = t('G00', 'reviewer');
+        }
+        return $userRow;
+    }, $vars['users']);
     $vars['state'] = $state;
     $vars['q'] = $q;
 }

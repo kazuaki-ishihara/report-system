@@ -1,0 +1,535 @@
+screen_id	item_id	item_text
+G00	admin_screen	管理画面
+G00	admin_short	管理
+G00	app_name	月次報告
+G00	back_home	ホームへ戻る
+G00	back_home_arrow	← ホーム
+G00	comment	コメント
+G00	comment_type.confirm	認識の確認
+G00	comment_type.note	連絡
+G00	comment_type.request	追加情報の依頼
+G00	delete	削除
+G00	empty_value	（空）
+G00	error_title	エラー
+G00	field_conf.internal	社外秘
+G00	field_conf.normal	通常
+G00	field_type.multi_text	複数行テキスト
+G00	field_type.single_text	1 行テキスト
+G00	final_reviewer	課長
+G00	help_toggle	？ この画面の使い方
+G00	honorific	{name} さん
+G00	js.autosave_conflict	同じ月の報告が別の画面で作られたため、自動保存を止めました。「下書き保存」を押してください
+G00	js.autosave_error	エラーのため自動保存できませんでした。入力は残っています。「下書き保存」を押してください
+G00	js.autosave_invalid	自動保存できませんでした（入力を確かめてください）
+G00	js.autosave_login	ログインが切れたため自動保存できませんでした。入力は残っています
+G00	js.autosave_offline	通信が切れたため自動保存できませんでした。入力は残っています
+G00	js.autosave_submitted	この報告は提出済みのため、自動保存を止めました。画面を開き直してください
+G00	js.autosaved	自動保存しました {time}
+G00	js.cannot_show	表示できません
+G00	js.clear_selection	選んでいる人を外す
+G00	js.confirm_on	{text}。よろしいですか？
+G00	js.copied	コピーしました
+G00	js.copy_failed	コピーできませんでした。選んでコピーしてください
+G00	js.hide	隠す
+G00	js.more_matches	ほかに {count} 人います。もう少し絞り込んでください。
+G00	js.network_error	通信エラー
+G00	js.no_match	合う人がいません。
+G00	js.nothing_to_copy	コピーする文字がありません
+G00	js.show	表示
+G00	js.wizard_check	答えを確かめる
+G00	js.wizard_list	一覧で表示する
+G00	js.wizard_next	次へ
+G00	js.wizard_progress	{current} / {total} 問
+G00	js.wizard_review	答えの一覧です。確かめてから、保存、提出してください。
+G00	js.wizard_step	1 問ずつ表示する
+G00	list_separator	、
+G00	logout	ログアウト
+G00	menu	メニュー
+G00	menu.group.department	課の設定
+G00	menu.group.help	ヘルプ・アカウント
+G00	menu.group.home	ホーム
+G00	menu.group.report	報告
+G00	menu.group.review	確認
+G00	menu.group.system	システムの管理
+G00	menu.item.account	アカウント設定
+G00	menu.item.admin_home	管理のトップ
+G00	menu.item.comment_templates	コメントの定型文
+G00	menu.item.comments	コメント
+G00	menu.item.db_maint	DB の保守
+G00	menu.item.department	課の管理
+G00	menu.item.export	出力
+G00	menu.item.fields	項目マスタ
+G00	menu.item.home	ホーム
+G00	menu.item.manual	マニュアル
+G00	menu.item.mine	自分の報告
+G00	menu.item.org	組織・ユーザー
+G00	menu.item.search	検索
+G00	menu.item.status	提出状況
+G00	menu.item.trash	削除データ
+G00	menu.phrase.account	パスワードの設定
+G00	menu.phrase.comment_templates	コメントの定型文
+G00	menu.phrase.comments	コメント
+G00	menu.phrase.department	課の締め日・確認者
+G00	menu.phrase.export	報告の出力
+G00	menu.phrase.fields	報告の項目
+G00	menu.phrase.manual	マニュアル
+G00	menu.phrase.mine	月次報告
+G00	menu.phrase.search	検索
+G00	menu.phrase.status	課の報告の提出状況
+G00	menu.subgroup.maint	保守
+G00	menu.subgroup.org	組織とアカウント
+G00	menu.subgroup_phrase.maint	システムの保守
+G00	menu.subgroup_phrase.org	組織とアカウント
+G00	move_down	下へ
+G00	move_up	上へ
+G00	period_label	{year}年{month}月
+G00	range_mark	〜
+G00	report_of_period	{period}の報告
+G00	reviewer	確認者
+G00	reviewer_with_team	確認者（{team}）
+G00	role_title.chief	主任
+G00	role_title.contract	契約社員
+G00	role_title.deputy	課長代理
+G00	role_title.general	一般
+G00	role_title.manager	課長
+G00	save	保存
+G00	show	表示
+G00	slash	 ／ 
+G00	specialist	専門職
+G00	specialist_title.engineer	技師
+G00	specialist_title.section_manager	担当課長
+G00	status.confirmed	確認完了
+G00	status.draft	下書き
+G00	status.none	未作成
+G00	status.submitted	提出済み
+G00	status_in_parentheses	{label}（{status}）
+G00	team_label	{name}（{line}）
+G00	thread.answered	回答あり
+G00	thread.open	回答待ち
+G00	thread.resolved	解決
+G00	title_suffix	- 月次報告
+G00	unit.count	件
+G00	unit.people	人
+G00	value_hidden	この内容は表示できません
+G00	whole_report	報告全体
+G01	login_id	ログイン ID
+G01	password	パスワード
+G01	submit	ログイン
+G01	title	ログイン
+G03	answered_comments	回答ありのコメント
+G03	close_date_label	締め日:
+G03	comment_list_link	コメントの一覧
+G03	comment_target	{target}（{author}さん）
+G03	continue_report	{period}の報告の続きを書く
+G03	continue_writing	続きを書く
+G03	create	作る
+G03	create_report	{period}の報告を作る
+G03	duty.inactive_department	無効の課
+G03	duty.teamless	担当のライン未定
+G03	duty.text	{department}（{details}）
+G03	duty_label	担当:
+G03	entrances	画面の入口
+G03	help.home	今月の報告の状態と、回答待ちのコメントを見ます。
+G03	nothing_to_do	いま対応が必要なものはありません。
+G03	open_comments	回答待ちのコメント
+G03	open_comments_count	{label} {count}件
+G03	permission.everyone	全員
+G03	permission.final_manage	{department}: 報告の確認を完了にする、出力する、課の管理をする
+G03	permission.final_view	{department}: {range}の報告を見る
+G03	permission.own_report	自分の月次報告を作って提出する
+G03	permission.people_of_titles	{titles}の人
+G03	permission.range	{scope}の{people}
+G03	permission.reviewer	{department}: {range}の報告を見る、コメントする、チェックする
+G03	permission.scope_department	課
+G03	permission.scope_team	担当のライン（{team}）
+G03	permission.system	システムの管理（組織、ユーザー、削除データ、DB の保守など）をする
+G03	permission.teamless	{department}: 担当のラインが決まっていないため、報告を見られない（課長が「課の管理」で決める）
+G03	permissions_heading	できること
+G03	previous_missing	{period}の報告がまだです。
+G03	review.answered	回答あり
+G03	review.not_submitted	未提出
+G03	review.unchecked	未チェック
+G03	review_heading	{department} {period}（確認）
+G03	review_unchecked_in_order	未チェックを順に見る
+G03	role_heading	あなたの役割と権限
+G03	status_label	状態:
+G03	status_link	提出状況
+G03	title	ホーム
+G03	view_period_report	{period}の報告を見る
+G03	view_report	報告を見る
+G04	back	戻る
+G04	back_to_detail	← 報告の詳細に戻る
+G04	changed_from_previous	前月から変更
+G04	copy_button	写す
+G04	copy_heading	過去の報告の内容を写す
+G04	copy_note	選んだ報告の内容に置き換えます。
+G04	delete_draft	下書きを削除
+G04	empty_ok_note	どの項目も空欄のまま提出できます。
+G04	fix_required	直す必要がある項目があります。
+G04	help.report_edit	報告を書いて提出します。
+G04	next	次へ
+G04	previous_period_label	{period}:
+G04	proxy_badge	課長の代理で直す
+G04	proxy_heading	{name} さんの{period}の報告
+G04	proxy_reason	直した理由（任意。{max} 文字まで。本人のホームと変更の履歴に出ます）
+G04	proxy_save	代理で保存
+G04	proxy_title	{name} さんの{period}の報告（課長の代理で直す）
+G04	report_heading	報告
+G04	save	保存
+G04	save_draft	下書き保存
+G04	submit	提出する
+G04	submit_unchanged	前月から変更なしで提出
+G04	submitted_note	提出済みです。直して「保存」すれば、もう一度提出する必要はありません。
+G04	title	{period}の報告
+G04	unchanged_note	前月から変更がない場合は、このボタンで提出できます（入力は不要です）。
+G04	view_comments_and_checks	コメントとチェックを見る
+G04	withdraw	提出を取り下げる
+G05	add_comment	＋ コメント
+G05	check_again	チェック済み（もう一度付ける）
+G05	check_button	チェック済みにする
+G05	check_heading	チェック
+G05	checked_on	チェック済み {date}
+G05	choose_template	定型文を選ぶ
+G05	choose_template_option	定型文を選ぶ（本文に入ります）
+G05	comment_button	コメントする
+G05	comment_deleted	（削除されました）
+G05	comment_type	コメントの種類
+G05	comment_type_confirm	認識の確認（回答を求める）
+G05	comment_type_note	連絡（返答不要）
+G05	comment_type_request	追加情報の依頼（回答を求める）
+G05	confirm_button	確認を完了にする
+G05	edit	直す
+G05	edit_comment	コメントを直す
+G05	edit_report	編集する
+G05	edited_at	（{time} に直しました）
+G05	final_prefix	課長 
+G05	heading	{name}さん {period}
+G05	help.report_view	報告とコメントを見ます。
+G05	history_summary	変更履歴（{count}件）
+G05	proxy_tag	課長の代理
+G05	reason_label	理由:
+G05	reopen	回答待ちに戻す
+G05	reply	返信
+G05	reply_and_resolve	返信・解決
+G05	reply_button	返信する
+G05	report_heading	報告
+G05	resolve	解決にする
+G05	save_edit	直したものを保存する
+G05	submitted_at	提出
+G05	title	{period}の報告
+G05	unchanged	前月から変更なし
+G05	unchecked	未チェック
+G05	unconfirm_button	確認完了を取り消す
+G05	updated_recheck	更新あり（再確認待ち）
+G05	updated_tag	更新あり
+G05	whole_report_comments	報告全体へのコメント
+G06	check	チェック
+G06	create_on_home	ホームで報告を作る
+G06	help.report_mine	自分の報告の一覧です。
+G06	more	もっと見る
+G06	no_reports	まだ報告がありません。
+G06	open_comments	回答待ち
+G06	title	自分の報告
+G08	check.unchecked	未チェック
+G08	check.updated	更新あり
+G08	column.confirmed	確認完了
+G08	column.submitted	提出
+G08	compare_link	横並び
+G08	filter	絞り込み
+G08	filter.all	すべて
+G08	filter.has_open	回答待ちあり
+G08	filter.not_submitted	未提出
+G08	filter.unchecked_by_me	自分が未チェック
+G08	help.status_index	課の提出の状態とチェックの進み具合です。
+G08	no_members	該当する人はいません。
+G08	period	対象月
+G08	summary.confirmed	／ 確認完了
+G08	summary.submitted	提出
+G08	summary.unchecked_by_me	／ 自分が未チェック
+G08	title	提出状況
+G08	unchanged	変更なし
+G09	back_to_status	← 提出状況
+G09	help.status_compare	課の報告を横に並べて見ます。
+G09	name	氏名
+G09	no_reports	提出済みの報告がありません。
+G09	open	開く
+G09	open_note	値は「開く」を押すと出ます。
+G09	period	対象月
+G09	title	横並び
+G09	to_export	出力へ
+G10	confidential_note	出力したファイルは社外秘です。
+G10	export_title	月次報告 {department} {periods}
+G10	exporter	出力者: {name}（{login}）  出力日時: {time}
+G10	format	形式
+G10	format.print	印刷用画面
+G10	format.xlsx	Excel 形式（.xlsx）
+G10	help.export_index	出力します。
+G10	pc_only_note	出力は PC から行ってください（スマートフォンにファイルを残さないため）。
+G10	period_column	対象月
+G10	period_end	終了
+G10	period_range	{from}〜{to}
+G10	period_range_label	対象月（開始〜終了。当月と過去 3 か月）
+G10	print_button	印刷する（PDF として保存）
+G10	print_note	印刷の画面で「PDF に保存」を選びます。
+G10	sheet_name	報告
+G10	submit	出力する
+G10	title	出力
+G12	activate	有効にする
+G12	add_field	＋ 項目を足す
+G12	add_title	項目の追加
+G12	back_to_fields	← 項目マスタ
+G12	carry_over	前月から引き継ぐ
+G12	carry_over_tag	引継ぎ
+G12	change_note	変更は、これから作る報告に反映されます。
+G12	code	コード
+G12	code_locked	（変更できません）
+G12	code_note	空欄なら自動で付けます。作成後は変更できません。
+G12	code_placeholder	空欄なら自動（item_番号）
+G12	col.conf	区分
+G12	col.field	項目
+G12	col.settings	設定
+G12	col.type	入力欄の種類
+G12	col.used	使用
+G12	confidentiality	機密区分
+G12	deactivate	無効にする
+G12	edit	編集
+G12	edit_title	項目の編集
+G12	field_type	入力欄の種類
+G12	help.admin_field_edit	報告の項目を決めます。
+G12	help.admin_field_preview	報告の入力画面の見え方を確かめます。
+G12	help.admin_fields	報告の項目を決めます。
+G12	help_text	説明文
+G12	inactive_fields	無効の項目
+G12	label	表示名
+G12	max_length	最大文字数
+G12	max_length_placeholder	1 行は 200、複数行は 2000
+G12	move_down_title	下へ
+G12	move_up_title	上へ
+G12	placeholder	入力例
+G12	preview_heading	報告の様式（プレビュー）
+G12	preview_note	保存はできません。
+G12	preview_title	プレビュー
+G12	searchable	検索の対象にする
+G12	title	項目マスタ
+G12	type_locked_note	入力済みのデータがあるため、1 行から複数行にだけ変えられます。
+G12	used_count	{count}件
+G14	active	有効
+G14	add_and_issue	追加して仮のパスワードを発行
+G14	add_user	＋ ユーザーを追加
+G14	back_to_users	← ユーザーの一覧
+G14	back_without_saving	保存せずに戻る
+G14	candidate_option	{name}（{login}・{title}）
+G14	col.display_name	表示名
+G14	col.login_id	ログイン ID
+G14	col.name	名前
+G14	col.role	役割
+G14	col.role_title	役職
+G14	col.team	ライン
+G14	copy	コピー
+G14	current_final	今の課長:
+G14	department_label	所属の課
+G14	department_name	課の名前
+G14	display_name	表示名
+G14	edit	編集
+G14	filter.active	有効
+G14	filter.all	すべて
+G14	filter.inactive	無効
+G14	filter_note	この一覧をさらに絞り込む
+G14	final_label	課長
+G14	final_note	課長を決めます。
+G14	help.admin_org	課とユーザーを管理します。
+G14	help.admin_user_edit	ユーザーを編集します。
+G14	issue_temp_password	仮のパスワードを発行
+G14	login_id	ログイン ID
+G14	login_id_note	英小文字、数字、. _ - の 3〜32 文字。あとから変更できません。
+G14	logout_everywhere	すべての端末からログアウト
+G14	members_note	この課の有効な人です。
+G14	no_final_option	（課長なし）
+G14	no_members	この課に所属している人はいません。
+G14	none_option	（なし）
+G14	operations_heading	操作
+G14	password_change_label	パスワードの変更
+G14	removed_role	{department}（{role}）
+G14	reviewer_team_heading	確認者の担当のライン
+G14	reviewer_team_note	確認者のときの担当のラインです。
+G14	reviewer_with_team	{role}（{team}）
+G14	role_mismatch	役職と役割が異なる
+G14	role_title_is	役職は「{title}」です。
+G14	role_title_label	役職
+G14	roles_remove_ok	役割を外すことを確かめました（{roles}）
+G14	save_as_final	課長として保存する
+G14	save_final	課長を保存
+G14	search_button	絞り込む
+G14	search_candidates	名前・ID・役職で探す
+G14	search_label	ID・名前で検索
+G14	section.basic	基本
+G14	section.final	課長
+G14	section.members	課員
+G14	specialist_label	専門職（ラインを管理しない技術職）
+G14	specialist_note	専門職の人は、ほかの人の報告を見られません。
+G14	status_heading	状態
+G14	tab.department	課
+G14	tab.users	ユーザー
+G14	team_label	ライン（所属の課のライン）
+G14	team_required_note	役職が一般、主任、課長代理の人はラインが要ります。
+G14	temp_password_label	仮のパスワード:
+G14	temp_password_once	この画面を閉じると二度と表示されません。本人に伝えてください。次のログインでパスワードの変更を求めます。
+G14	temp_password_unchanged	仮のパスワード（未変更）
+G14	title	組織・ユーザー
+G14	user_add_title	ユーザーの追加
+G14	user_edit_title	ユーザーの編集
+G15	col.content	内容
+G15	col.deleted_at	削除日時
+G15	col.deleted_by	削除した人
+G15	col.kind	種類
+G15	comment_content	報告 #{id} {target}（{name}）
+G15	help.admin_trash	削除した報告とコメントを戻します。
+G15	kind.comment	コメント
+G15	kind.report	報告（{status}）
+G15	no_items	削除データはありません。
+G15	report_content	{name} {period}
+G15	restore	戻す
+G15	retention_note	削除から {days} 日で完全に消えます。
+G15	title	削除データ
+G16	change_button	変更する
+G16	current_password	今のパスワード
+G16	help.account	パスワードを変えます。
+G16	new_password	新しいパスワード（{min} 文字以上）
+G16	new_password_confirm	新しいパスワード（確認）
+G16	no_record	記録なし
+G16	password_change	パスワードの変更
+G16	password_changed_at	パスワードを最後に変えた日:
+G16	temp_password_notice	仮のパスワードでログインしています。新しいパスワードを決めてください。
+G16	title	アカウント設定
+G18	filter.unresolved	未解決（回答待ち・回答あり）
+G18	help.comment_list	コメントの一覧です。
+G18	item_heading	{name}さん {period} ／ {target}
+G18	item_meta	{type} ・ {author} {time}
+G18	limit_note	新しい 200 件まで出しています。
+G18	no_comments	該当するコメントはありません。
+G18	note.answered	「回答あり」は、返信が来たコメントです。
+G18	note.open	「回答待ち」は、あなたの返信を待っているコメントです。
+G18	reply_count	 ・ 返信 {count}
+G18	show_button	表示
+G18	status	状態
+G18	tab.received	自分の報告へのコメント
+G18	tab.sent	自分が出したコメント
+G18	title	コメント
+G19	add_button	追加
+G19	add_heading	定型文を追加
+G19	help.comment_templates	コメントの定型文を登録します。
+G19	limit_note	{max} 件まで登録できます。
+G19	no_templates	定型文はまだありません。
+G19	template	定型文
+G19	template_example	例: 完了の見込みを教えてください
+G19	template_label	定型文（300 文字まで）
+G19	title	コメントの定型文
+G20	help.search	報告を探します。
+G20	keyword	キーワード
+G20	keyword_example	例: 在庫
+G20	keyword_label	キーワード（50 文字まで）
+G20	lead.own	自分の報告を探します。
+G20	lead.reviewer	担当の課の報告と、自分の報告を探します。
+G20	limit_note	（200 件まで出しています。条件を足して絞ってください）
+G20	no_results	該当する報告はありません。
+G20	period	対象月
+G20	period_from	対象月の始め
+G20	period_to	対象月の終わり
+G20	result_count	{count} 件
+G20	result_heading	{name}さん {period}
+G20	scope	探す範囲
+G20	scope.department	担当の課の報告
+G20	scope.own	自分の報告
+G20	search_button	探す
+G20	title	検索
+G21	cancel_maintenance	メンテナンスを取りやめる
+G21	card.department	締め日、確認者、ライン
+G21	card.fields	報告の項目
+G21	card.org	課とユーザー
+G21	card.templates	自分の定型文
+G21	card.trash	削除した報告とコメント
+G21	end_maintenance	メンテナンスを終える
+G21	help.admin_home	管理の入口です。
+G21	maintenance	メンテナンス
+G21	maintenance_active	メンテナンス中
+G21	maintenance_active_until	{until} まで
+G21	maintenance_active_until_message	{until} まで（{message}）
+G21	maintenance_auto_end_note	終わる日時を過ぎると自動で終わります。
+G21	maintenance_message	一言
+G21	maintenance_message_label	一言（例: 新しい版に入れ替えています）
+G21	maintenance_pending	メンテナンスの予告中
+G21	maintenance_pending_text	{starts} からメンテナンス中（{until} まで）。それまでの間に、報告を書いている人の入力を下書きに保存させています。
+G21	maintenance_until	終わる日時
+G21	start_maintenance	メンテナンス中にする
+G21	status.active_fields	有効な項目 {count} 件
+G21	status.departments_without_final	課長がいない課 {count}
+G21	status.org	有効な課 {departments} ／ 有効なユーザー {users}
+G21	status.templates	自分の定型文 {count} 件
+G21	status.trash	戻せる削除データ {count} 件
+G21	title	管理のトップ
+G23	active	有効
+G23	add_team	ラインを足す
+G23	all_teams	全ライン
+G23	close_day	締め日（1〜31。31 は月末。空欄はなし）
+G23	col.name	名前
+G23	col.reviewer	確認者
+G23	col.reviewer_team	担当のライン
+G23	col.role_title	役職
+G23	col.team	ライン
+G23	filter_members	名前・ID で絞り込む
+G23	help.department_manage	課の締め日、確認者、ラインを決めます。
+G23	line_no_title	ラインの番号（組織の CSV で書く番号。変わりません）
+G23	line_scope_note	課長代理と主任は、担当のラインの人の報告だけを見ます。
+G23	member_team_label	{name}のライン
+G23	new_team_name	足すラインの名前
+G23	no_team	ラインなし
+G23	reviewer_team_label	{name}の担当のライン
+G23	save_members	確認者と課員を保存
+G23	tab.basic	基本
+G23	tab.members	確認者と課員
+G23	tab.teams	ライン
+G23	team_example	例: 山田ライン
+G23	team_name	ラインの名前
+G23	team_name_label	ラインの {line} の表示名
+G23	teams_note	課長代理ごとのラインを作ります。
+G23	title	課の管理
+G23	undecided	（未定）
+G28	col.columns	列の数
+G28	col.rows	行数
+G28	col.table	表
+G28	col.table_name	表の名前
+G28	db_file	DB のファイル
+G28	db_file_size	{size}（書き込みの途中のファイル -wal: {wal}）
+G28	event_line	{time} {kind}（{name}）
+G28	help.admin_db_maint	DB の形を新しくします。
+G28	journal_mode	ジャーナルの方式
+G28	maintenance_only_note	メンテナンス中にだけ行えます。
+G28	migrate_button	DB の形を新しくする
+G28	migrate_heading	DB の形を新しくする
+G28	migrate_note	版を上げたあとに押します。
+G28	migrated_heading	DB の形を新しくしました
+G28	no_changes	変える所はありませんでした（もう新しい形です）。
+G28	none	ありません。
+G28	pages	ページ
+G28	pages_value	{size} バイト × {count} ページ（空き {free} ページ）
+G28	recent_events	直近 7 日の保守の記録
+G28	reference_heading	DB の参考情報
+G28	reference_note	DB の大きさと、表ごとの行数です。
+G28	section.schema	DB の形
+G28	sqlite_version	SQLite の版
+G28	table.department_reviewers	課の確認者・課長
+G28	table.departments	課
+G28	table.report_field_comments	コメント
+G28	table.report_field_values	報告の値
+G28	table.report_fields	報告の項目
+G28	table.report_record_fields	報告の様式の控え
+G28	table.report_records	報告
+G28	table.report_reviews	チェック
+G28	table.report_status_history	報告の状態の履歴
+G28	table.report_value_history	報告の変更履歴
+G28	table.users	利用者
+G28	table_and_row_total	表の数・行の合計
+G28	table_and_row_total_value	{tables} 表・{rows} 行
+G28	title	DB の保守
+G28	your_password	あなたのパスワード
+G31	back_to_system	← システムに戻る

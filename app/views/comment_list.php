@@ -1,48 +1,46 @@
 <?php
-$commentTypeLabelByCode = ['request' => '追加情報の依頼', 'confirm' => '認識の確認', 'note' => '連絡'];
-$threadStatusLabelByCode = ['open' => '回答待ち', 'answered' => '回答あり', 'resolved' => '解決'];
-$statusFilterLabelByName = ['unresolved' => '未解決（回答待ち・回答あり）', 'open' => '回答待ち', 'answered' => '回答あり', 'resolved' => '解決'];
+$commentTypeLabelByCode = ['request' => t('G00', 'comment_type.request'), 'confirm' => t('G00', 'comment_type.confirm'), 'note' => t('G00', 'comment_type.note')];
+$threadStatusLabelByCode = ['open' => t('G00', 'thread.open'), 'answered' => t('G00', 'thread.answered'), 'resolved' => t('G00', 'thread.resolved')];
+$statusFilterLabelByName = ['unresolved' => t('G18', 'filter.unresolved'), 'open' => t('G00', 'thread.open'), 'answered' => t('G00', 'thread.answered'), 'resolved' => t('G00', 'thread.resolved')];
 ?>
 <section class="card">
-  <p><a href="<?= h(url('/index.php')) ?>">← ホーム</a></p>
-  <h1>コメント</h1>
+  <p><a href="<?= h(url('/index.php')) ?>"><?= h(t('G00', 'back_home_arrow')) ?></a></p>
+  <h1><?= h(t('G18', 'title')) ?></h1>
   <nav class="tabs">
     <?php if ($isReviewer || $tabName === 'sent'): ?>
-      <a href="<?= h(url('/reports/comments.php?tab=sent&status=' . rawurlencode($statusFilterName))) ?>" class="<?= $tabName === 'sent' ? 'active' : '' ?>">自分が出したコメント</a>
+      <a href="<?= h(url('/reports/comments.php?tab=sent&status=' . rawurlencode($statusFilterName))) ?>" class="<?= $tabName === 'sent' ? 'active' : '' ?>"><?= h(t('G18', 'tab.sent')) ?></a>
     <?php endif; ?>
-    <a href="<?= h(url('/reports/comments.php?tab=received&status=' . rawurlencode($statusFilterName))) ?>" class="<?= $tabName === 'received' ? 'active' : '' ?>">自分の報告へのコメント</a>
+    <a href="<?= h(url('/reports/comments.php?tab=received&status=' . rawurlencode($statusFilterName))) ?>" class="<?= $tabName === 'received' ? 'active' : '' ?>"><?= h(t('G18', 'tab.received')) ?></a>
   </nav>
   <form method="get" action="<?= h(url('/reports/comments.php')) ?>" class="filters">
     <input type="hidden" name="tab" value="<?= h($tabName) ?>">
-    <select name="status" aria-label="状態">
+    <select name="status" aria-label="<?= h(t('G18', 'status')) ?>">
       <?php foreach ($statusFilterLabelByName as $filterName => $filterLabel): ?>
         <option value="<?= h($filterName) ?>" <?= $filterName === $statusFilterName ? 'selected' : '' ?>><?= h($filterLabel) ?></option>
       <?php endforeach; ?>
     </select>
-    <button type="submit">表示</button>
+    <button type="submit"><?= h(t('G18', 'show_button')) ?></button>
   </form>
-  <p class="note"><?= $tabName === 'sent'
-      ? '「回答あり」は、返信が来たコメントです。'
-      : '「回答待ち」は、あなたの返信を待っているコメントです。' ?></p>
+  <p class="note"><?= h($tabName === 'sent' ? t('G18', 'note.answered') : t('G18', 'note.open')) ?></p>
 
   <?php if (!$commentItemList): ?>
-    <p><?= h_phrases(msg('該当するコメントはありません。')) ?></p>
+    <p><?= h_phrases(t('G18', 'no_comments')) ?></p>
   <?php else: ?>
     <ul class="list comment-list">
       <?php foreach ($commentItemList as $commentItem): ?>
         <li>
           <a href="<?= h(url('/reports/view.php?id=' . $commentItem['reportId'] . '#comment-' . $commentItem['commentId'])) ?>">
             <span class="tag <?= $commentItem['threadStatus'] === 'open' ? 'tag-open' : '' ?>"><?= h($threadStatusLabelByCode[$commentItem['threadStatus']] ?? '') ?></span>
-            <?= h($commentItem['ownerName']) ?>さん <?= h($commentItem['periodLabel']) ?> ／ <?= h($commentItem['targetLabel']) ?>
+            <?= h(t('G18', 'item_heading', ['name' => $commentItem['ownerName'], 'period' => $commentItem['periodLabel'], 'target' => $commentItem['targetLabel']])) ?>
           </a>
           <span class="note">
-            <?= h($commentTypeLabelByCode[$commentItem['commentType']] ?? '') ?> ・ <?= h($commentItem['authorName']) ?> <?= h(display_datetime($commentItem['createdAt'])) ?>
-            <?php if ($commentItem['replyCount'] > 0): ?> ・ 返信 <?= (int) $commentItem['replyCount'] ?><?php endif; ?>
+            <?= h(t('G18', 'item_meta', ['type' => $commentTypeLabelByCode[$commentItem['commentType']] ?? '', 'author' => $commentItem['authorName'], 'time' => display_datetime($commentItem['createdAt'])])) ?>
+            <?php if ($commentItem['replyCount'] > 0): ?><?= h(t('G18', 'reply_count', ['count' => (int) $commentItem['replyCount']])) ?><?php endif; ?>
           </span>
           <?php if ($commentItem['snippetText'] !== ''): ?><div class="comment-snippet"><?= h($commentItem['snippetText']) ?></div><?php endif; ?>
         </li>
       <?php endforeach; ?>
     </ul>
-    <?php if (count($commentItemList) >= 200): ?><p class="note"><?= h_phrases(msg('新しい 200 件まで出しています。')) ?></p><?php endif; ?>
+    <?php if (count($commentItemList) >= 200): ?><p class="note"><?= h_phrases(t('G18', 'limit_note')) ?></p><?php endif; ?>
   <?php endif; ?>
 </section>

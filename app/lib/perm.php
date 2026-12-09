@@ -10,10 +10,12 @@ function can_manage_system(array $user): bool
 function reviewer_role_label(int $userId, string $roleTitle, bool $isFinal): string
 {
     if ($isFinal) {
-        return '課長';
+        return t('G00', 'final_reviewer');
     }
-    $titleText = display_role_title($userId, $roleTitle);
-    return ($titleText === '' || $titleText === '一般' || $titleText === '契約社員') ? '確認者' : $titleText;
+    if (specialist_title_of($userId) === '' && in_array($roleTitle, ['', 'general', 'contract'], true)) {
+        return t('G00', 'reviewer');
+    }
+    return display_role_title($userId, $roleTitle);
 }
 
 function specialist_viewable_as(string $specialistTitle, bool $isFinal): bool
@@ -52,7 +54,7 @@ function is_final_reviewer_of(int $userId, int $departmentId): bool
     return db_val('SELECT 1 FROM department_reviewers WHERE user_id = ? AND department_id = ? AND is_final = 1', [$userId, $departmentId]) !== null;
 }
 
-const REPORT_RANK_BY_ROLE_TITLE = ['一般' => 0, '契約社員' => 0, '主任' => 1, '課長代理' => 2, '課長' => 3];
+const REPORT_RANK_BY_ROLE_TITLE = ['general' => 0, 'contract' => 0, 'chief' => 1, 'deputy' => 2, 'manager' => 3];
 
 function report_rank_of_title(string $roleTitle): int
 {
@@ -61,7 +63,7 @@ function report_rank_of_title(string $roleTitle): int
 
 function reviewer_report_rank(string $roleTitle, bool $isFinal): int
 {
-    return max(report_rank_of_title($roleTitle), report_rank_of_title($isFinal ? '課長' : '主任'));
+    return max(report_rank_of_title($roleTitle), report_rank_of_title($isFinal ? 'manager' : 'chief'));
 }
 
 function owner_report_rank(int $ownerUserId): int
@@ -70,7 +72,7 @@ function owner_report_rank(int $ownerUserId): int
     if (!isset($rankByUserId[$ownerUserId])) {
         $roleRank = 0;
         foreach (reviewer_departments($ownerUserId) as $isFinal) {
-            $roleRank = max($roleRank, report_rank_of_title($isFinal ? '課長' : '主任'));
+            $roleRank = max($roleRank, report_rank_of_title($isFinal ? 'manager' : 'chief'));
         }
         $rankByUserId[$ownerUserId] = max(report_rank_of_title(user_role_title($ownerUserId)), $roleRank);
     }

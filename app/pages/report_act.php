@@ -48,7 +48,7 @@ switch ($action) {
         }
         $text = $readComment();
         $cid = comment_insert($id, $fid === 0 ? null : $fid, $uid, null, $type, $type === 'note' ? null : 'open', $text);
-        flash('success', msg('コメントしました'));
+        flash('success', msg('info.commented'));
         rk_done($back . '#comment-' . $cid);
 
     case 'reply':
@@ -68,7 +68,7 @@ switch ($action) {
                 }
                 return $cid;
             });
-            flash('success', msg('返信しました'));
+            flash('success', msg('info.replied'));
             rk_done($back . '#comment-' . $cid);
         }
         deny_unless((int) $head['user_id'] === $uid || $isFinal);
@@ -76,7 +76,7 @@ switch ($action) {
             error_page(400);
         }
         comment_set_thread_status((int) $head['id'], $action === 'resolve' ? 'resolved' : 'open', $uid);
-        flash('success', $action === 'resolve' ? msg('解決にしました') : msg('回答待ちに戻しました'));
+        flash('success', $action === 'resolve' ? msg('info.resolved') : msg('info.reopened'));
         rk_done($back . '#comment-' . (int) $head['id']);
 
     case 'comment_edit':
@@ -85,19 +85,19 @@ switch ($action) {
         $text = $readComment();
         if ($text === (string) $c['comment_text']) {
             rk_cancel();
-            flash('success', msg('コメントは変わっていません'));
+            flash('success', msg('info.comment_unchanged'));
             redirect($back . '#comment-' . $cid);
         }
         db_exec('UPDATE report_field_comments SET comment_text = ?, edited_at = ?, updated_at = ? WHERE id = ?',
             [$text, now(), now(), $cid]);
-        flash('success', msg('コメントを直しました'));
+        flash('success', msg('info.comment_edited'));
         rk_done($back . '#comment-' . $cid);
 
     case 'comment_delete':
         $cid = input_id('comment_id', 'POST');
         comment_own_or_fail($cid, $id, $uid);
         db_exec('UPDATE report_field_comments SET deleted_at = ?, updated_at = ? WHERE id = ?', [now(), now(), $cid]);
-        flash('success', msg('コメントを削除しました'));
+        flash('success', msg('info.comment_deleted'));
         rk_done($back);
 
     case 'check':
@@ -105,14 +105,14 @@ switch ($action) {
         review_mark_checked($id, $uid, (int) $report['revision'], now());
         if (($_POST['seq'] ?? '') === '1') {
             $nextId = review_next_unchecked_id($user, $deptId, (string) $report['period']);
-            flash('success', msg('チェック済みにしました'));
+            flash('success', msg('info.checked'));
             if ($nextId !== null) {
                 rk_done('/reports/view.php?id=' . (int) $nextId . '&seq=1');
             }
-            flash('info', msg('未チェックの報告はもうありません'));
+            flash('info', msg('info.no_more_unchecked'));
             rk_done('/status/index.php?period=' . rawurlencode((string) $report['period']));
         }
-        flash('success', msg('チェック済みにしました'));
+        flash('success', msg('info.checked'));
         rk_done($back);
 
     case 'confirm':
@@ -137,7 +137,7 @@ switch ($action) {
                 report_status_history_add($id, 'confirmed', 'submitted', $uid, $now);
             }
         });
-        flash('success', $action === 'confirm' ? msg('確認を完了しました') : msg('確認完了を取り消しました'));
+        flash('success', $action === 'confirm' ? msg('info.confirmed') : msg('info.unconfirmed'));
         rk_done($back);
 
     default:

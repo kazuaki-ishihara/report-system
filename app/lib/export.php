@@ -110,7 +110,7 @@ function export_xlsx(string $sheetName, array $headerLines, array $header, array
         }
         $sheetRows .= '</row>';
     }
-    $headerFooter = '<headerFooter><oddHeader>&amp;L' . $x('社外秘') . '&amp;R' . $x($headerLines[2] ?? '') . '</oddHeader><oddFooter>&amp;C&amp;P / &amp;N</oddFooter></headerFooter>';
+    $headerFooter = '<headerFooter><oddHeader>&amp;L' . $x(t('G00', 'field_conf.internal')) . '&amp;R' . $x($headerLines[2] ?? '') . '</oddHeader><oddFooter>&amp;C&amp;P / &amp;N</oddFooter></headerFooter>';
     $files = [
         '[Content_Types].xml' => '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
             . '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
@@ -134,7 +134,7 @@ function export_xlsx(string $sheetName, array $headerLines, array $header, array
             . '</Relationships>',
         'xl/styles.xml' => '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
             . '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
-            . '<fonts count="3"><font><sz val="10"/><name val="BIZ UDゴシック"/></font><font><b/><sz val="10"/><color rgb="FFCF222E"/><name val="BIZ UDゴシック"/></font><font><b/><sz val="10"/><name val="BIZ UDゴシック"/></font></fonts>'
+            . '<fonts count="3"><font><sz val="10"/><name val="BIZ UDGothic"/></font><font><b/><sz val="10"/><color rgb="FFCF222E"/><name val="BIZ UDGothic"/></font><font><b/><sz val="10"/><name val="BIZ UDGothic"/></font></fonts>'
             . '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFEAEEF2"/></patternFill></fill></fills>'
             . '<borders count="1"><border/></borders>'
             . '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'

@@ -12,5 +12,5 @@ if ($owner === null) {
     error_page(404);
 }
 report_edit_render($user, (string) $report['period'], $report, form_snapshot_fields((int) $report['id']), report_edit_state_from_report($report), [], [
-    msg('{name} さんの報告を、課長の代理で直します。', ['name' => (string) $owner['display_name']]),
+    msg('info.proxy_editing', ['name' => (string) $owner['display_name']]),
 ], ['owner' => $owner, 'reason' => '']);

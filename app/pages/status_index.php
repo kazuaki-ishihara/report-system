@@ -91,6 +91,6 @@ if ($filter === 'unchecked' && $firstUnchecked !== null && ($_GET['go'] ?? '') =
 }
 
 render('status_index', [
-    'title' => '提出状況', 'user' => $user, 'deptId' => $deptId, 'period' => $period,
+    'title' => t('G08', 'title'), 'user' => $user, 'deptId' => $deptId, 'period' => $period,
     'filter' => $filter, 'list' => $list, 'stats' => $stats, 'firstUnchecked' => $firstUnchecked,
 ]);

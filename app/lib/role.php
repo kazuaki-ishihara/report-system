@@ -5,7 +5,7 @@ declare(strict_types=1);
 function role_summary_label_list(array $user): array
 {
     $specialistTitle = specialist_title_of((int) $user['id']);
-    $labelList = [display_role_title((int) $user['id'], (string) ($user['role_title'] ?? '')), $specialistTitle !== '' ? '専門職' : ''];
+    $labelList = [display_role_title((int) $user['id'], (string) ($user['role_title'] ?? '')), $specialistTitle !== '' ? t('G00', 'specialist') : ''];
     return array_values(array_filter($labelList, function (string $label): bool {
         return $label !== '';
     }));
@@ -33,49 +33,58 @@ function role_summary_duty_list(int $userId): array
 
 function role_summary_duty_text(array $duty): string
 {
-    return $duty['departmentName'] . '（' . ($duty['isFinal'] ? '課長' : '確認者')
-        . ($duty['teamName'] !== '' ? '、' . $duty['teamName'] : '') . (!empty($duty['isTeamless']) ? '、担当のライン未定' : '') . ($duty['isActive'] ? '' : '、無効の課') . '）';
+    $detailList = [$duty['isFinal'] ? t('G00', 'final_reviewer') : t('G00', 'reviewer')];
+    if ($duty['teamName'] !== '') {
+        $detailList[] = $duty['teamName'];
+    }
+    if (!empty($duty['isTeamless'])) {
+        $detailList[] = t('G03', 'duty.teamless');
+    }
+    if (!$duty['isActive']) {
+        $detailList[] = t('G03', 'duty.inactive_department');
+    }
+    return t('G03', 'duty.text', ['department' => $duty['departmentName'], 'details' => implode(t('G00', 'list_separator'), $detailList)]);
 }
 
 function role_summary_viewable_titles_text(string $roleTitle, bool $isFinal): ?string
 {
     $viewerRank = reviewer_report_rank($roleTitle, $isFinal);
-    if ($viewerRank > report_rank_of_title('課長')) {
+    if ($viewerRank > report_rank_of_title('manager')) {
         return null;
     }
     $viewableTitleList = [];
-    foreach (['課長代理', '主任', '一般', '契約社員'] as $ownerTitle) {
+    foreach (['deputy', 'chief', 'general', 'contract'] as $ownerTitle) {
         if (report_rank_of_title($ownerTitle) < $viewerRank) {
-            $viewableTitleList[] = $ownerTitle;
+            $viewableTitleList[] = role_title_text($ownerTitle);
         }
     }
-    return implode('、', $viewableTitleList) . 'の人';
+    return t('G03', 'permission.people_of_titles', ['titles' => implode(t('G00', 'list_separator'), $viewableTitleList)]);
 }
 
 function role_summary_permission_list(array $user, array $dutyList): array
 {
     $permissionList = [];
     if ($user['department_id'] !== null) {
-        $permissionList[] = '自分の月次報告を作って提出する';
+        $permissionList[] = t('G03', 'permission.own_report');
     }
     foreach ($dutyList as $duty) {
-        $departmentPrefix = $duty['departmentName'] . ': ';
-        $rangeText = $duty['teamName'] !== '' ? '担当のライン（' . $duty['teamName'] . '）' : '課';
+        $departmentName = $duty['departmentName'];
+        $scopeText = $duty['teamName'] !== '' ? t('G03', 'permission.scope_team', ['team' => $duty['teamName']]) : t('G03', 'permission.scope_department');
         $viewableTitlesText = role_summary_viewable_titles_text((string) ($user['role_title'] ?? ''), $duty['isFinal']);
-        $rangeText .= 'の' . ($viewableTitlesText ?? '全員');
+        $rangeText = t('G03', 'permission.range', ['scope' => $scopeText, 'people' => $viewableTitlesText ?? t('G03', 'permission.everyone')]);
         if ($duty['isFinal']) {
-            $permissionList[] = $departmentPrefix . $rangeText . 'の報告を見る';
+            $permissionList[] = t('G03', 'permission.final_view', ['department' => $departmentName, 'range' => $rangeText]);
             if ($duty['isActive']) {
-                $permissionList[] = $departmentPrefix . '報告の確認を完了にする、出力する、課の管理をする';
+                $permissionList[] = t('G03', 'permission.final_manage', ['department' => $departmentName]);
             }
         } elseif (!empty($duty['isTeamless'])) {
-            $permissionList[] = $departmentPrefix . '担当のラインが決まっていないため、報告を見られない（課長が「課の管理」で決める）';
+            $permissionList[] = t('G03', 'permission.teamless', ['department' => $departmentName]);
         } else {
-            $permissionList[] = $departmentPrefix . $rangeText . 'の報告を見る、コメントする、チェックする';
+            $permissionList[] = t('G03', 'permission.reviewer', ['department' => $departmentName, 'range' => $rangeText]);
         }
     }
     if (can_manage_system($user)) {
-        $permissionList[] = 'システムの管理（組織、ユーザー、削除データ、DB の保守など）をする';
+        $permissionList[] = t('G03', 'permission.system');
     }
     return $permissionList;
 }

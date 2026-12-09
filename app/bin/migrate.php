@@ -19,4 +19,4 @@ $log = tx(function (PDO $pdo) {
 foreach ($log as $line) {
     echo $line . "\n";
 }
-echo "テーブルを確認しました: " . cfg('db_path') . "\n";
+echo msg('cli.tables_checked', ['path' => cfg('db_path')]) . "\n";

@@ -24,4 +24,4 @@ foreach ($rows as $rowIndex => $reportRow) {
     $rows[$rowIndex]['reviewers'] = $checkCounts['expected'];
 }
 
-render('report_mine', ['title' => '自分の報告', 'user' => $user, 'rows' => $rows, 'page' => $page, 'hasMore' => $hasMore]);
+render('report_mine', ['title' => t('G06', 'title'), 'user' => $user, 'rows' => $rows, 'page' => $page, 'hasMore' => $hasMore]);

@@ -15,13 +15,13 @@ if (is_post()) {
 
     if ($action === 'add') {
         $typedBodyText = post_text('body');
-        validate_text($typedBodyText, msg('定型文'), COMMENT_TEMPLATE_MAX_LENGTH, true, $errorTextList, true);
+        validate_text($typedBodyText, t('G19', 'template'), COMMENT_TEMPLATE_MAX_LENGTH, true, $errorTextList, true);
         if (count($templateList) >= COMMENT_TEMPLATE_MAX_COUNT) {
-            $errorTextList[] = msg('定型文は {max} 件までです', ['max' => COMMENT_TEMPLATE_MAX_COUNT]);
+            $errorTextList[] = msg('error.template_limit', ['max' => COMMENT_TEMPLATE_MAX_COUNT]);
         }
         if (!$errorTextList) {
             comment_template_insert($userId, $typedBodyText, comment_template_next_sort_order($templateList));
-            flash('success', msg('定型文を追加しました'));
+            flash('success', msg('info.template_added'));
             rk_done($selfPath);
         }
         rk_cancel();
@@ -32,17 +32,17 @@ if (is_post()) {
         }
         if ($action === 'update') {
             $newBodyText = post_text('body');
-            $updateErrorText = text_error($newBodyText, msg('定型文'), COMMENT_TEMPLATE_MAX_LENGTH, true, true);
+            $updateErrorText = text_error($newBodyText, t('G19', 'template'), COMMENT_TEMPLATE_MAX_LENGTH, true, true);
             if ($updateErrorText !== null) {
                 rk_cancel();
                 flash('error', $updateErrorText);
                 redirect($selfPath);
             }
             comment_template_update($templateId, $newBodyText);
-            flash('success', msg('定型文を保存しました'));
+            flash('success', msg('info.template_saved'));
         } elseif ($action === 'delete') {
             comment_template_delete($templateId);
-            flash('success', msg('定型文を削除しました'));
+            flash('success', msg('info.template_deleted'));
         } else {
             comment_template_move($templateList, $templateId, $action === 'move_up' ? 'up' : 'down');
         }
@@ -51,7 +51,7 @@ if (is_post()) {
 }
 
 render('comment_templates', [
-    'title'            => 'コメントの定型文',
+    'title'            => t('G19', 'title'),
     'user'             => $user,
     'templateList'     => comment_template_rows($userId),
     'maxTemplateCount' => COMMENT_TEMPLATE_MAX_COUNT,

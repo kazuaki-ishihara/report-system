@@ -13,8 +13,8 @@ $nowrapClass = function (int $columnIndex) use ($nowrapColumnList): string {
     <p><?= h($headerLines[$lineIndex]) ?></p>
     <?php endfor; ?>
   </div>
-  <p class="no-print"><button type="button" class="primary print-button">印刷する（PDF として保存）</button>
-    <span class="note"><?= h_phrases('印刷の画面で「PDF に保存」を選びます。') ?></span></p>
+  <p class="no-print"><button type="button" class="primary print-button"><?= h(t('G10', 'print_button')) ?></button>
+    <span class="note"><?= h_phrases(t('G10', 'print_note')) ?></span></p>
   <?php if ($rows): ?>
   <table class="table print-table">
     <thead><tr><?php foreach ($header as $hd): ?><th><?= h($hd) ?></th><?php endforeach; ?></tr></thead>

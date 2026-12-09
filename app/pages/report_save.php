@@ -51,7 +51,7 @@ if (cfg('verify_mode') === true && ($_SERVER['HTTP_X_VERIFY_PAUSE'] ?? '') === '
 }
 if ($report !== null && $report['status'] === 'confirmed' && !$isProxy) {
     rk_cancel();
-    error_page(400, msg('この報告は確認が完了しているため、変更できません。'));
+    error_page(400, msg('error.report_confirmed_locked'));
 }
 
 if ($action === 'withdraw') {
@@ -62,7 +62,7 @@ if ($action === 'withdraw') {
         db_exec("UPDATE report_records SET status = 'draft', updated_at = ? WHERE id = ?", [now(), (int) $report['id']]);
         report_status_history_add((int) $report['id'], 'submitted', 'draft', $uid, now());
     });
-    flash('success', msg('提出を取り下げました'));
+    flash('success', msg('info.withdrawn'));
     rk_done('/reports/edit.php?period=' . rawurlencode($period));
 }
 if ($action === 'delete') {
@@ -70,7 +70,7 @@ if ($action === 'delete') {
         error_page(400);
     }
     db_exec('UPDATE report_records SET deleted_at = ?, updated_at = ? WHERE id = ?', [now(), now(), (int) $report['id']]);
-    flash('success', msg('下書きを削除しました'));
+    flash('success', msg('info.draft_deleted'));
     rk_done('/index.php');
 }
 if ($action === 'autosave' && $report !== null && $report['status'] !== 'draft') {
@@ -78,7 +78,7 @@ if ($action === 'autosave' && $report !== null && $report['status'] !== 'draft')
 }
 
 if ($report === null && $user['department_id'] === null) {
-    error_page(400, msg('所属の課が設定されていません。課長に連絡してください。'));
+    error_page(400, msg('error.no_department'));
 }
 $deptId = $report !== null ? ($report['department_id'] === null ? null : (int) $report['department_id']) : (int) $user['department_id'];
 $fields = $report !== null ? form_snapshot_fields((int) $report['id']) : form_template_fields();
@@ -91,7 +91,7 @@ if ($action === 'unchanged') {
     $carry = report_carry_over($uid, $period, $fields);
     if ($carry['from'] === null) {
         rk_cancel();
-        error_page(400, msg('前月の報告がないため、「変更なし」では提出できません。'));
+        error_page(400, msg('error.unchanged_without_previous'));
     }
     $_POST['r'] = $carry['values'];
     $action = 'submit';
@@ -115,7 +115,7 @@ foreach ($fields as $f) {
 
 if ($isProxy) {
     if (text_problem($proxyReasonText, REPORT_PROXY_REASON_MAX_LENGTH, false) !== null) {
-        $errors['proxy_reason'] = msg('直した理由は、改行を入れずに {max} 文字以内で書いてください', ['max' => REPORT_PROXY_REASON_MAX_LENGTH]);
+        $errors['proxy_reason'] = msg('error.proxy_reason_rule', ['max' => REPORT_PROXY_REASON_MAX_LENGTH]);
     }
 }
 
@@ -125,7 +125,7 @@ if ($errors) {
         json_response(['ok' => false, 'reason' => 'invalid']);
     }
     $state = ['report' => $reportVals, 'carry_from' => null, 'copy_from' => $copyFrom];
-    $notices = $unchanged ? [msg('前月の内容に直す必要がある項目があります。直して「提出する」を押してください。')] : [];
+    $notices = $unchanged ? [msg('info.unchanged_needs_fix')] : [];
     report_edit_render($user, $period, $report, $fields, $state, $errors, $notices, $isProxy ? ['owner' => $proxyOwner, 'reason' => $proxyReasonText] : null);
 }
 
@@ -220,11 +220,11 @@ try {
         throw $e;
     }
     if ($existing['status'] === 'confirmed') {
-        error_page(400, msg('この報告は確認が完了しているため、変更できません。'));
+        error_page(400, msg('error.report_confirmed_locked'));
     }
     $state = ['report' => $reportVals, 'carry_from' => null, 'copy_from' => $copyFrom, 'unsaved' => true];
     report_edit_render($user, $period, $existing, form_snapshot_fields((int) $existing['id']), $state, [], [
-        msg('同じ月の報告が別の画面で作られていました。もう一度保存してください。'),
+        msg('error.report_created_elsewhere'),
     ]);
 }
 
@@ -232,20 +232,20 @@ if ($isJson) {
     rk_done_json(['ok' => true, 'saved_at' => date('H:i')]);
 }
 if ($action === 'submit') {
-    flash('success', msg('提出しました'));
+    flash('success', msg('info.submitted'));
     rk_done('/reports/view.php?id=' . $reportId);
 }
 if ($isProxy) {
     if ($proxyChanged) {
-        flash('success', msg('課長の代理で保存しました。変更の履歴に残り、{name} さんのホームに知らせます', ['name' => (string) $proxyOwner['display_name']]));
+        flash('success', msg('info.proxy_saved', ['name' => (string) $proxyOwner['display_name']]));
     } else {
-        flash('info', msg('変更がなかったため、保存していません（本人への知らせもしません）'));
+        flash('info', msg('info.proxy_unchanged'));
     }
     rk_done('/reports/view.php?id=' . $reportId);
 }
 if ($action === 'save') {
-    flash('success', msg('保存しました。変更があれば確認者に知らせます'));
+    flash('success', msg('info.report_saved'));
     rk_done('/reports/view.php?id=' . $reportId);
 }
-flash('success', msg('下書きを保存しました'));
+flash('success', msg('info.draft_saved'));
 rk_done('/reports/edit.php?period=' . rawurlencode($period));

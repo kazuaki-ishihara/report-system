@@ -19,7 +19,7 @@ function db(): PDO
         app_log('FEHLER Verbindung zur Datenbank fehlgeschlagen: ' . $e->getMessage());
         if (PHP_SAPI === 'cli') {
             $isSqliteMissing = !extension_loaded('pdo_sqlite');
-            fwrite(STDERR, ($isSqliteMissing ? 'PHP の SQLite の拡張（pdo_sqlite）が読み込まれていません。' : 'DB を開けません: ' . $path) . "\n" . $e->getMessage() . "\n");
+            fwrite(STDERR, ($isSqliteMissing ? msg('cli.sqlite_missing') : msg('cli.db_open_failed', ['path' => $path])) . "\n" . $e->getMessage() . "\n");
             exit(1);
         }
         error_page(503);

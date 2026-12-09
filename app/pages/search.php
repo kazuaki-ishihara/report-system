@@ -21,11 +21,11 @@ if (!is_valid_period($periodFrom) || !is_valid_period($periodTo)) {
     error_page(400);
 }
 if (!report_period_in_range($periodFrom) || !report_period_in_range($periodTo)) {
-    $errorTextList[] = msg('対象月は、当月と過去 3 か月から選んでください。');
+    $errorTextList[] = msg('error.period_out_of_range');
 } elseif ($periodFrom > $periodTo) {
-    $errorTextList[] = msg('対象月の始めは、終わりと同じ月かそれより前にしてください');
+    $errorTextList[] = msg('error.search_period_order');
 }
-validate_text($keywordText, msg('キーワード'), 50, false, $errorTextList);
+validate_text($keywordText, t('G20', 'keyword'), 50, false, $errorTextList);
 
 $searchDepartmentIdList = array_map('intval', array_keys($reviewableDepartmentById));
 
@@ -41,7 +41,7 @@ if ($isSearchRequested && !$errorTextList) {
 }
 
 render('search', [
-    'title'                    => '検索',
+    'title'                    => t('G20', 'title'),
     'user'                     => $user,
     'reviewableDepartmentById' => $reviewableDepartmentById,
     'searchScope'              => $searchScope,

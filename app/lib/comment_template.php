@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-const COMMENT_TEMPLATE_ROLE_TITLES = ['一般', '主任'];
+const COMMENT_TEMPLATE_ROLE_TITLES = ['general', 'chief'];
 
 function comment_template_can_use(array $user): bool
 {

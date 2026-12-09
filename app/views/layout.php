@@ -6,16 +6,17 @@ $flashes = take_flashes();
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title><?= h($title) ?> - 月次報告</title>
+<title><?= h($title) ?> <?= h(t('G00', 'title_suffix')) ?></title>
 <link rel="stylesheet" href="<?= h(asset_url('/css/app.css')) ?>">
+<?= json_script_html('ui-text', t_prefixed('G00', 'js.')) ?>
 <script src="<?= h(asset_url('/js/app.js')) ?>" defer></script>
 </head>
 <body>
 <header class="app-header">
-  <a class="app-title" href="<?= h(url('/index.php')) ?>">月次報告</a>
+  <a class="app-title" href="<?= h(url('/index.php')) ?>"><?= h(t('G00', 'app_name')) ?></a>
   <?php if ($user !== null && ($_SESSION['stage'] ?? '') === 'full'): ?>
   <details class="app-menu">
-    <summary>メニュー</summary>
+    <summary><?= h(t('G00', 'menu')) ?></summary>
     <nav>
       <?php
       $previousMenuGroupName = ''; $previousMenuSubgroupName = ''; foreach (menu_items($user) as $menuItem): ?>
@@ -25,7 +26,7 @@ $flashes = take_flashes();
       <?php endforeach; ?>
       <form method="post" action="<?= h(url('/logout.php')) ?>">
         <?= form_hidden(false) ?>
-        <button type="submit" class="link-button">ログアウト</button>
+        <button type="submit" class="link-button"><?= h(t('G00', 'logout')) ?></button>
       </form>
     </nav>
   </details>
@@ -40,9 +41,9 @@ $flashes = take_flashes();
               $adminSectionLabel = $adminMenuItem[1];
           }
       } ?>
-    <nav class="admin-nav" aria-label="管理画面">
+    <nav class="admin-nav" aria-label="<?= h(t('G00', 'admin_screen')) ?>">
       <p class="breadcrumb">
-        <a href="<?= h(url('/admin/index.php')) ?>">管理</a>
+        <a href="<?= h(url('/admin/index.php')) ?>"><?= h(t('G00', 'admin_short')) ?></a>
         <?php if ($adminSectionPath !== '/admin/index.php' && $adminSectionLabel !== ''): ?> › <a href="<?= h(url($adminSectionPath)) ?>"><?= h($adminSectionLabel) ?></a><?php endif; ?>
         <?php if ($title !== $adminSectionLabel && $adminSectionPath !== '/admin/index.php'): ?> › <span><?= h($title) ?></span><?php endif; ?>
       </p>
@@ -61,7 +62,7 @@ $flashes = take_flashes();
   <?php endif; ?>
   <?php if (($screenHelpText ?? '') !== ''): ?>
     <details class="screen-help no-print">
-      <summary>？ この画面の使い方</summary>
+      <summary><?= h(t('G00', 'help_toggle')) ?></summary>
       <div class="screen-help-body"><?= h_phrases($screenHelpText) ?></div>
     </details>
   <?php endif; ?>
@@ -69,7 +70,7 @@ $flashes = take_flashes();
     <div class="flash flash-error maintenance-pending-notice" role="alert"><?= h_phrases(maintenance_pending_notice_text()) ?></div>
   <?php endif; ?>
   <?php if (($user ?? null) !== null && maintenance_state() !== null): ?>
-    <div class="flash flash-error maintenance-notice" role="alert"><?= h_phrases(can_manage_system($user) ? msg('メンテナンス中です。終わったら「メンテナンスを終える」を押してください。') : maintenance_notice_text()) ?></div>
+    <div class="flash flash-error maintenance-notice" role="alert"><?= h_phrases(can_manage_system($user) ? msg('warning.maintenance_active_admin') : maintenance_notice_text()) ?></div>
   <?php endif; ?>
   <?php foreach ($flashes as $f): ?>
     <div class="flash flash-<?= h($f['type']) ?>" role="status"><?= h_phrases($f['message']) ?></div>

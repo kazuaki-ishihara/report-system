@@ -19,14 +19,14 @@ if (is_post()) {
         $closeDay = null;
         if ($closeDayText !== '') {
             if (preg_match('/\A\d{1,2}\z/', $closeDayText) !== 1 || (int) $closeDayText < 1 || (int) $closeDayText > 31) {
-                $errorTextList[] = msg('締め日は 1〜31（31 は月末）にしてください');
+                $errorTextList[] = msg('error.close_day_range');
             } else {
                 $closeDay = (int) $closeDayText;
             }
         }
         if (!$errorTextList) {
             db_exec('UPDATE departments SET close_day = ?, updated_at = ? WHERE id = ?', [$closeDay, now(), $departmentId]);
-            flash('success', msg('保存しました'));
+            flash('success', msg('info.saved'));
             rk_done($selfPath . '#dept-basic');
         }
 
@@ -60,7 +60,7 @@ if (is_post()) {
         };
         foreach (array_keys($postedArrayByName['reviewer']) as $postedUserId) {
             if (specialist_title_of((int) $postedUserId) !== '') {
-                error_page(400, msg('専門職の人は、課長、確認者にできません。'));
+                error_page(400, msg('error.specialist_cannot_review'));
             }
         }
         $savePlanList = [];
@@ -94,15 +94,15 @@ if (is_post()) {
                 }
                 team_scope_line_assert($departmentId);
             });
-            flash('success', msg('確認者と課員を保存しました'));
+            flash('success', msg('info.reviewers_saved'));
             rk_done($selfPath . '#dept-members');
         } catch (LineRequiredException $lineRequired) {
-            $errorTextList[] = msg('ラインが決まっていない人がいます。保存していません。') . "\n" . implode("\n", $lineRequired->problemTextList);
+            $errorTextList[] = msg('error.line_missing_not_saved') . "\n" . implode("\n", $lineRequired->problemTextList);
         }
 
     } else {
         $teamName = trim(post_str('team_name'));
-        validate_text($teamName, msg('ラインの名前'), 40, true, $errorTextList);
+        validate_text($teamName, t('G23', 'team_name'), 40, true, $errorTextList);
         $editedTeamId = $action === 'team_update' ? input_id('team_id', 'POST') : null;
         if ($editedTeamId !== null && db_one('SELECT id FROM department_teams WHERE id = ? AND department_id = ?', [$editedTeamId, $departmentId]) === null) {
             error_page(404);
@@ -124,11 +124,11 @@ if (is_post()) {
                         }
                     });
                 } catch (LineRequiredException $lineRequired) {
-                    $errorTextList[] = msg('次の人を別のラインに移してから無効にしてください。') . "\n" . implode("\n", $lineRequired->problemTextList);
+                    $errorTextList[] = msg('error.move_members_before_deactivate') . "\n" . implode("\n", $lineRequired->problemTextList);
                 }
             }
             if (!$errorTextList) {
-                flash('success', msg('ラインを保存しました'));
+                flash('success', msg('info.team_saved'));
                 rk_done($selfPath . '#dept-teams');
             }
         }
@@ -138,7 +138,7 @@ if (is_post()) {
 }
 
 render('department_manage', [
-    'title'                     => '課の管理',
+    'title'                     => t('G23', 'title'),
     'user'                      => $user,
     'department'                => $department,
     'memberRowList'             => department_manage_member_rows($departmentId),

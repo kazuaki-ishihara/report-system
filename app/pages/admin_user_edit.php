@@ -16,7 +16,7 @@ if ($id !== null) {
 }
 $errors = [];
 $pendingRemovedRoleTextList = [];
-$roleTitles = ['一般', '主任', '課長代理', '課長', '契約社員'];
+$roleTitles = ROLE_TITLE_LIST;
 
 if (is_post()) {
     $action = page_action($user, 'admin.user', ['save', 'temp_password', 'logout_all']);
@@ -30,14 +30,14 @@ if (is_post()) {
             error_page(400);
         }
         $isActive = ($_POST['is_active'] ?? '') === '1' ? 1 : 0;
-        validate_text($display, '表示名', 20, true, $errors);
+        validate_text($display, t('G14', 'display_name'), 20, true, $errors);
         if (!in_array($roleTitle, $roleTitles, true)) {
-            $errors[] = msg('役職が正しくありません');
+            $errors[] = msg('error.role_title_invalid');
         }
         $deptId = null;
         if ($deptRaw !== '') {
             if (preg_match('/\A\d+\z/', $deptRaw) !== 1 || db_one('SELECT id FROM departments WHERE id = ? AND is_active = 1', [(int) $deptRaw]) === null) {
-                $errors[] = msg('課が正しくありません');
+                $errors[] = msg('error.department_invalid');
             } else {
                 $deptId = (int) $deptRaw;
             }
@@ -48,7 +48,7 @@ if (is_post()) {
             if ($teamRaw !== '') {
                 if (preg_match('/\A\d{1,10}\z/', $teamRaw) !== 1 || $deptId === null
                     || db_val('SELECT 1 FROM department_teams WHERE id = ? AND department_id = ? AND is_active = 1', [(int) $teamRaw, $deptId]) === null) {
-                    $errors[] = msg('ラインは、所属の課の有効なラインから選んでください');
+                    $errors[] = msg('error.team_invalid');
                 } else {
                     $teamId = (int) $teamRaw;
                 }
@@ -59,19 +59,19 @@ if (is_post()) {
         if ($target === null) {
             $loginId = auth_normalize_login_id(post_str('login_id'));
             if (strpos($loginId, '@') !== false) {
-                $errors[] = msg('ログイン ID にメールアドレスは使えません');
+                $errors[] = msg('error.login_id_email');
             } elseif (!auth_is_valid_login_id($loginId)) {
-                $errors[] = msg('ログイン ID は英小文字、数字、. _ - の 3〜32 文字にしてください');
+                $errors[] = msg('error.login_id_rule');
             } elseif (db_val('SELECT 1 FROM users WHERE login_id = ?', [$loginId]) !== null) {
-                $errors[] = msg('同じログイン ID があります');
+                $errors[] = msg('error.login_id_taken');
             }
             $isActive = 1;
         } else {
             if ((int) $target['id'] === $me && $isActive === 0) {
-                $errors[] = msg('自分自身は無効にできません');
+                $errors[] = msg('error.cannot_deactivate_self');
             }
             if ((int) $target['id'] === $me && ($deptId === null || $specialistTitle !== '')) {
-                $errors[] = msg('自分の所属を外す、専門職にすることはできません');
+                $errors[] = msg('error.cannot_unassign_self');
             }
         }
 
@@ -91,7 +91,7 @@ if (is_post()) {
                     return $insertedUserId;
                 });
             } catch (LineRequiredException $lineRequired) {
-                $errors[] = msg('ラインが決まっていない人がいます。保存していません。') . "\n" . implode("\n", $lineRequired->problemTextList);
+                $errors[] = msg('error.line_missing_not_saved') . "\n" . implode("\n", $lineRequired->problemTextList);
             }
         }
         if (!$errors) {
@@ -106,16 +106,16 @@ if (is_post()) {
             $isDepartmentMoved = $previousDepartmentId !== null && $previousDepartmentId !== $deptId;
             if ($isDepartmentMoved && !$isLineRoleRemoved) {
                 foreach (db_all('SELECT d.name, r.is_final FROM department_reviewers r JOIN departments d ON d.id = r.department_id WHERE r.user_id = ? AND r.department_id = ?', [$tid, $previousDepartmentId]) as $removedRoleRow) {
-                    $removedRoleTextList[] = $removedRoleRow['name'] . '（' . ((int) $removedRoleRow['is_final'] === 1 ? msg('課長') : msg('確認者')) . '）';
+                    $removedRoleTextList[] = t('G14', 'removed_role', ['department' => $removedRoleRow['name'], 'role' => (int) $removedRoleRow['is_final'] === 1 ? t('G00', 'final_reviewer') : t('G00', 'reviewer')]);
                 }
             }
             if ($isLineRoleRemoved) {
                 foreach (db_all('SELECT d.name, r.is_final FROM department_reviewers r JOIN departments d ON d.id = r.department_id WHERE r.user_id = ?', [$tid]) as $removedRoleRow) {
-                    $removedRoleTextList[] = $removedRoleRow['name'] . '（' . ((int) $removedRoleRow['is_final'] === 1 ? msg('課長') : msg('確認者')) . '）';
+                    $removedRoleTextList[] = t('G14', 'removed_role', ['department' => $removedRoleRow['name'], 'role' => (int) $removedRoleRow['is_final'] === 1 ? t('G00', 'final_reviewer') : t('G00', 'reviewer')]);
                 }
             }
             if ($isDepartmentMoved && !$isLineRoleRemoved && $removedRoleTextList && post_str('roles_remove_ok') !== '1') {
-                $errors[] = msg('所属を外すと、課の役割（{roles}）も外れます。よければ「役割を外すことを確かめました」に印を付けて、もう一度保存してください', ['roles' => implode('、', $removedRoleTextList)]);
+                $errors[] = msg('confirm.roles_will_be_removed', ['roles' => implode(t('G00', 'list_separator'), $removedRoleTextList)]);
                 $pendingRemovedRoleTextList = $removedRoleTextList;
             }
             $reviewerTeamIdByDepartmentId = [];
@@ -133,7 +133,7 @@ if (is_post()) {
                         && db_val('SELECT 1 FROM department_teams WHERE id = ? AND department_id = ? AND is_active = 1', [(int) $postedReviewerTeamText, $reviewerDepartmentId]) !== null) {
                         $reviewerTeamIdByDepartmentId[$reviewerDepartmentId] = (int) $postedReviewerTeamText;
                     } else {
-                        $errors[] = msg('{department} の担当のラインは、その課の有効なラインから選んでください', ['department' => (string) $reviewerRow['name']]);
+                        $errors[] = msg('error.reviewer_team_invalid', ['department' => (string) $reviewerRow['name']]);
                     }
                 }
             }
@@ -165,16 +165,16 @@ if (is_post()) {
                     }
                 });
             } catch (LineRequiredException $lineRequired) {
-                $errors[] = msg('ラインが決まっていない人がいます。保存していません。') . "\n" . implode("\n", $lineRequired->problemTextList);
+                $errors[] = msg('error.line_missing_not_saved') . "\n" . implode("\n", $lineRequired->problemTextList);
             }
             }
         }
         if (!$errors && $target !== null) {
             $tid = (int) $target['id'];
             if ($removedRoleTextList) {
-                flash('info', msg('役割を外しました: {roles}', ['roles' => implode('、', $removedRoleTextList)]));
+                flash('info', msg('info.roles_removed', ['roles' => implode(t('G00', 'list_separator'), $removedRoleTextList)]));
             }
-            flash('success', msg('保存しました'));
+            flash('success', msg('info.saved'));
             rk_done('/admin/user_edit.php?id=' . $tid);
         }
         rk_cancel();
@@ -190,7 +190,7 @@ if (is_post()) {
             $_SESSION['show_temp_password'] = ['id' => $tid, 'password' => $temp];
         } else {
             db_exec('UPDATE users SET session_version = session_version + 1 WHERE id = ?', [$tid]);
-            flash('success', msg('すべての端末からログアウトさせました'));
+            flash('success', msg('info.logged_out_everywhere'));
         }
         rk_done('/admin/user_edit.php?id=' . $tid);
     } else {
@@ -208,15 +208,17 @@ if ($target !== null) {
     $target = db_one('SELECT * FROM users WHERE id = ?', [(int) $target['id']]);
 }
 
-$teamOptionList = db_all('SELECT t.id, t.name || \'（\' || t.line_no || \'）\' AS name, t.department_id FROM department_teams t JOIN departments d ON d.id = t.department_id
-                            WHERE t.is_active = 1 AND d.is_active = 1 ORDER BY d.sort_order, t.sort_order, t.id');
+$teamOptionList = array_map(function (array $teamRow): array {
+    return ['id' => $teamRow['id'], 'name' => department_team_label($teamRow), 'department_id' => $teamRow['department_id']];
+}, db_all('SELECT t.id, t.name, t.line_no, t.department_id FROM department_teams t JOIN departments d ON d.id = t.department_id
+            WHERE t.is_active = 1 AND d.is_active = 1 ORDER BY d.sort_order, t.sort_order, t.id'));
 
 $reviewerLineRowList = $target === null ? [] : db_all('SELECT r.department_id, r.team_id, d.name FROM department_reviewers r JOIN departments d ON d.id = r.department_id
     WHERE r.user_id = ? AND r.is_final = 0 ORDER BY d.sort_order, d.id', [(int) $target['id']]);
 render('admin_user_edit', [
     'teamOptionList' => $teamOptionList,
     'reviewerLineRowList' => $reviewerLineRowList,
-    'title'       => $target === null ? 'ユーザーの追加' : 'ユーザーの編集',
+    'title'       => $target === null ? t('G14', 'user_add_title') : t('G14', 'user_edit_title'),
     'user'        => $user,
     'target'      => $target,
     'temp'        => $temp,

@@ -16,9 +16,9 @@ function report_previous_value_html(array $comparison, array $field, string $cur
     if ($previousValue === $currentValue) {
         return '';
     }
-    $previousDisplayHtml = $previousValue === '' ? '<span class="muted">' . h(msg('（空）')) . '</span>' : form_display_html($previousField, $previousValue);
-    return '<div class="previous-value"><span class="tag tag-changed">' . h(msg('前月から変更')) . '</span> '
-        . h(msg('{period}:', ['period' => $comparison['previousPeriodLabel']])) . ' ' . $previousDisplayHtml . '</div>';
+    $previousDisplayHtml = $previousValue === '' ? '<span class="muted">' . h(t('G00', 'empty_value')) . '</span>' : form_display_html($previousField, $previousValue);
+    return '<div class="previous-value"><span class="tag tag-changed">' . h(t('G04', 'changed_from_previous')) . '</span> '
+        . h(t('G04', 'previous_period_label', ['period' => $comparison['previousPeriodLabel']])) . ' ' . $previousDisplayHtml . '</div>';
 }
 
 function report_edit_render(array $user, string $period, ?array $report, array $fields, array $state, array $errors, array $notices = [], ?array $proxyContext = null): void
@@ -28,7 +28,7 @@ function report_edit_render(array $user, string $period, ?array $report, array $
     render('report_edit', [
         'copySources' => $isDraft && $proxyContext === null ? report_copy_sources($ownerUserId, $period) : [],
         'previousComparison' => report_previous_comparison($user, $ownerUserId, $period),
-        'title'    => $proxyContext !== null ? $proxyContext['owner']['display_name'] . ' さんの' . period_label($period) . 'の報告（課長の代理で直す）' : period_label($period) . 'の報告',
+        'title'    => $proxyContext !== null ? t('G04', 'proxy_title', ['name' => $proxyContext['owner']['display_name'], 'period' => period_label($period)]) : t('G04', 'title', ['period' => period_label($period)]),
         'proxyContext' => $proxyContext,
         'user'     => $user,
         'period'   => $period,

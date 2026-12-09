@@ -11,7 +11,7 @@ function view_render(string $__template, array $__vars = [], array $__layoutVars
     require APP_DIR . '/views/' . $__template . '.php';
     $__content = (string) ob_get_clean();
     if ($__withLayout) {
-        $title = $__vars['title'] ?? '月次報告';
+        $title = $__vars['title'] ?? t('G00', 'app_name');
         $user = $__vars['user'] ?? null;
         $content = $__content;
         $adminSectionPath = $__layoutVars['adminSectionPath'] ?? null;

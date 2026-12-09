@@ -120,8 +120,10 @@ function report_proxy_edits_by_revision(int $reportId): array
 
 function report_status_label(?string $status): string
 {
-    $map = ['draft' => '下書き', 'submitted' => '提出済み', 'confirmed' => '確認完了'];
-    return $status === null ? '未作成' : ($map[$status] ?? $status);
+    if ($status === null) {
+        return t('G00', 'status.none');
+    }
+    return in_array($status, ['draft', 'submitted', 'confirmed'], true) ? t('G00', 'status.' . $status) : $status;
 }
 
 function report_previous_of(int $userId, string $period): ?array

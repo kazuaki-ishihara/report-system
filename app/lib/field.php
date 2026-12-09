@@ -3,11 +3,11 @@
 declare(strict_types=1);
 
 const FIELD_TYPES = [
-    'single_text' => '1 行テキスト',
-    'multi_text'  => '複数行テキスト',
+    'single_text' => 'field_type.single_text',
+    'multi_text'  => 'field_type.multi_text',
 ];
 
-const FIELD_CONF = ['normal' => '通常', 'internal' => '社外秘'];
+const FIELD_CONF = ['normal' => 'field_conf.normal', 'internal' => 'field_conf.internal'];
 
 function form_row_to_def(array $r): array
 {
@@ -76,16 +76,16 @@ function form_field_is_used(int $fieldId): bool
 function form_parse_value(array $f, $raw, array &$errors, string $key): string
 {
     if (!is_string($raw)) {
-        $errors[$key] = msg('値が正しくありません');
+        $errors[$key] = msg('error.value_invalid');
         return '';
     }
     $value = trim($raw);
     if ($value !== '' && preg_match('//u', $value) !== 1) {
-        $errors[$key] = msg('値が正しくありません');
+        $errors[$key] = msg('error.value_invalid');
         return '';
     }
     if (!isset(FIELD_TYPES[$f['type']])) {
-        $errors[$key] = msg('値が正しくありません');
+        $errors[$key] = msg('error.value_invalid');
         return $value;
     }
     $isMultiLine = $f['type'] === 'multi_text';
@@ -95,16 +95,16 @@ function form_parse_value(array $f, $raw, array &$errors, string $key): string
     $maxLength = (int) ($f['settings']['max_length'] ?? ($isMultiLine ? 2000 : 200));
     $problem = text_problem($value, $maxLength, $isMultiLine);
     if ($problem === 'control') {
-        $errors[$key] = $isMultiLine ? msg('使えない文字が含まれています') : msg('改行や使えない文字が含まれています');
+        $errors[$key] = $isMultiLine ? msg('error.value_bad_chars') : msg('error.value_newline_or_bad_chars');
     } elseif ($problem === 'too_long') {
-        $errors[$key] = msg('{max} 文字以内にしてください（今 {length} 文字）', ['max' => $maxLength, 'length' => str_len($value)]);
+        $errors[$key] = msg('error.value_too_long', ['max' => $maxLength, 'length' => str_len($value)]);
     }
     return $value;
 }
 
 function form_badges(array $f): string
 {
-    return $f['conf'] === 'internal' ? '<span class="badge badge-internal">社外秘</span>' : '';
+    return $f['conf'] === 'internal' ? '<span class="badge badge-internal">' . h(t('G00', 'field_conf.internal')) . '</span>' : '';
 }
 
 function form_input_html(array $f, string $value, string $name, string $id, ?string $error = null): string
@@ -130,7 +130,7 @@ function form_input_html(array $f, string $value, string $name, string $id, ?str
 function form_display_html(array $f, ?string $value): string
 {
     if ($value === null) {
-        return '<span class="muted">この内容は表示できません</span>';
+        return '<span class="muted">' . h(t('G00', 'value_hidden')) . '</span>';
     }
     if ($value === '') {
         return '<span class="muted">—</span>';

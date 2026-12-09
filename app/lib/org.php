@@ -21,14 +21,22 @@ function department_teams_of(int $departmentId, bool $isActiveOnly = true): arra
     return db_all('SELECT * FROM department_teams WHERE department_id = ?' . ($isActiveOnly ? ' AND is_active = 1' : '') . ' ORDER BY sort_order, id', [$departmentId]);
 }
 
-function department_team_label(array $teamRow, bool $withLineNo = true): string
+function org_row_with_team_label(array $userRow): array
 {
-    return (string) $teamRow['name'] . ($withLineNo ? '（' . (int) $teamRow['line_no'] . '）' : '');
+    $userRow['team_name'] = $userRow['team_name'] === null ? null : department_team_label(['name' => $userRow['team_name'], 'line_no' => $userRow['team_line_no']]);
+    return $userRow;
 }
 
-const LINE_REQUIRED_MEMBER_ROLE_TITLE_LIST = ['一般', '主任', '課長代理'];
+function department_team_label(array $teamRow, bool $withLineNo = true): string
+{
+    return $withLineNo ? t('G00', 'team_label', ['name' => (string) $teamRow['name'], 'line' => (int) $teamRow['line_no']]) : (string) $teamRow['name'];
+}
 
-const LINE_REQUIRED_REVIEWER_ROLE_TITLE_LIST = ['一般', '主任', '課長代理'];
+const ROLE_TITLE_LIST = ['general', 'chief', 'deputy', 'manager', 'contract'];
+
+const LINE_REQUIRED_MEMBER_ROLE_TITLE_LIST = ['general', 'chief', 'deputy'];
+
+const LINE_REQUIRED_REVIEWER_ROLE_TITLE_LIST = ['general', 'chief', 'deputy'];
 
 final class LineRequiredException extends RuntimeException
 {
@@ -58,8 +66,8 @@ function team_scope_line_problems(int $departmentId, ?int $onlyUserId = null): a
           ORDER BY u.display_name, u.id",
         array_merge([$departmentId], LINE_REQUIRED_MEMBER_ROLE_TITLE_LIST, [$onlyUserId, $onlyUserId])
     ) as $memberRow) {
-        $problemTextList[] = msg('{department}: {name} さん（{title}）のラインが決まっていません', [
-            'department' => (string) $departmentRow['name'], 'name' => (string) $memberRow['display_name'], 'title' => (string) $memberRow['role_title']]);
+        $problemTextList[] = msg('error.member_line_missing', [
+            'department' => (string) $departmentRow['name'], 'name' => (string) $memberRow['display_name'], 'title' => role_title_text((string) $memberRow['role_title'])]);
     }
     foreach (db_all(
         "SELECT u.display_name, u.login_id, u.role_title FROM department_reviewers r JOIN users u ON u.id = r.user_id
@@ -70,8 +78,8 @@ function team_scope_line_problems(int $departmentId, ?int $onlyUserId = null): a
           ORDER BY u.display_name, u.id",
         array_merge([$departmentId], LINE_REQUIRED_REVIEWER_ROLE_TITLE_LIST, [$onlyUserId, $onlyUserId])
     ) as $reviewerRow) {
-        $problemTextList[] = msg('{department}: {name} さん（{title}）は確認者ですが、担当のラインが決まっていません', [
-            'department' => (string) $departmentRow['name'], 'name' => (string) $reviewerRow['display_name'], 'title' => (string) $reviewerRow['role_title']]);
+        $problemTextList[] = msg('error.reviewer_line_missing', [
+            'department' => (string) $departmentRow['name'], 'name' => (string) $reviewerRow['display_name'], 'title' => role_title_text((string) $reviewerRow['role_title'])]);
     }
     return $problemTextList;
 }
@@ -97,7 +105,7 @@ function department_manage_member_rows(int $departmentId): array
     );
 }
 
-const SPECIALIST_TITLE_LIST = ['技師', '担当課長'];
+const SPECIALIST_TITLE_LIST = ['engineer', 'section_manager'];
 
 function specialist_title_by_user_id(): array
 {
@@ -113,13 +121,23 @@ function specialist_title_of(int $userId): string
     return specialist_title_by_user_id()[$userId] ?? '';
 }
 
+function role_title_text(string $roleTitle): string
+{
+    return in_array($roleTitle, ROLE_TITLE_LIST, true) ? t('G00', 'role_title.' . $roleTitle) : $roleTitle;
+}
+
+function specialist_title_text(string $specialistTitle): string
+{
+    return in_array($specialistTitle, SPECIALIST_TITLE_LIST, true) ? t('G00', 'specialist_title.' . $specialistTitle) : $specialistTitle;
+}
+
 function display_role_title(int $userId, string $roleTitle): string
 {
     $specialistTitle = specialist_title_of($userId);
-    return $specialistTitle !== '' ? $specialistTitle : $roleTitle;
+    return $specialistTitle !== '' ? specialist_title_text($specialistTitle) : role_title_text($roleTitle);
 }
 
-const FINAL_ROLE_TITLE_LIST = ['課長'];
+const FINAL_ROLE_TITLE_LIST = ['manager'];
 
 function role_title_fits_final(string $roleTitle): bool
 {
