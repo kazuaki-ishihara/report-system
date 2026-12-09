@@ -1,0 +1,118 @@
+<?php
+
+declare(strict_types=1);
+
+$user = page_start();
+$uid = (int) $user['id'];
+if (!can_manage_fields($user)) {
+    error_page(403);
+}
+
+if (isset($_GET['preview'])) {
+    render('admin_field_preview', ['title' => 'プレビュー', 'user' => $user, 'fields' => form_template_fields()]);
+}
+
+$id = isset($_GET['id']) ? input_id('id') : null;
+$field = null;
+if ($id !== null) {
+    $field = db_one('SELECT * FROM report_fields WHERE id = ?', [$id]);
+    if ($field === null) {
+        error_page(404);
+    }
+}
+$used = $field !== null && db_val('SELECT 1 FROM report_field_values WHERE field_id = ? LIMIT 1', [(int) $field['id']]) !== null;
+$errors = [];
+
+if (is_post()) {
+    rk_begin('admin.field.save', $uid);
+    $label = post_str('label');
+    $type = post_str('field_type');
+    $conf = post_str('confidentiality');
+    $help = post_str('help_text');
+    $placeholder = post_str('placeholder');
+    $flags = [];
+    foreach (['carry_over', 'is_searchable'] as $flagName) {
+        $flags[$flagName] = ($_POST[$flagName] ?? '') === '1' ? 1 : 0;
+    }
+
+    validate_text($label, '表示名', 60, true, $errors);
+    validate_text($help, '説明文', 300, false, $errors, true);
+    validate_text($placeholder, '入力例', 100, false, $errors);
+    if (!isset(FIELD_TYPES[$type])) {
+        $errors[] = msg('入力欄の種類が正しくありません');
+    }
+    if (!isset(FIELD_CONF[$conf])) {
+        $errors[] = msg('機密区分が正しくありません');
+    }
+
+    $newFieldCode = '';
+    if ($field === null) {
+        $code = post_str('code');
+        if ($code === '') {
+            $nextFieldNumber = (int) db_val('SELECT COALESCE(MAX(id), 0) + 1 FROM report_fields');
+            do {
+                $code = 'item_' . $nextFieldNumber++;
+            } while (db_val('SELECT 1 FROM report_fields WHERE code = ?', [$code]) !== null);
+        }
+        $newFieldCode = $code;
+        if (preg_match('/\A[a-z][a-z0-9_]{2,39}\z/', $code) !== 1) {
+            $errors[] = msg('コードは英小文字で始まる、英小文字、数字、_ の 3〜40 文字にしてください');
+        } elseif (db_val('SELECT 1 FROM report_fields WHERE code = ?', [$code]) !== null) {
+            $errors[] = msg('同じコードの項目があります');
+        }
+    }
+
+    if ($field !== null && $used && (string) $field['field_type'] !== $type && !($field['field_type'] === 'single_text' && $type === 'multi_text')) {
+        $errors[] = msg('この項目には入力済みのデータがあるため、入力欄をこの種類には変えられません');
+    }
+
+    $settings = [];
+    $maxLengthText = post_str('max_length');
+    if ($maxLengthText !== '') {
+        if (preg_match('/\A\d+\z/', $maxLengthText) !== 1 || (int) $maxLengthText < 1 || (int) $maxLengthText > 10000) {
+            $errors[] = msg('{label}は {min}〜{max} にしてください', ['label' => '最大文字数', 'min' => 1, 'max' => 10000]);
+        } else {
+            $settings['max_length'] = (int) $maxLengthText;
+        }
+    }
+
+    if (!$errors) {
+        $settingsJson = json_encode($settings, JSON_UNESCAPED_UNICODE);
+        $savedId = tx(function () use ($field, $label, $type, $conf, $help, $placeholder, $flags, $settingsJson, $newFieldCode): int {
+            if ($field === null) {
+                $sortOrder = (int) db_val('SELECT COALESCE(MAX(sort_order), 0) + 10 FROM report_fields');
+                db_exec(
+                    'INSERT INTO report_fields (code, label, field_type, confidentiality, sort_order, is_active, help_text, placeholder, settings_json, carry_over, is_searchable, created_at, updated_at)
+                     VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?)',
+                    [$newFieldCode, $label, $type, $conf, $sortOrder, $help, $placeholder, $settingsJson,
+                     $flags['carry_over'], $flags['is_searchable'], now(), now()]
+                );
+                return (int) db()->lastInsertId();
+            }
+            $fieldId = (int) $field['id'];
+            db_exec(
+                'UPDATE report_fields SET label = ?, field_type = ?, confidentiality = ?, help_text = ?, placeholder = ?,
+                 settings_json = ?, carry_over = ?, is_searchable = ?, updated_at = ? WHERE id = ?',
+                [$label, $type, $conf, $help, $placeholder, $settingsJson,
+                 $flags['carry_over'], $flags['is_searchable'], now(), $fieldId]
+            );
+            if ($field['confidentiality'] !== $conf) {
+                db_exec('UPDATE report_record_fields SET confidentiality = ? WHERE field_id = ?', [$conf, $fieldId]);
+            }
+            return $fieldId;
+        });
+        flash('success', msg('保存しました。これから作る報告に反映されます'));
+        rk_done('/admin/fields.php');
+    }
+    rk_cancel();
+}
+
+render('admin_field_edit', [
+    'title'          => $field === null ? '項目の追加' : '項目の編集',
+    'user'           => $user,
+    'field'          => $field,
+    'used'           => $used,
+    'errors'         => $errors,
+    'post'           => is_post() ? $_POST : null,
+    'settings'       => $field === null ? [] : (json_decode((string) $field['settings_json'], true) ?: []),
+]);
