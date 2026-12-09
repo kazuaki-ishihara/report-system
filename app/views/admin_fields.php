@@ -13,16 +13,16 @@ $back = PATH_ADMIN_FIELDS;
     <?php if ($state === 0): ?><details><summary><?= h(t('G12', 'inactive_fields')) ?></summary><?php endif; ?>
     <?php $list = array_values(array_filter($rows, function ($fieldRow) use ($state) { return (int) $fieldRow['is_active'] === $state; }));
       if ($list): ?>
-      <table class="table">
+      <table class="table stack-mobile">
         <thead><tr><th><?= h(t('G12', 'col.field')) ?></th><th><?= h(t('G12', 'col.type')) ?></th><th><?= h(t('G12', 'col.conf')) ?></th><th><?= h(t('G12', 'col.settings')) ?></th><th><?= h(t('G12', 'col.used')) ?></th><th></th></tr></thead>
         <tbody>
         <?php foreach ($list as $fieldRow): ?>
           <tr id="field-<?= (int) $fieldRow['id'] ?>">
-            <td><?= h($fieldRow['label']) ?><br><span class="note"><?= h($fieldRow['code']) ?></span></td>
-            <td><?= h(isset(FIELD_TYPES[$fieldRow['field_type']]) ? t('G00', FIELD_TYPES[$fieldRow['field_type']]) : $fieldRow['field_type']) ?></td>
-            <td><?= h(isset(FIELD_CONF[$fieldRow['confidentiality']]) ? t('G00', FIELD_CONF[$fieldRow['confidentiality']]) : '') ?></td>
-            <td class="note"><?= (int) $fieldRow['carry_over'] === 1 ? h(t('G12', 'carry_over_tag')) : '' ?></td>
-            <td><?= (int) $fieldRow['used'] > 0 ? h(t('G12', 'used_count', ['count' => (int) $fieldRow['used']])) : '—' ?></td>
+            <td class="stack-head"><?= h($fieldRow['label']) ?><br><span class="note"><?= h($fieldRow['code']) ?></span></td>
+            <td><span class="stack-label"><?= h(t('G12', 'col.type')) ?></span><?= h(isset(FIELD_TYPES[$fieldRow['field_type']]) ? t('G00', FIELD_TYPES[$fieldRow['field_type']]) : $fieldRow['field_type']) ?></td>
+            <td><span class="stack-label"><?= h(t('G12', 'col.conf')) ?></span><?= h(isset(FIELD_CONF[$fieldRow['confidentiality']]) ? t('G00', FIELD_CONF[$fieldRow['confidentiality']]) : '') ?></td>
+            <td class="note"><span class="stack-label"><?= h(t('G12', 'col.settings')) ?></span><?= (int) $fieldRow['carry_over'] === 1 ? h(t('G12', 'carry_over_tag')) : '' ?></td>
+            <td><span class="stack-label"><?= h(t('G12', 'col.used')) ?></span><?= (int) $fieldRow['used'] > 0 ? h(t('G12', 'used_count', ['count' => (int) $fieldRow['used']])) : '—' ?></td>
             <td class="actions">
               <a href="<?= h(url(PATH_ADMIN_FIELD_EDIT . '?id=' . (int) $fieldRow['id'])) ?>"><?= h(t('G12', 'edit')) ?></a>
               <?php if ($state === 1): ?>

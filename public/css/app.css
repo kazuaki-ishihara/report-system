@@ -344,6 +344,19 @@ form.wizard-active .sticky-actions button[value="submit"] { display: none; }
 .table.compare .compare-head-label { display: block; font-weight: 700; }
 .table.compare tbody td { white-space: nowrap; }
 .table.compare tbody td { padding: 8px 10px; }
+.stack-label { display: none; }
+@media (max-width: 720px) {
+  .card.wide .table.stack-mobile { display: block; overflow-x: visible; white-space: normal; }
+  .table.stack-mobile thead { display: none; }
+  .table.stack-mobile tbody, .table.stack-mobile tr { display: block; }
+  .table.stack-mobile tr { border: 1px solid var(--line); border-radius: var(--radius); margin: 0 0 10px; padding: 6px 12px; }
+  .table.stack-mobile tbody tr td { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; padding: 4px 0; border: none; background: none; white-space: normal; }
+  .table.stack-mobile td > .stack-label { display: block; flex: 0 0 8em; color: var(--muted); font-size: 0.85rem; font-weight: 600; }
+  .table.stack-mobile td > .stack-label .badge { font-size: 0.7rem; padding: 0 5px; margin-right: 4px; }
+  .table.stack-mobile td > .cell-text { flex: 1 1 0; min-width: 0; }
+  .table.stack-mobile td.stack-head { display: block; font-weight: 700; padding: 6px 0; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+  .table.stack-mobile td.actions { padding-top: 6px; }
+}
 
 .maintenance-box { border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 14px; margin: 0 0 16px; background: var(--panel-bg); }
 .maintenance-box h2 { margin-top: 0; }
