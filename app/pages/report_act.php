@@ -5,7 +5,7 @@ declare(strict_types=1);
 $user = page_start();
 $uid = (int) $user['id'];
 require_post();
-$action = post_action(['comment', 'reply', 'resolve', 'reopen', 'comment_edit', 'comment_delete', 'check', 'confirm', 'unconfirm']);
+$action = post_action([ACTION_COMMENT, ACTION_REPLY, ACTION_RESOLVE, ACTION_REOPEN, ACTION_COMMENT_EDIT, ACTION_COMMENT_DELETE, ACTION_CHECK, ACTION_CONFIRM, ACTION_UNCONFIRM]);
 $id = input_id('report_id', 'POST');
 $report = report_find($id);
 if ($report === null || !can_view_report($user, $report)) {
@@ -36,7 +36,7 @@ $readComment = function () use ($back): string {
 };
 
 switch ($action) {
-    case 'comment':
+    case ACTION_COMMENT:
         deny_unless(!$isOwner && $isReviewer);
         $type = post_str('comment_type');
         if (!isset(REPORT_COMMENT_TYPE_LABELS[$type])) {
@@ -51,15 +51,15 @@ switch ($action) {
         flash('success', msg('info.commented'));
         rk_done($back . '#comment-' . $cid);
 
-    case 'reply':
-    case 'resolve':
-    case 'reopen':
+    case ACTION_REPLY:
+    case ACTION_RESOLVE:
+    case ACTION_REOPEN:
         $parentId = input_id('parent_id', 'POST');
         $head = db_one('SELECT * FROM report_field_comments WHERE id = ? AND report_id = ? AND parent_id IS NULL', [$parentId, $id]);
         if ($head === null) {
             error_page(HTTP_NOT_FOUND);
         }
-        if ($action === 'reply') {
+        if ($action === ACTION_REPLY) {
             $text = $readComment();
             $cid = tx(function () use ($id, $head, $uid, $text, $isOwner): int {
                 $cid = comment_insert($id, $head['field_id'] === null ? null : (int) $head['field_id'], $uid, (int) $head['id'], COMMENT_TYPE_NOTE, null, $text);
@@ -75,11 +75,11 @@ switch ($action) {
         if ($head['thread_status'] === null) {
             error_page(HTTP_BAD_REQUEST);
         }
-        comment_set_thread_status((int) $head['id'], $action === 'resolve' ? COMMENT_THREAD_RESOLVED : COMMENT_THREAD_OPEN, $uid);
-        flash('success', $action === 'resolve' ? msg('info.resolved') : msg('info.reopened'));
+        comment_set_thread_status((int) $head['id'], $action === ACTION_RESOLVE ? COMMENT_THREAD_RESOLVED : COMMENT_THREAD_OPEN, $uid);
+        flash('success', $action === ACTION_RESOLVE ? msg('info.resolved') : msg('info.reopened'));
         rk_done($back . '#comment-' . (int) $head['id']);
 
-    case 'comment_edit':
+    case ACTION_COMMENT_EDIT:
         $cid = input_id('comment_id', 'POST');
         $c = comment_own_or_fail($cid, $id, $uid);
         $text = $readComment();
@@ -93,14 +93,14 @@ switch ($action) {
         flash('success', msg('info.comment_edited'));
         rk_done($back . '#comment-' . $cid);
 
-    case 'comment_delete':
+    case ACTION_COMMENT_DELETE:
         $cid = input_id('comment_id', 'POST');
         comment_own_or_fail($cid, $id, $uid);
         db_exec('UPDATE report_field_comments SET deleted_at = ?, updated_at = ? WHERE id = ?', [now(), now(), $cid]);
         flash('success', msg('info.comment_deleted'));
         rk_done($back);
 
-    case 'check':
+    case ACTION_CHECK:
         deny_unless($isExpectedReviewer);
         review_mark_checked($id, $uid, (int) $report['revision'], now());
         if (($_POST['seq'] ?? '') === '1') {
@@ -115,18 +115,18 @@ switch ($action) {
         flash('success', msg('info.checked'));
         rk_done($back);
 
-    case 'confirm':
-    case 'unconfirm':
+    case ACTION_CONFIRM:
+    case ACTION_UNCONFIRM:
         deny_unless($isFinal && !$isOwner);
-        if ($action === 'confirm' && $report['status'] !== REPORT_STATUS_SUBMITTED) {
+        if ($action === ACTION_CONFIRM && $report['status'] !== REPORT_STATUS_SUBMITTED) {
             error_page(HTTP_BAD_REQUEST);
         }
-        if ($action === 'unconfirm' && $report['status'] !== REPORT_STATUS_CONFIRMED) {
+        if ($action === ACTION_UNCONFIRM && $report['status'] !== REPORT_STATUS_CONFIRMED) {
             error_page(HTTP_BAD_REQUEST);
         }
         tx(function () use ($action, $id, $uid, $report, $isOwner) {
             $now = now();
-            if ($action === 'confirm') {
+            if ($action === ACTION_CONFIRM) {
                 db_exec("UPDATE report_records SET status = 'confirmed', confirmed_by = ?, confirmed_at = ?, updated_at = ? WHERE id = ?", [$uid, $now, $now, $id]);
                 if (!$isOwner) {
                     review_mark_checked($id, $uid, (int) $report['revision'], $now);
@@ -137,7 +137,7 @@ switch ($action) {
                 report_status_history_add($id, REPORT_STATUS_CONFIRMED, REPORT_STATUS_SUBMITTED, $uid, $now);
             }
         });
-        flash('success', $action === 'confirm' ? msg('info.confirmed') : msg('info.unconfirmed'));
+        flash('success', $action === ACTION_CONFIRM ? msg('info.confirmed') : msg('info.unconfirmed'));
         rk_done($back);
 
     default:

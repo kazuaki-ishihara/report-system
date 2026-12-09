@@ -1,10 +1,10 @@
 <?php
 $items = [];
 foreach ($reports as $r) {
-    $items[] = [t('G15', 'kind.report', ['status' => report_status_label($r['status'])]), t('G15', 'report_content', ['name' => $r['display_name'], 'period' => period_label($r['period'])]), $r['deleted_at'], 'restore_report', (int) $r['id'], (string) $r['display_name']];
+    $items[] = [t('G15', 'kind.report', ['status' => report_status_label($r['status'])]), t('G15', 'report_content', ['name' => $r['display_name'], 'period' => period_label($r['period'])]), $r['deleted_at'], ACTION_RESTORE_REPORT, (int) $r['id'], (string) $r['display_name']];
 }
 foreach ($comments as $c) {
-    $items[] = [t('G15', 'kind.comment'), t('G15', 'comment_content', ['id' => (int) $c['report_id'], 'target' => $c['field_label'], 'name' => $c['display_name']]), $c['deleted_at'], 'restore_comment', (int) $c['id'], (string) $c['display_name']];
+    $items[] = [t('G15', 'kind.comment'), t('G15', 'comment_content', ['id' => (int) $c['report_id'], 'target' => $c['field_label'], 'name' => $c['display_name']]), $c['deleted_at'], ACTION_RESTORE_COMMENT, (int) $c['id'], (string) $c['display_name']];
 }
 ?>
 <section class="card wide">

@@ -21,7 +21,7 @@ $errors = [];
 $loginId = '';
 
 if (is_post()) {
-    post_action(['password']);
+    post_action([ACTION_PASSWORD]);
     $loginId = auth_normalize_login_id(post_str('login_id'));
     $password = post_str('password', false);
     if ($loginId === '' || $password === '') {

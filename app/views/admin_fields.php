@@ -29,15 +29,15 @@ $back = PATH_ADMIN_FIELDS;
                 <?php foreach (['move_up' => '↑', 'move_down' => '↓'] as $act => $lbl): ?>
                   <form method="post" action="<?= h(url($back)) ?>" class="inline"><?= form_hidden() ?>
                     <input type="hidden" name="action" value="<?= $act ?>"><input type="hidden" name="field_id" value="<?= (int) $r['id'] ?>">
-                    <button type="submit" class="small" title="<?= h($act === 'move_up' ? t('G12', 'move_up_title') : t('G12', 'move_down_title')) ?>"><?= $lbl ?></button></form>
+                    <button type="submit" class="small" title="<?= h($act === ACTION_MOVE_UP ? t('G12', 'move_up_title') : t('G12', 'move_down_title')) ?>"><?= $lbl ?></button></form>
                 <?php endforeach; ?>
               <?php endif; ?>
                 <form method="post" action="<?= h(url($back)) ?>" class="inline" <?= $state === 1 ? 'data-confirm="' . h(msg('confirm.deactivate_field')) . '"' : '' ?>><?= form_hidden() ?>
-                  <input type="hidden" name="action" value="<?= $state === 1 ? 'deactivate' : 'activate' ?>"><input type="hidden" name="field_id" value="<?= (int) $r['id'] ?>">
+                  <input type="hidden" name="action" value="<?= $state === 1 ? ACTION_DEACTIVATE : ACTION_ACTIVATE ?>"><input type="hidden" name="field_id" value="<?= (int) $r['id'] ?>">
                   <button type="submit" class="small"><?= h($state === 1 ? t('G12', 'deactivate') : t('G12', 'activate')) ?></button></form>
                 <?php if (empty($isUsedByFieldId[(int) $r['id']])): ?>
                   <form method="post" action="<?= h(url($back)) ?>" class="inline" data-confirm="<?= h(msg('confirm.delete_field', ['label' => (string) $r['label']])) ?>"><?= form_hidden() ?>
-                    <input type="hidden" name="action" value="delete"><input type="hidden" name="field_id" value="<?= (int) $r['id'] ?>">
+                    <input type="hidden" name="action" value="<?= ACTION_DELETE ?>"><input type="hidden" name="field_id" value="<?= (int) $r['id'] ?>">
                     <button type="submit" class="small danger"><?= h(t('G00', 'delete')) ?></button></form>
                 <?php endif; ?>
             </td>

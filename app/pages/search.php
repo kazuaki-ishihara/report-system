@@ -5,10 +5,10 @@ declare(strict_types=1);
 $user = page_start();
 $reviewableDepartmentById = reviewable_departments($user);
 $searchScope = get_str('scope');
-if (!$reviewableDepartmentById || $searchScope !== 'department') {
-    $searchScope = $reviewableDepartmentById && $searchScope === '' ? 'department' : 'mine';
+if (!$reviewableDepartmentById || $searchScope !== SEARCH_SCOPE_DEPARTMENT) {
+    $searchScope = $reviewableDepartmentById && $searchScope === '' ? SEARCH_SCOPE_DEPARTMENT : SEARCH_SCOPE_MINE;
 }
-$isOwnReportsOnly = $searchScope === 'mine';
+$isOwnReportsOnly = $searchScope === SEARCH_SCOPE_MINE;
 
 $defaultPeriodTo = report_target_period($user);
 $periodFrom = get_str('from', report_oldest_kept_period());

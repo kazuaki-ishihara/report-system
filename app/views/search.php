@@ -14,11 +14,11 @@
     <?php if ($reviewableDepartmentById): ?>
       <label><?= h(t('G20', 'scope')) ?></label>
       <div class="choices">
-        <label class="choice"><input type="radio" name="scope" value="department" <?= $searchScope === 'department' ? 'checked' : '' ?>> <?= h(t('G20', 'scope.department')) ?></label>
-        <label class="choice"><input type="radio" name="scope" value="mine" <?= $searchScope === 'mine' ? 'checked' : '' ?>> <?= h(t('G20', 'scope.own')) ?></label>
+        <label class="choice"><input type="radio" name="scope" value="<?= SEARCH_SCOPE_DEPARTMENT ?>" <?= $searchScope === SEARCH_SCOPE_DEPARTMENT ? 'checked' : '' ?>> <?= h(t('G20', 'scope.department')) ?></label>
+        <label class="choice"><input type="radio" name="scope" value="<?= SEARCH_SCOPE_MINE ?>" <?= $searchScope === SEARCH_SCOPE_MINE ? 'checked' : '' ?>> <?= h(t('G20', 'scope.own')) ?></label>
       </div>
     <?php else: ?>
-      <input type="hidden" name="scope" value="mine">
+      <input type="hidden" name="scope" value="<?= SEARCH_SCOPE_MINE ?>">
     <?php endif; ?>
     <label for="search-keyword"><?= h(t('G20', 'keyword_label')) ?></label>
     <input type="text" id="search-keyword" name="q" value="<?= h($keywordText) ?>" maxlength="<?= SEARCH_KEYWORD_MAX_LENGTH ?>" placeholder="<?= h(t('G20', 'keyword_example')) ?>">

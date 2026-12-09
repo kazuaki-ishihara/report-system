@@ -20,7 +20,7 @@ $renderTeamOptions = function (?int $selectedTeamId, string $emptyLabel) use ($a
   <section id="dept-basic" data-tab-title="<?= h(t('G23', 'tab.basic')) ?>">
     <form method="post" action="<?= h($selfUrl) ?>" class="form">
       <?= form_hidden() ?>
-      <input type="hidden" name="action" value="settings_save">
+      <input type="hidden" name="action" value="<?= ACTION_SETTINGS_SAVE ?>">
       <label for="close_day"><?= h(t('G23', 'close_day')) ?></label>
       <input id="close_day" name="close_day" type="number" min="<?= CLOSE_DAY_MIN ?>" max="<?= CLOSE_DAY_MAX ?>" value="<?= h((string) $department['close_day']) ?>">
       <p class="note"><?= h_phrases(t('G23', 'line_scope_note')) ?></p>
@@ -33,7 +33,7 @@ $renderTeamOptions = function (?int $selectedTeamId, string $emptyLabel) use ($a
     <?php if ($activeTeamList === []): ?><p class="note no-line-guide"><?= h_phrases(msg('info.no_teams_yet')) ?></p><?php endif; ?>
     <form method="post" action="<?= h($selfUrl) ?>" class="form" data-confirm="<?= h(msg('confirm.save_reviewers')) ?>">
       <?= form_hidden() ?>
-      <input type="hidden" name="action" value="members_save">
+      <input type="hidden" name="action" value="<?= ACTION_MEMBERS_SAVE ?>">
       <input type="search" class="table-filter" data-filter-table="#department-member-table" placeholder="<?= h(t('G23', 'filter_members')) ?>" hidden>
       <table class="table" id="department-member-table">
         <thead><tr><th><?= h(t('G23', 'col.name')) ?></th><th><?= h(t('G23', 'col.role_title')) ?></th><th><?= h(t('G23', 'col.team')) ?></th><th><?= h(t('G23', 'col.reviewer')) ?></th><th><?= h(t('G23', 'col.reviewer_team')) ?></th></tr></thead>
@@ -64,7 +64,7 @@ $renderTeamOptions = function (?int $selectedTeamId, string $emptyLabel) use ($a
     <?php foreach ($teamList as $teamRow): ?>
       <form method="post" action="<?= h($selfUrl) ?>" class="filters">
         <?= form_hidden() ?>
-        <input type="hidden" name="action" value="team_update"><input type="hidden" name="team_id" value="<?= (int) $teamRow['id'] ?>">
+        <input type="hidden" name="action" value="<?= ACTION_TEAM_UPDATE ?>"><input type="hidden" name="team_id" value="<?= (int) $teamRow['id'] ?>">
         <span class="tag" title="<?= h(t('G23', 'line_no_title')) ?>"><?= (int) $teamRow['line_no'] ?></span>
         <input type="text" name="team_name" value="<?= h($teamRow['name']) ?>" maxlength="<?= TEAM_NAME_MAX_LENGTH ?>" aria-label="<?= h(t('G23', 'team_name_label', ['line' => (int) $teamRow['line_no']])) ?>">
         <label class="check"><input type="checkbox" name="team_active" value="1" <?= (int) $teamRow['is_active'] === 1 ? 'checked' : '' ?>> <?= h(t('G23', 'active')) ?></label>
@@ -73,7 +73,7 @@ $renderTeamOptions = function (?int $selectedTeamId, string $emptyLabel) use ($a
     <?php endforeach; ?>
     <form method="post" action="<?= h($selfUrl) ?>" class="filters">
       <?= form_hidden() ?>
-      <input type="hidden" name="action" value="team_add">
+      <input type="hidden" name="action" value="<?= ACTION_TEAM_ADD ?>">
       <input type="text" name="team_name" maxlength="<?= TEAM_NAME_MAX_LENGTH ?>" placeholder="<?= h(t('G23', 'team_example')) ?>" aria-label="<?= h(t('G23', 'new_team_name')) ?>">
       <button type="submit" class="small"><?= h(t('G23', 'add_team')) ?></button>
     </form>

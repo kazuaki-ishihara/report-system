@@ -8,9 +8,10 @@ handover のフォルダーは、どこにも上げません。
   app のフォルダーの data/    DB（初めて開いたときにできる）
   app のフォルダーの logs/    記録（初めて記録するときにできる）
 
-■ 公開のフォルダー（例: ~/www/report-system_onion/）  31 ファイル
+■ 公開のフォルダー（例: ~/www/report-system_onion/）  32 ファイル
   .htaccess
   _boot.php
+  _boot_constants.php
   account.php
   admin/comment_templates.php
   admin/db_maint.php

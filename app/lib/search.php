@@ -75,13 +75,13 @@ function search_keyword_matches(array $viewer, array $report, string $normalized
             continue;
         }
         $searchedText = (string) $storedValue['value'];
-        $matchPosition = mb_strpos(text_normalize($searchedText), $normalizedKeywordText, 0, 'UTF-8');
+        $matchPosition = mb_strpos(text_normalize($searchedText), $normalizedKeywordText, 0, TEXT_ENCODING);
         if ($matchPosition === false) {
             continue;
         }
         $snippetStart = max(0, $matchPosition - SEARCH_SNIPPET_LEAD);
-        $snippetText = ($snippetStart > 0 ? '…' : '') . mb_substr(str_replace("\n", ' ', $searchedText), $snippetStart, SEARCH_SNIPPET_LENGTH, 'UTF-8')
-            . (mb_strlen($searchedText, 'UTF-8') > $snippetStart + SEARCH_SNIPPET_LENGTH ? '…' : '');
+        $snippetText = ($snippetStart > 0 ? '…' : '') . mb_substr(str_replace("\n", ' ', $searchedText), $snippetStart, SEARCH_SNIPPET_LENGTH, TEXT_ENCODING)
+            . (mb_strlen($searchedText, TEXT_ENCODING) > $snippetStart + SEARCH_SNIPPET_LENGTH ? '…' : '');
         $matchList[] = [
             'label'       => $field['label'],
             'snippetText' => $snippetText,
@@ -96,7 +96,7 @@ function search_keyword_matches(array $viewer, array $report, string $normalized
 function text_normalize(string $s): string
 {
     if (function_exists('mb_convert_kana')) {
-        $s = mb_convert_kana($s, 'asKV', 'UTF-8');
+        $s = mb_convert_kana($s, 'asKV', TEXT_ENCODING);
     }
-    return function_exists('mb_strtolower') ? mb_strtolower($s, 'UTF-8') : strtolower($s);
+    return function_exists('mb_strtolower') ? mb_strtolower($s, TEXT_ENCODING) : strtolower($s);
 }

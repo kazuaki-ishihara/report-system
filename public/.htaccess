@@ -13,9 +13,9 @@ DirectoryIndex index.php
     RewriteRule ^ - [F]
 </IfModule>
 
-<Files "_boot.php">
+<FilesMatch "^_boot(_constants)?\.php$">
     Require all denied
-</Files>
+</FilesMatch>
 
 RedirectMatch 404 /(app|docs|tools|public|__pycache__|node_modules|vendor)(/|$)
 RedirectMatch 404 /(data|keys|backups?|logs?|config|lib|includes?|src|db|database|storage|tmp|private)(/|$)

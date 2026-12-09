@@ -10,13 +10,13 @@
       <p class="maintenance-pending"><span class="tag tag-open"><?= h(t('G21', 'maintenance_pending')) ?></span> <?= h(t('G21', 'maintenance_pending_text', ['starts' => display_datetime($maintenancePendingState['starts_at']), 'until' => display_datetime($maintenancePendingState['until'])])) ?></p>
       <form method="post" action="<?= h(url(PATH_ADMIN_INDEX)) ?>" class="inline" data-confirm="<?= h(msg('confirm.cancel_maintenance')) ?>">
         <?= form_hidden() ?>
-        <button type="submit" name="action" value="maintenance_end"><?= h(t('G21', 'cancel_maintenance')) ?></button>
+        <button type="submit" name="action" value="<?= ACTION_MAINTENANCE_END ?>"><?= h(t('G21', 'cancel_maintenance')) ?></button>
       </form>
     <?php elseif ($maintenanceState !== null): ?>
       <p><span class="tag tag-open"><?= h(t('G21', 'maintenance_active')) ?></span> <?= h($maintenanceState['message'] !== '' ? t('G21', 'maintenance_active_until_message', ['until' => display_datetime($maintenanceState['until']), 'message' => $maintenanceState['message']]) : t('G21', 'maintenance_active_until', ['until' => display_datetime($maintenanceState['until'])])) ?></p>
       <form method="post" action="<?= h(url(PATH_ADMIN_INDEX)) ?>" class="inline" data-confirm="<?= h(msg('confirm.end_maintenance')) ?>">
         <?= form_hidden() ?>
-        <button type="submit" name="action" value="maintenance_end" class="primary"><?= h(t('G21', 'end_maintenance')) ?></button>
+        <button type="submit" name="action" value="<?= ACTION_MAINTENANCE_END ?>" class="primary"><?= h(t('G21', 'end_maintenance')) ?></button>
       </form>
     <?php else: ?>
       <form method="post" action="<?= h(url(PATH_ADMIN_INDEX)) ?>" class="filters maintenance-form" data-confirm="<?= h(msg('confirm.maintenance_blocks_others')
@@ -27,7 +27,7 @@
         <label for="maintenance_until"><?= h(t('G21', 'maintenance_until')) ?></label>
         <input id="maintenance_until" name="until" type="datetime-local" value="<?= h(date(FORMAT_DATETIME_LOCAL, time() + MAINTENANCE_DEFAULT_SECONDS)) ?>" required>
         <input name="message" type="text" maxlength="<?= MAINTENANCE_MESSAGE_MAX_LENGTH ?>" placeholder="<?= h(t('G21', 'maintenance_message_label')) ?>" aria-label="<?= h(t('G21', 'maintenance_message')) ?>">
-        <button type="submit" name="action" value="maintenance_start"><?= h(t('G21', 'start_maintenance')) ?></button>
+        <button type="submit" name="action" value="<?= ACTION_MAINTENANCE_START ?>"><?= h(t('G21', 'start_maintenance')) ?></button>
       </form>
       <p class="note"><?= h_phrases(t('G21', 'maintenance_auto_end_note')) ?></p>
     <?php endif; ?>

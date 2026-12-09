@@ -3,17 +3,17 @@
 <section class="card wide">
   <h1><?= h(t('G14', 'title')) ?></h1>
   <nav class="tabs">
-    <a href="<?= h(url(PATH_ADMIN_ORG . '?tab=department')) ?>" class="<?= $tab === 'department' ? 'active' : '' ?>"><?= h(t('G14', 'tab.department')) ?></a>
-    <a href="<?= h(url(PATH_ADMIN_ORG . '?tab=users')) ?>" class="<?= $tab === 'users' ? 'active' : '' ?>"><?= h(t('G14', 'tab.users')) ?></a>
+    <a href="<?= h(url(PATH_ADMIN_ORG . '?tab=' . ORG_TAB_DEPARTMENT)) ?>" class="<?= $tab === ORG_TAB_DEPARTMENT ? 'active' : '' ?>"><?= h(t('G14', 'tab.department')) ?></a>
+    <a href="<?= h(url(PATH_ADMIN_ORG . '?tab=' . ORG_TAB_USERS)) ?>" class="<?= $tab === ORG_TAB_USERS ? 'active' : '' ?>"><?= h(t('G14', 'tab.users')) ?></a>
   </nav>
   <?= error_list_html($errors) ?>
 
-<?php if ($tab === 'department'): ?>
+<?php if ($tab === ORG_TAB_DEPARTMENT): ?>
   <div class="tabbed-sections">
   <section id="dept-basic" data-tab-title="<?= h(t('G14', 'section.basic')) ?>">
-  <form method="post" action="<?= h(url(PATH_ADMIN_ORG . '?tab=department')) ?>" class="form">
+  <form method="post" action="<?= h(url(PATH_ADMIN_ORG . '?tab=' . ORG_TAB_DEPARTMENT)) ?>" class="form">
     <?= form_hidden() ?>
-    <input type="hidden" name="action" value="dept_save">
+    <input type="hidden" name="action" value="<?= ACTION_DEPT_SAVE ?>">
     <label for="e_name"><?= h(t('G14', 'department_name')) ?></label>
     <input id="e_name" name="name" type="text" maxlength="<?= DEPARTMENT_NAME_MAX_LENGTH ?>" value="<?= h((string) $department['name']) ?>" required>
     <button type="submit" class="primary"><?= h(t('G00', 'save')) ?></button>
@@ -27,20 +27,20 @@
   <div class="flash flash-warning" role="alert" id="final-check">
     <p><?= h(msg('warning.final_role_title_mismatch', ['name' => $finalCheckCandidate['display_name'], 'title' => (string) $finalCheckCandidate['role_title']])) ?></p>
     <p><?= h(msg('confirm.save_as_final')) ?></p>
-    <form method="post" action="<?= h(url(PATH_ADMIN_ORG . '?tab=department')) ?>" class="inline-form">
+    <form method="post" action="<?= h(url(PATH_ADMIN_ORG . '?tab=' . ORG_TAB_DEPARTMENT)) ?>" class="inline-form">
       <?= form_hidden() ?>
-      <input type="hidden" name="action" value="final_save">
+      <input type="hidden" name="action" value="<?= ACTION_FINAL_SAVE ?>">
       <input type="hidden" name="final_user_id" value="<?= (int) $finalCheckCandidate['id'] ?>">
       <input type="hidden" name="role_mismatch_ok" value="1">
       <button type="submit" class="primary"><?= h(t('G14', 'save_as_final')) ?></button>
-      <a class="button" href="<?= h(url(PATH_ADMIN_ORG . '?tab=department#dept-final')) ?>"><?= h(t('G14', 'back_without_saving')) ?></a>
+      <a class="button" href="<?= h(url(PATH_ADMIN_ORG . '?tab=' . ORG_TAB_DEPARTMENT . '#dept-final')) ?>"><?= h(t('G14', 'back_without_saving')) ?></a>
     </form>
   </div>
   <?php endif; ?>
-  <form method="post" action="<?= h(url(PATH_ADMIN_ORG . '?tab=department')) ?>" class="form"
+  <form method="post" action="<?= h(url(PATH_ADMIN_ORG . '?tab=' . ORG_TAB_DEPARTMENT)) ?>" class="form"
         data-confirm="<?= h(msg('confirm.change_final')) ?>">
     <?= form_hidden() ?>
-    <input type="hidden" name="action" value="final_save">
+    <input type="hidden" name="action" value="<?= ACTION_FINAL_SAVE ?>">
     <label for="final_user_id"><?= h(t('G14', 'final_label')) ?></label>
     <select id="final_user_id" name="final_user_id" class="tag-picker" data-search-placeholder="<?= h(t('G14', 'search_candidates')) ?>">
       <option value=""><?= h(t('G14', 'no_final_option')) ?></option>
@@ -74,12 +74,12 @@
   </section>
   </div>
 
-<?php elseif ($tab === 'users'): ?>
+<?php elseif ($tab === ORG_TAB_USERS): ?>
   <form method="get" action="<?= h(url(PATH_ADMIN_ORG)) ?>" class="filters">
-    <input type="hidden" name="tab" value="users">
+    <input type="hidden" name="tab" value="<?= ORG_TAB_USERS ?>">
     <select name="state">
-      <option value="active" <?= $state === 'active' ? 'selected' : '' ?>><?= h(t('G14', 'filter.active')) ?></option>
-      <option value="inactive" <?= $state === 'inactive' ? 'selected' : '' ?>><?= h(t('G14', 'filter.inactive')) ?></option>
+      <option value="<?= USER_STATE_FILTER_ACTIVE ?>" <?= $state === USER_STATE_FILTER_ACTIVE ? 'selected' : '' ?>><?= h(t('G14', 'filter.active')) ?></option>
+      <option value="<?= USER_STATE_FILTER_INACTIVE ?>" <?= $state === USER_STATE_FILTER_INACTIVE ? 'selected' : '' ?>><?= h(t('G14', 'filter.inactive')) ?></option>
       <option value="all" <?= $state === 'all' ? 'selected' : '' ?>><?= h(t('G14', 'filter.all')) ?></option>
     </select>
     <input type="text" name="q" value="<?= h($q) ?>" placeholder="<?= h(t('G14', 'search_label')) ?>">

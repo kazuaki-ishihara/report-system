@@ -9,7 +9,7 @@ $selfUrl = $target === null ? PATH_ADMIN_USER_EDIT : PATH_ADMIN_USER_EDIT . '?id
 ?>
 <section class="card">
   <h1><?= h($target === null ? t('G14', 'user_add_title') : t('G14', 'user_edit_title')) ?></h1>
-  <p><a href="<?= h(url(PATH_ADMIN_ORG . '?tab=users')) ?>"><?= h(t('G14', 'back_to_users')) ?></a></p>
+  <p><a href="<?= h(url(PATH_ADMIN_ORG . '?tab=' . ORG_TAB_USERS)) ?>"><?= h(t('G14', 'back_to_users')) ?></a></p>
 
   <?php if ($temp !== null): ?>
     <div class="flash flash-info">
@@ -22,7 +22,7 @@ $selfUrl = $target === null ? PATH_ADMIN_USER_EDIT : PATH_ADMIN_USER_EDIT . '?id
 
   <form method="post" action="<?= h(url($selfUrl)) ?>" class="form">
     <?= form_hidden() ?>
-    <input type="hidden" name="action" value="save">
+    <input type="hidden" name="action" value="<?= ACTION_SAVE ?>">
     <label for="login_id"><?= h(t('G14', 'login_id')) ?></label>
     <?php if ($target === null): ?>
       <input id="login_id" name="login_id" type="text" maxlength="<?= LOGIN_ID_MAX_LENGTH ?>" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" value="<?= h($v('login_id')) ?>" required>
@@ -97,8 +97,8 @@ $selfUrl = $target === null ? PATH_ADMIN_USER_EDIT : PATH_ADMIN_USER_EDIT . '?id
     <h2><?= h(t('G14', 'operations_heading')) ?></h2>
     <div class="actions">
       <?php foreach ([
-          ['temp_password', t('G14', 'issue_temp_password'), msg('confirm.issue_temp_password')],
-          ['logout_all', t('G14', 'logout_everywhere'), msg('confirm.logout_everywhere')],
+          [ACTION_TEMP_PASSWORD, t('G14', 'issue_temp_password'), msg('confirm.issue_temp_password')],
+          [ACTION_LOGOUT_ALL, t('G14', 'logout_everywhere'), msg('confirm.logout_everywhere')],
       ] as $a): ?>
         <form method="post" action="<?= h(url($selfUrl)) ?>" class="inline" <?= $a[2] !== '' ? 'data-confirm="' . h($a[2]) . '"' : '' ?>>
           <?= form_hidden() ?>

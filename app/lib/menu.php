@@ -11,34 +11,34 @@ function menu_item_codes(array $user): array
     $isFinalReviewer = in_array(true, $isFinalByReviewerDepartmentId, true);
     $hasReportScreens = $user['department_id'] !== null || $isReviewer
         || db_val('SELECT 1 FROM report_records WHERE user_id = ? LIMIT 1', [$userId]) !== null;
-    $items = [[PATH_INDEX, 'home', MENU_GROUP_HOME]];
+    $items = [[PATH_INDEX, MENU_ITEM_HOME, MENU_GROUP_HOME]];
     if ($hasReportScreens) {
-        $items[] = [PATH_REPORTS_MINE, 'mine', MENU_GROUP_REPORT, ''];
-        $items[] = [PATH_REPORTS_COMMENTS, 'comments', MENU_GROUP_REPORT, ''];
-        $items[] = [PATH_REPORTS_SEARCH, 'search', MENU_GROUP_REPORT, ''];
+        $items[] = [PATH_REPORTS_MINE, MENU_ITEM_MINE, MENU_GROUP_REPORT, ''];
+        $items[] = [PATH_REPORTS_COMMENTS, MENU_ITEM_COMMENTS, MENU_GROUP_REPORT, ''];
+        $items[] = [PATH_REPORTS_SEARCH, MENU_ITEM_SEARCH, MENU_GROUP_REPORT, ''];
     }
     if ($isReviewer) {
-        $items[] = [PATH_STATUS_INDEX, 'status', MENU_GROUP_REVIEW, ''];
+        $items[] = [PATH_STATUS_INDEX, MENU_ITEM_STATUS, MENU_GROUP_REVIEW, ''];
     }
     if ($isFinalReviewer) {
-        $items[] = [PATH_EXPORT_INDEX, 'export', MENU_GROUP_REVIEW, ''];
-        $items[] = [PATH_ADMIN_DEPARTMENT, 'department', MENU_GROUP_DEPARTMENT, ''];
-        $items[] = [PATH_ADMIN_FIELDS, 'fields', MENU_GROUP_DEPARTMENT, ''];
+        $items[] = [PATH_EXPORT_INDEX, MENU_ITEM_EXPORT, MENU_GROUP_REVIEW, ''];
+        $items[] = [PATH_ADMIN_DEPARTMENT, MENU_ITEM_DEPARTMENT, MENU_GROUP_DEPARTMENT, ''];
+        $items[] = [PATH_ADMIN_FIELDS, MENU_ITEM_FIELDS, MENU_GROUP_DEPARTMENT, ''];
     }
     if (comment_template_can_use($user)) {
-        $items[] = [PATH_ADMIN_COMMENT_TEMPLATES, 'comment_templates', MENU_GROUP_REPORT, ''];
+        $items[] = [PATH_ADMIN_COMMENT_TEMPLATES, MENU_ITEM_COMMENT_TEMPLATES, MENU_GROUP_REPORT, ''];
     }
     if ($canManageSystem) {
-        $items[] = [PATH_ADMIN_ORG, 'org', MENU_GROUP_SYSTEM];
-        $items[] = [PATH_ADMIN_TRASH, 'trash', MENU_GROUP_SYSTEM];
-        $items[] = [PATH_ADMIN_DB_MAINT, 'db_maint', MENU_GROUP_SYSTEM];
+        $items[] = [PATH_ADMIN_ORG, MENU_ITEM_ORG, MENU_GROUP_SYSTEM];
+        $items[] = [PATH_ADMIN_TRASH, MENU_ITEM_TRASH, MENU_GROUP_SYSTEM];
+        $items[] = [PATH_ADMIN_DB_MAINT, MENU_ITEM_DB_MAINT, MENU_GROUP_SYSTEM];
     }
-    $items[] = [PATH_MANUAL, 'manual', MENU_GROUP_HELP, ''];
-    $items[] = [PATH_ACCOUNT, 'account', MENU_GROUP_HELP, ''];
+    $items[] = [PATH_MANUAL, MENU_ITEM_MANUAL, MENU_GROUP_HELP, ''];
+    $items[] = [PATH_ACCOUNT, MENU_ITEM_ACCOUNT, MENU_GROUP_HELP, ''];
     $adminItemCount = count(array_filter($items, function (array $menuItem): bool { return in_array($menuItem[2], ADMIN_MENU_GROUPS, true); }));
     foreach ($adminItemCount >= ADMIN_HOME_MIN_ITEMS ? $items : [] as $itemIndex => $menuItem) {
         if (in_array($menuItem[2], ADMIN_MENU_GROUPS, true)) {
-            array_splice($items, $itemIndex, 0, [[PATH_ADMIN_INDEX, 'admin_home', $menuItem[2]]]);
+            array_splice($items, $itemIndex, 0, [[PATH_ADMIN_INDEX, MENU_ITEM_ADMIN_HOME, $menuItem[2]]]);
             break;
         }
     }

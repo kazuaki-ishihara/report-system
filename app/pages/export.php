@@ -19,7 +19,7 @@ if ($mobile) {
     error_page(HTTP_FORBIDDEN, msg('error.export_pc_only'));
 }
 $format = post_str('format');
-if (!in_array($format, ['print', 'xlsx', 'csv'], true)) {
+if (!in_array($format, [EXPORT_FORMAT_PRINT, EXPORT_FORMAT_XLSX, EXPORT_FORMAT_CSV], true)) {
     error_page(HTTP_BAD_REQUEST);
 }
 $stamp = date(FORMAT_DATETIME_MINUTE);
@@ -55,7 +55,7 @@ foreach ($data['rows'] as $r) {
 $fileBase = 'report_' . preg_replace(PATTERN_FILE_NAME_UNSAFE, '_', $depts[$deptId]['name']) . '_' . $from . ($from !== $to ? '_' . $to : '');
 
 $headerLines = [t('G00', 'field_conf.internal'), $title, $exporter];
-if ($format === 'print') {
+if ($format === EXPORT_FORMAT_PRINT) {
     render('export_print', [
         'title' => $title, 'user' => $user, 'headerLines' => $headerLines, 'header' => $header, 'rows' => $rows,
         'nowrapColumnList' => $printNowrapColumnList,
@@ -63,7 +63,7 @@ if ($format === 'print') {
 }
 $filename = $fileBase . '_' . date(FORMAT_FILE_STAMP) . '.' . $format;
 send_security_headers();
-if ($format === 'csv') {
+if ($format === EXPORT_FORMAT_CSV) {
     header('Content-Type: text/csv; charset=UTF-8');
     $body = export_csv($headerLines, $header, $rows);
 } else {

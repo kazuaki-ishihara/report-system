@@ -3,4 +3,4 @@
 declare(strict_types=1);
 
 require __DIR__ . '/../_boot.php';
-require APP_DIR . '/pages/comment_list.php';
+require PAGE_FILE_COMMENT_LIST;

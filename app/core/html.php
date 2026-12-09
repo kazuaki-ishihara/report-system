@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 function h($v): string
 {
-    return htmlspecialchars((string) $v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    return htmlspecialchars((string) $v, ENT_QUOTES | ENT_SUBSTITUTE, TEXT_ENCODING);
 }
 
 function display_datetime(?string $storedDateTimeText): string

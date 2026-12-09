@@ -8,21 +8,21 @@ deny_unless(can_manage_fields($user));
 $selfPath = PATH_ADMIN_FIELDS;
 
 if (is_post()) {
-    $action = page_action($user, 'admin.fields', ['move_up', 'move_down', 'deactivate', 'activate', 'delete']);
+    $action = page_action($user, 'admin.fields', [ACTION_MOVE_UP, ACTION_MOVE_DOWN, ACTION_DEACTIVATE, ACTION_ACTIVATE, ACTION_DELETE]);
     $fid = input_id('field_id', 'POST');
     $field = db_one('SELECT * FROM report_fields WHERE id = ?', [$fid]);
     if ($field === null) {
         error_page(HTTP_NOT_FOUND);
     }
 
-    if ($action === 'move_up' || $action === 'move_down') {
-        field_move($fid, $action === 'move_up' ? 'up' : 'down');
+    if ($action === ACTION_MOVE_UP || $action === ACTION_MOVE_DOWN) {
+        field_move($fid, $action === ACTION_MOVE_UP ? 'up' : 'down');
         rk_done($selfPath . '#field-' . $fid);
-    } elseif ($action === 'deactivate' || $action === 'activate') {
-        db_exec('UPDATE report_fields SET is_active = ?, updated_at = ? WHERE id = ?', [$action === 'activate' ? 1 : 0, now(), $fid]);
-        flash('success', $action === 'activate' ? msg('info.field_activated') : msg('info.field_deactivated'));
+    } elseif ($action === ACTION_DEACTIVATE || $action === ACTION_ACTIVATE) {
+        db_exec('UPDATE report_fields SET is_active = ?, updated_at = ? WHERE id = ?', [$action === ACTION_ACTIVATE ? 1 : 0, now(), $fid]);
+        flash('success', $action === ACTION_ACTIVATE ? msg('info.field_activated') : msg('info.field_deactivated'));
         rk_done($selfPath . '#field-' . $fid);
-    } elseif ($action === 'delete') {
+    } elseif ($action === ACTION_DELETE) {
         if (form_field_is_used($fid)) {
             flash('error', msg('error.field_in_use'));
             rk_done($selfPath . '#field-' . $fid);

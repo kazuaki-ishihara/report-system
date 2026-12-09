@@ -24,7 +24,7 @@ $err = function (string $k) use ($errors): ?string { return $errors[$k] ?? null;
       <?= form_hidden() ?>
       <input type="hidden" name="period" value="<?= h($period) ?>">
       <p><?= h_phrases(t('G04', 'unchanged_note')) ?></p>
-      <button type="submit" name="action" value="unchanged" class="primary big"><?= h(t('G04', 'submit_unchanged')) ?></button>
+      <button type="submit" name="action" value="<?= ACTION_UNCHANGED ?>" class="primary big"><?= h(t('G04', 'submit_unchanged')) ?></button>
     </form>
   <?php endif; ?>
   <?php if ($isDraft && $copySources): ?>
@@ -76,12 +76,12 @@ $err = function (string $k) use ($errors): ?string { return $errors[$k] ?? null;
     <p class="wizard-mode-switch" hidden><button type="button" class="link-button wizard-toggle"></button></p>
     <div class="sticky-actions">
       <?php if ($isProxy): ?>
-        <button type="submit" name="action" value="save" class="primary"><?= h(t('G04', 'proxy_save')) ?></button>
+        <button type="submit" name="action" value="<?= ACTION_SAVE ?>" class="primary"><?= h(t('G04', 'proxy_save')) ?></button>
       <?php elseif ($isDraft): ?>
-        <button type="submit" name="action" value="draft"><?= h(t('G04', 'save_draft')) ?></button>
-        <button type="submit" name="action" value="submit" class="primary"><?= h(t('G04', 'submit')) ?></button>
+        <button type="submit" name="action" value="<?= ACTION_DRAFT ?>"><?= h(t('G04', 'save_draft')) ?></button>
+        <button type="submit" name="action" value="<?= ACTION_SUBMIT ?>" class="primary"><?= h(t('G04', 'submit')) ?></button>
       <?php else: ?>
-        <button type="submit" name="action" value="save" class="primary"><?= h(t('G04', 'save')) ?></button>
+        <button type="submit" name="action" value="<?= ACTION_SAVE ?>" class="primary"><?= h(t('G04', 'save')) ?></button>
       <?php endif; ?>
     </div>
   </form>
@@ -90,14 +90,14 @@ $err = function (string $k) use ($errors): ?string { return $errors[$k] ?? null;
     <form method="post" action="<?= h(url(PATH_REPORTS_SAVE)) ?>" class="inline" data-confirm="<?= h(msg('confirm.withdraw')) ?>">
       <?= form_hidden() ?>
       <input type="hidden" name="period" value="<?= h($period) ?>">
-      <button type="submit" name="action" value="withdraw"><?= h(t('G04', 'withdraw')) ?></button>
+      <button type="submit" name="action" value="<?= ACTION_WITHDRAW ?>"><?= h(t('G04', 'withdraw')) ?></button>
     </form>
     <a href="<?= h(url(PATH_REPORTS_VIEW . '?id=' . (int) $report['id'])) ?>"><?= h(t('G04', 'view_comments_and_checks')) ?></a>
   <?php elseif ($status === REPORT_STATUS_DRAFT && !$isProxy): ?>
     <form method="post" action="<?= h(url(PATH_REPORTS_SAVE)) ?>" class="inline" data-confirm="<?= h(msg('confirm.delete_draft')) ?>">
       <?= form_hidden() ?>
       <input type="hidden" name="period" value="<?= h($period) ?>">
-      <button type="submit" name="action" value="delete" class="danger"><?= h(t('G04', 'delete_draft')) ?></button>
+      <button type="submit" name="action" value="<?= ACTION_DELETE ?>" class="danger"><?= h(t('G04', 'delete_draft')) ?></button>
     </form>
   <?php endif; ?>
 </section>

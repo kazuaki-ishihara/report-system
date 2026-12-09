@@ -81,7 +81,7 @@ function export_xlsx(string $sheetName, array $headerLines, array $header, array
 {
     $x = function (string $s): string {
         $s = (string) preg_replace(PATTERN_EXPORT_CONTROL_CHARACTER, '', $s);
-        return htmlspecialchars($s, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+        return htmlspecialchars($s, ENT_XML1 | ENT_QUOTES, TEXT_ENCODING);
     };
     $all = [];
     foreach ($headerLines as $hl) {
@@ -106,7 +106,7 @@ function export_xlsx(string $sheetName, array $headerLines, array $header, array
     foreach ($all as $ri => $row) {
         $sheetRows .= '<row r="' . ($ri + 1) . '">';
         foreach ($row['cells'] as $ci => $cell) {
-            $sheetRows .= '<c r="' . xlsx_col($ci) . ($ri + 1) . '" t="inlineStr"' . ($row['style'] ? ' s="' . $row['style'] . '"' : ' s="3"') . '><is><t xml:space="preserve">' . $x((string) $cell) . '</t></is></c>';
+            $sheetRows .= '<c r="' . xlsx_col($ci) . ($ri + 1) . '" t="inlineStr"' . ($row['style'] ? ' s="' . $row['style'] . '"' : ' s="' . XLSX_STYLE_BODY . '"') . '><is><t xml:space="preserve">' . $x((string) $cell) . '</t></is></c>';
         }
         $sheetRows .= '</row>';
     }
@@ -134,20 +134,20 @@ function export_xlsx(string $sheetName, array $headerLines, array $header, array
             . '</Relationships>',
         'xl/styles.xml' => '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
             . '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
-            . '<fonts count="3"><font><sz val="10"/><name val="BIZ UDGothic"/></font><font><b/><sz val="10"/><color rgb="FFCF222E"/><name val="BIZ UDGothic"/></font><font><b/><sz val="10"/><name val="BIZ UDGothic"/></font></fonts>'
-            . '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFEAEEF2"/></patternFill></fill></fills>'
+            . '<fonts count="' . XLSX_FONT_COUNT . '"><font><sz val="' . XLSX_FONT_SIZE . '"/><name val="BIZ UDGothic"/></font><font><b/><sz val="' . XLSX_FONT_SIZE . '"/><color rgb="FFCF222E"/><name val="BIZ UDGothic"/></font><font><b/><sz val="' . XLSX_FONT_SIZE . '"/><name val="BIZ UDGothic"/></font></fonts>'
+            . '<fills count="' . XLSX_FILL_COUNT . '"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFEAEEF2"/></patternFill></fill></fills>'
             . '<borders count="1"><border/></borders>'
             . '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
-            . '<cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
+            . '<cellXfs count="' . XLSX_CELL_STYLE_COUNT . '"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
             . '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>'
-            . '<xf numFmtId="0" fontId="2" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/>'
-            . '<xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf></cellXfs>'
+            . '<xf numFmtId="0" fontId="' . XLSX_FONT_HEADER . '" fillId="' . XLSX_FILL_HEADER . '" borderId="0" xfId="0" applyFont="1" applyFill="1"/>'
+            . '<xf numFmtId="' . XLSX_NUMBER_FORMAT_TEXT . '" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf></cellXfs>'
             . '</styleSheet>',
         'xl/worksheets/sheet1.xml' => '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
             . '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
             . ($columnXml !== '' ? '<cols>' . $columnXml . '</cols>' : '')
             . '<sheetData>' . $sheetRows . '</sheetData>'
-            . '<pageSetup orientation="landscape" paperSize="9"/>' . $headerFooter . '</worksheet>',
+            . '<pageSetup orientation="landscape" paperSize="' . XLSX_PAPER_SIZE_A4 . '"/>' . $headerFooter . '</worksheet>',
     ];
     return zip_store($files);
 }

@@ -6,18 +6,18 @@ $user = page_start();
 $userId = (int) $user['id'];
 
 $tabName = get_str('tab');
-if (!in_array($tabName, ['sent', 'received'], true)) {
-    $tabName = reviewer_departments($userId) ? 'sent' : 'received';
+if (!in_array($tabName, [COMMENT_TAB_SENT, COMMENT_TAB_RECEIVED], true)) {
+    $tabName = reviewer_departments($userId) ? COMMENT_TAB_SENT : COMMENT_TAB_RECEIVED;
 }
 $statusFilterName = get_str('status', 'unresolved');
 $threadStatusListByFilterName = [
-    'unresolved' => [COMMENT_THREAD_OPEN, COMMENT_THREAD_ANSWERED],
-    'open'       => [COMMENT_THREAD_OPEN],
-    'answered'   => [COMMENT_THREAD_ANSWERED],
-    'resolved'   => [COMMENT_THREAD_RESOLVED],
+    COMMENT_FILTER_UNRESOLVED => [COMMENT_THREAD_OPEN, COMMENT_THREAD_ANSWERED],
+    COMMENT_FILTER_OPEN       => [COMMENT_THREAD_OPEN],
+    COMMENT_FILTER_ANSWERED   => [COMMENT_THREAD_ANSWERED],
+    COMMENT_FILTER_RESOLVED   => [COMMENT_THREAD_RESOLVED],
 ];
 if (!isset($threadStatusListByFilterName[$statusFilterName])) {
-    $statusFilterName = 'unresolved';
+    $statusFilterName = COMMENT_FILTER_UNRESOLVED;
 }
 $threadStatusList = $threadStatusListByFilterName[$statusFilterName];
 $statusPlaceholders = implode(', ', array_fill(0, count($threadStatusList), '?'));
@@ -36,7 +36,7 @@ $commentRowList = db_all(
        LEFT JOIN report_record_fields rf ON rf.report_id = c.report_id AND rf.field_id = c.field_id
       WHERE c.parent_id IS NULL AND c.deleted_at IS NULL AND r.deleted_at IS NULL
         AND c.thread_status IN ($statusPlaceholders)
-        AND " . ($tabName === 'sent' ? 'c.user_id = ?' : 'r.user_id = ?') . "
+        AND " . ($tabName === COMMENT_TAB_SENT ? 'c.user_id = ?' : 'r.user_id = ?') . "
       ORDER BY c.created_at DESC, c.id DESC
       LIMIT " . COMMENT_LIST_LIMIT . "",
     array_merge($threadStatusList, [$userId])
@@ -59,7 +59,7 @@ foreach ($commentRowList as $commentRow) {
         'targetLabel'  => (string) $commentRow['field_label'] !== '' ? (string) $commentRow['field_label'] : t('G00', 'whole_report'),
         'commentType'  => (string) $commentRow['comment_type'],
         'threadStatus' => (string) $commentRow['thread_status'],
-        'snippetText'  => $commentText === null ? '' : mb_strimwidth(str_replace("\n", ' ', $commentText), 0, COMMENT_SNIPPET_WIDTH, '…', 'UTF-8'),
+        'snippetText'  => $commentText === null ? '' : mb_strimwidth(str_replace("\n", ' ', $commentText), 0, COMMENT_SNIPPET_WIDTH, '…', TEXT_ENCODING),
         'replyCount'   => (int) $commentRow['reply_count'],
         'createdAt'    => (string) $commentRow['created_at'],
     ];

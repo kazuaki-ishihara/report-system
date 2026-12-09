@@ -15,9 +15,9 @@
     </fieldset>
     <label><?= h(t('G10', 'format')) ?></label>
     <div class="choices">
-      <label class="choice"><input type="radio" name="format" value="print" checked> <?= h(t('G10', 'format.print')) ?></label>
-      <label class="choice"><input type="radio" name="format" value="xlsx"> <?= h(t('G10', 'format.xlsx')) ?></label>
-      <label class="choice"><input type="radio" name="format" value="csv"> CSV</label>
+      <label class="choice"><input type="radio" name="format" value="<?= EXPORT_FORMAT_PRINT ?>" checked> <?= h(t('G10', 'format.print')) ?></label>
+      <label class="choice"><input type="radio" name="format" value="<?= EXPORT_FORMAT_XLSX ?>"> <?= h(t('G10', 'format.xlsx')) ?></label>
+      <label class="choice"><input type="radio" name="format" value="<?= EXPORT_FORMAT_CSV ?>"> CSV</label>
     </div>
     <button type="submit" class="primary"><?= h(t('G10', 'submit')) ?></button>
   </form>

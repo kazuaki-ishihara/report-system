@@ -72,7 +72,7 @@
         例: ~/www/report-system_onion/
   □ 3-5 展開した public のフォルダーの「中身」を、公開のフォルダーに上げる
         （public というフォルダーは、サーバーに作りません）
-  □ 3-6 サーバーの公開のフォルダーの中に、「.htaccess」「_boot.php」「login.php」「setup.php」があることを確かめる
+  □ 3-6 サーバーの公開のフォルダーの中に、「.htaccess」「_boot.php」「_boot_constants.php」「login.php」「setup.php」があることを確かめる
 
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

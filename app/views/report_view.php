@@ -21,7 +21,7 @@ $renderCommentEdit = function (array $commentRow) use ($rid, $uid): string {
             <?= form_hidden() ?><input type="hidden" name="report_id" value="<?= $rid ?>">
             <input type="hidden" name="comment_id" value="<?= (int) $commentRow['id'] ?>">
             <textarea name="comment" maxlength="<?= REPORT_COMMENT_MAX_LENGTH ?>" required aria-label="<?= h(t('G05', 'edit_comment')) ?>"><?= h((string) $commentRow['text']) ?></textarea>
-            <button type="submit" name="action" value="comment_edit"><?= h(t('G05', 'save_edit')) ?></button>
+            <button type="submit" name="action" value="<?= ACTION_COMMENT_EDIT ?>"><?= h(t('G05', 'save_edit')) ?></button>
           </form>
         </details>
         <?php
@@ -34,7 +34,7 @@ $renderTemplateSelect = function () use ($commentTemplateList): string {
     }
     $html = '<select class="comment-template-select" aria-label="' . h(t('G05', 'choose_template')) . '"><option value="">' . h(t('G05', 'choose_template_option')) . '</option>';
     foreach ($commentTemplateList as $commentTemplate) {
-        $html .= '<option value="' . h($commentTemplate['body']) . '">' . h(mb_strimwidth(str_replace("\n", ' ', $commentTemplate['body']), 0, COMMENT_TEMPLATE_OPTION_WIDTH, '…', 'UTF-8')) . '</option>';
+        $html .= '<option value="' . h($commentTemplate['body']) . '">' . h(mb_strimwidth(str_replace("\n", ' ', $commentTemplate['body']), 0, COMMENT_TEMPLATE_OPTION_WIDTH, '…', TEXT_ENCODING)) . '</option>';
     }
     return $html . '</select>';
 };
@@ -61,7 +61,7 @@ $renderThreads = function (int $fid) use ($threads, $typeLabels, $stateLabels, $
                 <form method="post" action="<?= h(url(PATH_REPORTS_ACT)) ?>" class="inline" data-confirm="<?= h(msg('confirm.delete_comment')) ?>">
                   <?= form_hidden() ?><input type="hidden" name="report_id" value="<?= $rid ?>">
                   <input type="hidden" name="comment_id" value="<?= (int) $r['id'] ?>">
-                  <button type="submit" name="action" value="comment_delete" class="small"><?= h(t('G00', 'delete')) ?></button>
+                  <button type="submit" name="action" value="<?= ACTION_COMMENT_DELETE ?>" class="small"><?= h(t('G00', 'delete')) ?></button>
                 </form>
               <?php endif; ?>
             </div>
@@ -74,14 +74,14 @@ $renderThreads = function (int $fid) use ($threads, $typeLabels, $stateLabels, $
               <input type="hidden" name="parent_id" value="<?= (int) $hd['id'] ?>">
               <?= $renderTemplateSelect() ?>
               <textarea name="comment" maxlength="<?= REPORT_COMMENT_MAX_LENGTH ?>" aria-label="<?= h(t('G05', 'reply')) ?>"></textarea>
-              <button type="submit" name="action" value="reply"><?= h(t('G05', 'reply_button')) ?></button>
+              <button type="submit" name="action" value="<?= ACTION_REPLY ?>"><?= h(t('G05', 'reply_button')) ?></button>
               <?php if ($canResolve && $hd['thread_status'] === COMMENT_THREAD_RESOLVED): ?>
-                <button type="submit" name="action" value="reopen" formnovalidate><?= h(t('G05', 'reopen')) ?></button>
+                <button type="submit" name="action" value="<?= ACTION_REOPEN ?>" formnovalidate><?= h(t('G05', 'reopen')) ?></button>
               <?php elseif ($canResolve && $hd['thread_status'] !== null): ?>
-                <button type="submit" name="action" value="resolve" formnovalidate><?= h(t('G05', 'resolve')) ?></button>
+                <button type="submit" name="action" value="<?= ACTION_RESOLVE ?>" formnovalidate><?= h(t('G05', 'resolve')) ?></button>
               <?php endif; ?>
               <?php if ($hd['text'] !== null && (int) $hd['user_id'] === $uid): ?>
-                <button type="submit" name="action" value="comment_delete" formnovalidate class="danger" data-confirm="<?= h(msg('confirm.delete_comment')) ?>"><?= h(t('G00', 'delete')) ?></button>
+                <button type="submit" name="action" value="<?= ACTION_COMMENT_DELETE ?>" formnovalidate class="danger" data-confirm="<?= h(msg('confirm.delete_comment')) ?>"><?= h(t('G00', 'delete')) ?></button>
                 <input type="hidden" name="comment_id" value="<?= (int) $hd['id'] ?>">
               <?php endif; ?>
             </form>
@@ -98,13 +98,13 @@ $renderThreads = function (int $fid) use ($threads, $typeLabels, $stateLabels, $
             <?= form_hidden() ?><input type="hidden" name="report_id" value="<?= $rid ?>">
             <input type="hidden" name="field_id" value="<?= $fid ?>">
             <select name="comment_type" aria-label="<?= h(t('G05', 'comment_type')) ?>">
-              <option value="request"><?= h(t('G05', 'comment_type_request')) ?></option>
-              <option value="confirm"><?= h(t('G05', 'comment_type_confirm')) ?></option>
-              <option value="note"><?= h(t('G05', 'comment_type_note')) ?></option>
+              <option value="<?= COMMENT_TYPE_REQUEST ?>"><?= h(t('G05', 'comment_type_request')) ?></option>
+              <option value="<?= COMMENT_TYPE_CONFIRM ?>"><?= h(t('G05', 'comment_type_confirm')) ?></option>
+              <option value="<?= COMMENT_TYPE_NOTE ?>"><?= h(t('G05', 'comment_type_note')) ?></option>
             </select>
             <?= $renderTemplateSelect() ?>
             <textarea name="comment" maxlength="<?= REPORT_COMMENT_MAX_LENGTH ?>" required aria-label="<?= h(t('G00', 'comment')) ?>"></textarea>
-            <button type="submit" name="action" value="comment"><?= h(t('G05', 'comment_button')) ?></button>
+            <button type="submit" name="action" value="<?= ACTION_COMMENT ?>"><?= h(t('G05', 'comment_button')) ?></button>
           </form>
         </details>
         <?php
@@ -179,7 +179,7 @@ $renderField = function (array $f) use ($values, $changedKeys, $isOwner, $render
     <form method="post" action="<?= h(url(PATH_REPORTS_ACT)) ?>" class="inline">
       <?= form_hidden() ?><input type="hidden" name="report_id" value="<?= $rid ?>">
       <input type="hidden" name="seq" value="<?= $next ? '1' : '0' ?>">
-      <button type="submit" name="action" value="check" class="primary">
+      <button type="submit" name="action" value="<?= ACTION_CHECK ?>" class="primary">
         <?= h(($myCheck !== null && (int) $myCheck['checked_revision'] >= (int) $report['revision']) ? t('G05', 'check_again') : t('G05', 'check_button')) ?></button>
     </form>
   <?php endif; ?>
@@ -189,12 +189,12 @@ $renderField = function (array $f) use ($values, $changedKeys, $isOwner, $render
   <?php if ($isFinal && $report['status'] === REPORT_STATUS_SUBMITTED): ?>
     <form method="post" action="<?= h(url(PATH_REPORTS_ACT)) ?>" class="inline" data-confirm="<?= h(msg('confirm.confirm_report')) ?>">
       <?= form_hidden() ?><input type="hidden" name="report_id" value="<?= $rid ?>">
-      <button type="submit" name="action" value="confirm"><?= h(t('G05', 'confirm_button')) ?></button>
+      <button type="submit" name="action" value="<?= ACTION_CONFIRM ?>"><?= h(t('G05', 'confirm_button')) ?></button>
     </form>
   <?php elseif ($isFinal && $report['status'] === REPORT_STATUS_CONFIRMED): ?>
     <form method="post" action="<?= h(url(PATH_REPORTS_ACT)) ?>" class="inline" data-confirm="<?= h(msg('confirm.unconfirm_report')) ?>">
       <?= form_hidden() ?><input type="hidden" name="report_id" value="<?= $rid ?>">
-      <button type="submit" name="action" value="unconfirm"><?= h(t('G05', 'unconfirm_button')) ?></button>
+      <button type="submit" name="action" value="<?= ACTION_UNCONFIRM ?>"><?= h(t('G05', 'unconfirm_button')) ?></button>
     </form>
   <?php endif; ?>
 </div>

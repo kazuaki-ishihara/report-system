@@ -10,10 +10,10 @@ $errorTextList = [];
 $typedBodyText = '';
 
 if (is_post()) {
-    $action = page_action($user, 'comment_template', ['add', 'update', 'delete', 'move_up', 'move_down']);
+    $action = page_action($user, 'comment_template', [ACTION_ADD, ACTION_UPDATE, ACTION_DELETE, ACTION_MOVE_UP, ACTION_MOVE_DOWN]);
     $templateList = comment_template_rows($userId);
 
-    if ($action === 'add') {
+    if ($action === ACTION_ADD) {
         $typedBodyText = post_text('body');
         validate_text($typedBodyText, t('G19', 'template'), COMMENT_TEMPLATE_MAX_LENGTH, true, $errorTextList, true);
         if (count($templateList) >= COMMENT_TEMPLATE_MAX_COUNT) {
@@ -30,7 +30,7 @@ if (is_post()) {
         if (!in_array($templateId, array_map('intval', array_column($templateList, 'id')), true)) {
             error_page(HTTP_NOT_FOUND);
         }
-        if ($action === 'update') {
+        if ($action === ACTION_UPDATE) {
             $newBodyText = post_text('body');
             $updateErrorText = text_error($newBodyText, t('G19', 'template'), COMMENT_TEMPLATE_MAX_LENGTH, true, true);
             if ($updateErrorText !== null) {
@@ -40,11 +40,11 @@ if (is_post()) {
             }
             comment_template_update($templateId, $newBodyText);
             flash('success', msg('info.template_saved'));
-        } elseif ($action === 'delete') {
+        } elseif ($action === ACTION_DELETE) {
             comment_template_delete($templateId);
             flash('success', msg('info.template_deleted'));
         } else {
-            comment_template_move($templateList, $templateId, $action === 'move_up' ? 'up' : 'down');
+            comment_template_move($templateList, $templateId, $action === ACTION_MOVE_UP ? 'up' : 'down');
         }
         rk_done($selfPath);
     }

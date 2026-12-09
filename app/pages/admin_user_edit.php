@@ -19,9 +19,9 @@ $pendingRemovedRoleTextList = [];
 $roleTitles = ROLE_TITLE_LIST;
 
 if (is_post()) {
-    $action = page_action($user, 'admin.user', ['save', 'temp_password', 'logout_all']);
+    $action = page_action($user, 'admin.user', [ACTION_SAVE, ACTION_TEMP_PASSWORD, ACTION_LOGOUT_ALL]);
 
-    if ($action === 'save') {
+    if ($action === ACTION_SAVE) {
         $display = post_str('display_name');
         $roleTitle = post_str('role_title');
         $deptRaw = post_str('department_id');
@@ -179,9 +179,9 @@ if (is_post()) {
         }
         rk_cancel();
 
-    } elseif ($target !== null && in_array($action, ['temp_password', 'logout_all'], true)) {
+    } elseif ($target !== null && in_array($action, [ACTION_TEMP_PASSWORD, ACTION_LOGOUT_ALL], true)) {
         $tid = (int) $target['id'];
-        if ($action === 'temp_password') {
+        if ($action === ACTION_TEMP_PASSWORD) {
             $temp = make_temp_password();
             db_exec(
                 'UPDATE users SET password_hash = ?, must_change_password = 1, session_version = session_version + 1, updated_at = ? WHERE id = ?',

@@ -44,7 +44,7 @@ function validate_text(string $value, string $label, int $maxLength, bool $requi
 function str_len(string $s): int
 {
     if (function_exists('mb_strlen')) {
-        return mb_strlen($s, 'UTF-8');
+        return mb_strlen($s, TEXT_ENCODING);
     }
     return (int) preg_match_all(PATTERN_ANY_CHARACTER, $s);
 }

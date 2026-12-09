@@ -3,4 +3,4 @@
 declare(strict_types=1);
 
 require __DIR__ . '/../_boot.php';
-require APP_DIR . '/pages/admin_home.php';
+require PAGE_FILE_ADMIN_HOME;

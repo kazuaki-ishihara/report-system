@@ -8,7 +8,7 @@ function view_render(string $__template, array $__vars = [], array $__layoutVars
     header('Content-Type: text/html; charset=UTF-8');
     extract($__vars, EXTR_SKIP);
     ob_start();
-    require APP_DIR . '/views/' . $__template . '.php';
+    require VIEWS_DIR . DIRECTORY_SEPARATOR . $__template . PHP_FILE_EXTENSION;
     $__content = (string) ob_get_clean();
     if ($__withLayout) {
         $title = $__vars['title'] ?? t('G00', 'app_name');
@@ -16,7 +16,7 @@ function view_render(string $__template, array $__vars = [], array $__layoutVars
         $content = $__content;
         $adminSectionPath = $__layoutVars['adminSectionPath'] ?? null;
         $screenHelpText = (string) ($__layoutVars['screenHelpText'] ?? '');
-        require APP_DIR . '/views/layout.php';
+        require VIEW_LAYOUT_FILE;
     } else {
         echo $__content;
     }

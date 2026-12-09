@@ -10,11 +10,11 @@ $errorTextList = [];
 $migrateLogLineList = null;
 
 if (is_post()) {
-    post_action(['migrate']);
+    post_action([ACTION_MIGRATE]);
     if (!$isMaintenance) {
         error_page(HTTP_BAD_REQUEST, msg('error.maintenance_required'));
     }
-    page_action($user, 'admin.db_maint', ['migrate']);
+    page_action($user, 'admin.db_maint', [ACTION_MIGRATE]);
     $errorTextList = db_maint_reauth($user);
     if (!$errorTextList) {
         $migrateLogLineList = db_maint_migrate();

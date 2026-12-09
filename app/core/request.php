@@ -49,7 +49,7 @@ function post_str(string $name, bool $trim = true): string
 
 function is_json_request(): bool
 {
-    return ($_GET['format'] ?? '') === 'json' || stripos((string) ($_SERVER['HTTP_ACCEPT'] ?? ''), 'application/json') !== false;
+    return ($_GET['format'] ?? '') === REQUEST_FORMAT_JSON || stripos((string) ($_SERVER['HTTP_ACCEPT'] ?? ''), 'application/json') !== false;
 }
 
 function require_post(): void

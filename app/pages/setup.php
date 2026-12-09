@@ -18,7 +18,7 @@ $loginId = '';
 $displayName = '';
 
 if (is_post()) {
-    post_action(['create']);
+    post_action([ACTION_CREATE]);
     $loginId = auth_normalize_login_id(post_str('login_id'));
     $displayName = post_str('display_name');
     $password = post_str('password', false);

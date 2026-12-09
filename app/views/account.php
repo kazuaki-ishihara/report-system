@@ -12,7 +12,7 @@ $full = (int) $user['must_change_password'] !== 1;
     <?php endif; ?>
     <form method="post" action="<?= h(url(PATH_ACCOUNT)) ?>" class="form">
       <?= form_hidden(false) ?>
-      <input type="hidden" name="action" value="password_change">
+      <input type="hidden" name="action" value="<?= ACTION_PASSWORD_CHANGE ?>">
       <?php if ((int) $user['must_change_password'] !== 1): ?>
         <label for="current_password_p"><?= h(t('G16', 'current_password')) ?></label>
         <input id="current_password_p" name="current_password" type="password" autocomplete="current-password" required>

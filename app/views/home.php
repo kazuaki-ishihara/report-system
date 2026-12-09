@@ -61,7 +61,7 @@ $editUrl = url(PATH_REPORTS_EDIT . '?period=' . rawurlencode($period));
         <?= h(t('G03', 'comment_target', ['target' => $c['field_label'], 'author' => $c['author']])) ?></a></li>
     <?php endforeach; ?>
   </ul>
-  <a class="button" href="<?= h(url(PATH_REPORTS_COMMENTS . '?tab=received&status=open')) ?>"><?= h(t('G03', 'comment_list_link')) ?></a>
+  <a class="button" href="<?= h(url(PATH_REPORTS_COMMENTS . '?tab=' . COMMENT_TAB_RECEIVED . '&status=' . COMMENT_FILTER_OPEN)) ?>"><?= h(t('G03', 'comment_list_link')) ?></a>
 </section>
 <?php endif; ?>
 
@@ -75,7 +75,7 @@ $editUrl = url(PATH_REPORTS_EDIT . '?period=' . rawurlencode($period));
   <?php endif; ?>
   <a class="button" href="<?= h(url(PATH_STATUS_INDEX . '?period=' . rawurlencode($period))) ?>"><?= h(t('G03', 'status_link')) ?></a>
   <?php if ($r['answered'] > 0): ?>
-    <a class="button" href="<?= h(url(PATH_REPORTS_COMMENTS . '?tab=sent&status=answered')) ?>"><?= h(t('G03', 'answered_comments')) ?></a>
+    <a class="button" href="<?= h(url(PATH_REPORTS_COMMENTS . '?tab=' . COMMENT_TAB_SENT . '&status=' . COMMENT_FILTER_ANSWERED)) ?>"><?= h(t('G03', 'answered_comments')) ?></a>
   <?php endif; ?>
 </section>
 <?php endforeach; ?>

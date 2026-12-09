@@ -3,9 +3,91 @@
 declare(strict_types=1);
 
 const APP_DIR = __DIR__;
+const TIME_ZONE = 'Asia/Tokyo';
+const TEXT_ENCODING = 'UTF-8';
 const PROJECT_DIR = APP_DIR . '/..';
 const PUBLIC_DIR = PROJECT_DIR . '/public';
 const RESOURCES_DIR = APP_DIR . '/resources';
+const CORE_DIR = APP_DIR . '/core';
+const LIB_DIR = APP_DIR . '/lib';
+const PAGES_DIR = APP_DIR . '/pages';
+const VIEWS_DIR = APP_DIR . '/views';
+const CONFIG_DIR = APP_DIR . '/config';
+const CONFIG_FILE = CONFIG_DIR . '/config.php';
+const CONFIG_LOCAL_FILE = CONFIG_DIR . '/config.local.php';
+const DATABASE_FILE_DEFAULT = APP_DIR . '/data/reports.sqlite';
+const LOG_DIR_DEFAULT = APP_DIR . '/logs';
+const PHP_FILE_EXTENSION = '.php';
+const VIEW_LAYOUT_FILE = VIEWS_DIR . '/layout.php';
+const PAGE_FILE_ACCOUNT = PAGES_DIR . '/account.php';
+const PAGE_FILE_ADMIN_DB_MAINT = PAGES_DIR . '/admin_db_maint.php';
+const PAGE_FILE_ADMIN_FIELD_EDIT = PAGES_DIR . '/admin_field_edit.php';
+const PAGE_FILE_ADMIN_FIELDS = PAGES_DIR . '/admin_fields.php';
+const PAGE_FILE_ADMIN_HOME = PAGES_DIR . '/admin_home.php';
+const PAGE_FILE_ADMIN_ORG = PAGES_DIR . '/admin_org.php';
+const PAGE_FILE_ADMIN_TRASH = PAGES_DIR . '/admin_trash.php';
+const PAGE_FILE_ADMIN_USER_EDIT = PAGES_DIR . '/admin_user_edit.php';
+const PAGE_FILE_COMMENT_LIST = PAGES_DIR . '/comment_list.php';
+const PAGE_FILE_COMMENT_TEMPLATES = PAGES_DIR . '/comment_templates.php';
+const PAGE_FILE_DEPARTMENT_MANAGE = PAGES_DIR . '/department_manage.php';
+const PAGE_FILE_EXPORT = PAGES_DIR . '/export.php';
+const PAGE_FILE_HOME = PAGES_DIR . '/home.php';
+const PAGE_FILE_LOGIN = PAGES_DIR . '/login.php';
+const PAGE_FILE_LOGOUT = PAGES_DIR . '/logout.php';
+const PAGE_FILE_MANUAL = PAGES_DIR . '/manual.php';
+const PAGE_FILE_REPORT_ACT = PAGES_DIR . '/report_act.php';
+const PAGE_FILE_REPORT_EDIT = PAGES_DIR . '/report_edit.php';
+const PAGE_FILE_REPORT_MINE = PAGES_DIR . '/report_mine.php';
+const PAGE_FILE_REPORT_PROXY_EDIT = PAGES_DIR . '/report_proxy_edit.php';
+const PAGE_FILE_REPORT_SAVE = PAGES_DIR . '/report_save.php';
+const PAGE_FILE_REPORT_VIEW = PAGES_DIR . '/report_view.php';
+const PAGE_FILE_SEARCH = PAGES_DIR . '/search.php';
+const PAGE_FILE_SETUP = PAGES_DIR . '/setup.php';
+const PAGE_FILE_STATUS_COMPARE = PAGES_DIR . '/status_compare.php';
+const PAGE_FILE_STATUS_INDEX = PAGES_DIR . '/status_index.php';
+const BOOTSTRAP_FILES = [
+    CORE_DIR . '/config.php',
+    CORE_DIR . '/log.php',
+    CORE_DIR . '/message.php',
+    CORE_DIR . '/text.php',
+    CORE_DIR . '/token.php',
+    CORE_DIR . '/request.php',
+    CORE_DIR . '/response.php',
+    CORE_DIR . '/html.php',
+    CORE_DIR . '/view.php',
+    CORE_DIR . '/session.php',
+    CORE_DIR . '/guard.php',
+    CORE_DIR . '/db.php',
+    CORE_DIR . '/order.php',
+    LIB_DIR . '/schema.php',
+    LIB_DIR . '/period.php',
+    LIB_DIR . '/org.php',
+    LIB_DIR . '/perm.php',
+    LIB_DIR . '/auth.php',
+    LIB_DIR . '/page.php',
+    LIB_DIR . '/menu.php',
+    LIB_DIR . '/role.php',
+    LIB_DIR . '/field.php',
+    LIB_DIR . '/report.php',
+    LIB_DIR . '/report_ui.php',
+    LIB_DIR . '/comment.php',
+    LIB_DIR . '/comment_template.php',
+    LIB_DIR . '/review.php',
+    LIB_DIR . '/search.php',
+    LIB_DIR . '/compare.php',
+    LIB_DIR . '/export.php',
+    LIB_DIR . '/housekeeping.php',
+    LIB_DIR . '/maintenance.php',
+    LIB_DIR . '/db_maint.php',
+    LIB_DIR . '/manual.php',
+];
+const SITE_NAME_DEFAULT = 'report-system';
+const SESSION_KEEP_DAYS_DEFAULT = 30;
+const PASSWORD_MIN_LENGTH_DEFAULT = 10;
+const REQUEST_KEY_HOURS_DEFAULT = 24;
+const TRASH_DAYS_DEFAULT = 30;
+const REPORT_PERIOD_RULE_DEFAULT = 'previous';
+const VERIFY_DATABASE_ENV_NAME = 'MR_VERIFY_DB';
 const SEED_FIELDS_FILE = RESOURCES_DIR . '/seed_fields.tsv';
 const SESSION_DIR_DEFAULT = APP_DIR . '/data/sessions';
 const MANUAL_PUBLISHED_DIR = APP_DIR . '/manual';
@@ -119,6 +201,21 @@ const ADMIN_SECTION_PATH_BY_TEMPLATE = [
     'admin_trash'         => PATH_ADMIN_TRASH,
     'admin_db_maint'      => PATH_ADMIN_DB_MAINT,
 ];
+const MENU_ITEM_ACCOUNT = 'account';
+const MENU_ITEM_ADMIN_HOME = 'admin_home';
+const MENU_ITEM_COMMENT_TEMPLATES = 'comment_templates';
+const MENU_ITEM_COMMENTS = 'comments';
+const MENU_ITEM_DB_MAINT = 'db_maint';
+const MENU_ITEM_DEPARTMENT = 'department';
+const MENU_ITEM_EXPORT = 'export';
+const MENU_ITEM_FIELDS = 'fields';
+const MENU_ITEM_HOME = 'home';
+const MENU_ITEM_MANUAL = 'manual';
+const MENU_ITEM_MINE = 'mine';
+const MENU_ITEM_ORG = 'org';
+const MENU_ITEM_SEARCH = 'search';
+const MENU_ITEM_STATUS = 'status';
+const MENU_ITEM_TRASH = 'trash';
 const MENU_GROUPS = [MENU_GROUP_HOME, MENU_GROUP_REPORT, MENU_GROUP_REVIEW, MENU_GROUP_DEPARTMENT, MENU_GROUP_SYSTEM, MENU_GROUP_HELP];
 const MENU_CARD_PHRASE_BY_PATH = [
     PATH_REPORTS_MINE, PATH_REPORTS_COMMENTS, PATH_REPORTS_SEARCH, PATH_STATUS_INDEX, PATH_EXPORT_INDEX,
@@ -276,6 +373,114 @@ const XLSX_SHEET_NAME_MAX_LENGTH = 31;
 const XLSX_STYLE_NORMAL = 0;
 const XLSX_STYLE_TITLE = 1;
 const XLSX_STYLE_HEADER = 2;
+const XLSX_STYLE_BODY = 3;
+const XLSX_FONT_COUNT = 3;
+const XLSX_FONT_SIZE = 10;
+const XLSX_FONT_HEADER = 2;
+const XLSX_FILL_COUNT = 3;
+const XLSX_FILL_HEADER = 2;
+const XLSX_CELL_STYLE_COUNT = 4;
+const XLSX_NUMBER_FORMAT_TEXT = 49;
+const XLSX_PAPER_SIZE_A4 = 9;
+
+const ACTION_ACTIVATE = 'activate';
+const ACTION_ADD = 'add';
+const ACTION_AUTOSAVE = 'autosave';
+const ACTION_CHECK = 'check';
+const ACTION_COMMENT = 'comment';
+const ACTION_COMMENT_DELETE = 'comment_delete';
+const ACTION_COMMENT_EDIT = 'comment_edit';
+const ACTION_CONFIRM = 'confirm';
+const ACTION_CREATE = 'create';
+const ACTION_DEACTIVATE = 'deactivate';
+const ACTION_DELETE = 'delete';
+const ACTION_DEPT_SAVE = 'dept_save';
+const ACTION_DRAFT = 'draft';
+const ACTION_FINAL_SAVE = 'final_save';
+const ACTION_LOGOUT_ALL = 'logout_all';
+const ACTION_MAINTENANCE_END = 'maintenance_end';
+const ACTION_MAINTENANCE_START = 'maintenance_start';
+const ACTION_MEMBERS_SAVE = 'members_save';
+const ACTION_MIGRATE = 'migrate';
+const ACTION_MOVE_DOWN = 'move_down';
+const ACTION_MOVE_UP = 'move_up';
+const ACTION_PASSWORD = 'password';
+const ACTION_PASSWORD_CHANGE = 'password_change';
+const ACTION_REOPEN = 'reopen';
+const ACTION_REPLY = 'reply';
+const ACTION_RESOLVE = 'resolve';
+const ACTION_RESTORE_COMMENT = 'restore_comment';
+const ACTION_RESTORE_REPORT = 'restore_report';
+const ACTION_SAVE = 'save';
+const ACTION_SETTINGS_SAVE = 'settings_save';
+const ACTION_SUBMIT = 'submit';
+const ACTION_TEAM_ADD = 'team_add';
+const ACTION_TEAM_UPDATE = 'team_update';
+const ACTION_TEMP_PASSWORD = 'temp_password';
+const ACTION_UNCHANGED = 'unchanged';
+const ACTION_UNCONFIRM = 'unconfirm';
+const ACTION_UPDATE = 'update';
+const ACTION_WITHDRAW = 'withdraw';
+const ACTION_LIST = [
+    ACTION_ACTIVATE,
+    ACTION_ADD,
+    ACTION_AUTOSAVE,
+    ACTION_CHECK,
+    ACTION_COMMENT,
+    ACTION_COMMENT_DELETE,
+    ACTION_COMMENT_EDIT,
+    ACTION_CONFIRM,
+    ACTION_CREATE,
+    ACTION_DEACTIVATE,
+    ACTION_DELETE,
+    ACTION_DEPT_SAVE,
+    ACTION_DRAFT,
+    ACTION_FINAL_SAVE,
+    ACTION_LOGOUT_ALL,
+    ACTION_MAINTENANCE_END,
+    ACTION_MAINTENANCE_START,
+    ACTION_MEMBERS_SAVE,
+    ACTION_MIGRATE,
+    ACTION_MOVE_DOWN,
+    ACTION_MOVE_UP,
+    ACTION_PASSWORD,
+    ACTION_PASSWORD_CHANGE,
+    ACTION_REOPEN,
+    ACTION_REPLY,
+    ACTION_RESOLVE,
+    ACTION_RESTORE_COMMENT,
+    ACTION_RESTORE_REPORT,
+    ACTION_SAVE,
+    ACTION_SETTINGS_SAVE,
+    ACTION_SUBMIT,
+    ACTION_TEAM_ADD,
+    ACTION_TEAM_UPDATE,
+    ACTION_TEMP_PASSWORD,
+    ACTION_UNCHANGED,
+    ACTION_UNCONFIRM,
+    ACTION_UPDATE,
+    ACTION_WITHDRAW,
+];
+
+const ORG_TAB_DEPARTMENT = 'department';
+const ORG_TAB_USERS = 'users';
+const ORG_TAB_LIST = [ORG_TAB_DEPARTMENT, ORG_TAB_USERS];
+const USER_STATE_FILTER_ACTIVE = 'active';
+const USER_STATE_FILTER_INACTIVE = 'inactive';
+const COMMENT_TAB_SENT = 'sent';
+const COMMENT_TAB_RECEIVED = 'received';
+const COMMENT_TAB_LIST = [COMMENT_TAB_SENT, COMMENT_TAB_RECEIVED];
+const COMMENT_FILTER_UNRESOLVED = 'unresolved';
+const COMMENT_FILTER_OPEN = 'open';
+const COMMENT_FILTER_ANSWERED = 'answered';
+const COMMENT_FILTER_RESOLVED = 'resolved';
+const SEARCH_SCOPE_DEPARTMENT = 'department';
+const SEARCH_SCOPE_MINE = 'mine';
+const EXPORT_FORMAT_PRINT = 'print';
+const EXPORT_FORMAT_XLSX = 'xlsx';
+const EXPORT_FORMAT_CSV = 'csv';
+const EXPORT_FORMAT_LIST = [EXPORT_FORMAT_PRINT, EXPORT_FORMAT_XLSX, EXPORT_FORMAT_CSV];
+const REQUEST_FORMAT_JSON = 'json';
 
 const UI_SETTINGS = [
     'requestKeyBytes'      => REQUEST_KEY_BYTES,
@@ -287,4 +492,5 @@ const UI_SETTINGS = [
     'httpForbidden'        => HTTP_FORBIDDEN,
     'hexRadix'             => 16,
     'hexByteDigits'        => 2,
+    'actionAutosave'       => ACTION_AUTOSAVE,
 ];

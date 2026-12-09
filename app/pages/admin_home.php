@@ -12,8 +12,8 @@ $canManageSystem = can_manage_system($user);
 $maintenanceErrorTextList = [];
 if (is_post()) {
     deny_unless($canManageSystem);
-    $action = page_action($user, 'admin', ['maintenance_start', 'maintenance_end']);
-    if ($action === 'maintenance_end') {
+    $action = page_action($user, 'admin', [ACTION_MAINTENANCE_START, ACTION_MAINTENANCE_END]);
+    if ($action === ACTION_MAINTENANCE_END) {
         maintenance_end();
         flash('success', msg('info.maintenance_ended'));
         rk_done(PATH_ADMIN_INDEX);

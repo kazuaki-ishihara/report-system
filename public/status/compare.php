@@ -3,4 +3,4 @@
 declare(strict_types=1);
 
 require __DIR__ . '/../_boot.php';
-require APP_DIR . '/pages/status_compare.php';
+require PAGE_FILE_STATUS_COMPARE;

@@ -468,7 +468,7 @@
       dirty = false;
       var seq = editSeq;
       var data = new FormData(form);
-      data.set('action', 'autosave');
+      data.set('action', uiSettings.actionAutosave);
       data.set('request_key', randomHex(uiSettings.requestKeyBytes));
       var ctrl = window.AbortController ? new AbortController() : null;
       var timer = window.setTimeout(function () { if (ctrl) { ctrl.abort(); } }, uiSettings.fetchTimeoutMs);

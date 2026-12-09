@@ -7,7 +7,7 @@
 
   <form method="post" action="<?= h(url(PATH_SETUP)) ?>" class="form">
     <?= form_hidden(false) ?>
-    <input type="hidden" name="action" value="create">
+    <input type="hidden" name="action" value="<?= ACTION_CREATE ?>">
     <label for="login_id"><?= h(t('G02', 'login_id')) ?></label>
     <input id="login_id" name="login_id" type="text" value="<?= h($loginId) ?>" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="<?= LOGIN_ID_MAX_LENGTH ?>" required>
     <label for="display_name"><?= h(t('G02', 'display_name')) ?></label>

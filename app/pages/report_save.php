@@ -6,7 +6,7 @@ $user = page_start();
 $uid = (int) $user['id'];
 require_post();
 
-$action = post_action(['draft', 'submit', 'save', 'withdraw', 'delete', 'autosave', 'unchanged']);
+$action = post_action([ACTION_DRAFT, ACTION_SUBMIT, ACTION_SAVE, ACTION_WITHDRAW, ACTION_DELETE, ACTION_AUTOSAVE, ACTION_UNCHANGED]);
 $period = post_str('period');
 if (!is_valid_period($period)) {
     error_page(HTTP_BAD_REQUEST);
@@ -18,7 +18,7 @@ if (isset($_POST['proxy_report_id'])) {
     if ($proxyReport === null || !report_proxy_can_edit($user, $proxyReport)) {
         error_page(HTTP_NOT_FOUND);
     }
-    if ($action !== 'save' || (string) $proxyReport['period'] !== $period || isset($_POST['copy_from'])) {
+    if ($action !== ACTION_SAVE || (string) $proxyReport['period'] !== $period || isset($_POST['copy_from'])) {
         error_page(HTTP_BAD_REQUEST);
     }
     $proxyOwner = db_one('SELECT * FROM users WHERE id = ?', [(int) $proxyReport['user_id']]);
@@ -27,7 +27,7 @@ $isProxy = $proxyReport !== null;
 if (!report_period_in_range($period)) {
     error_page(HTTP_BAD_REQUEST);
 }
-$isJson = $action === 'autosave';
+$isJson = $action === ACTION_AUTOSAVE;
 
 $copyFrom = null;
 if (isset($_POST['copy_from']) && $_POST['copy_from'] !== '') {
@@ -52,7 +52,7 @@ if ($report !== null && $report['status'] === REPORT_STATUS_CONFIRMED && !$isPro
     error_page(HTTP_BAD_REQUEST, msg('error.report_confirmed_locked'));
 }
 
-if ($action === 'withdraw') {
+if ($action === ACTION_WITHDRAW) {
     if ($report === null || $report['status'] !== REPORT_STATUS_SUBMITTED) {
         error_page(HTTP_BAD_REQUEST);
     }
@@ -63,7 +63,7 @@ if ($action === 'withdraw') {
     flash('success', msg('info.withdrawn'));
     rk_done(PATH_REPORTS_EDIT . '?period=' . rawurlencode($period));
 }
-if ($action === 'delete') {
+if ($action === ACTION_DELETE) {
     if ($report === null || $report['status'] !== REPORT_STATUS_DRAFT) {
         error_page(HTTP_BAD_REQUEST);
     }
@@ -71,7 +71,7 @@ if ($action === 'delete') {
     flash('success', msg('info.draft_deleted'));
     rk_done(PATH_INDEX);
 }
-if ($action === 'autosave' && $report !== null && $report['status'] !== REPORT_STATUS_DRAFT) {
+if ($action === ACTION_AUTOSAVE && $report !== null && $report['status'] !== REPORT_STATUS_DRAFT) {
     rk_done_json(['ok' => false, 'reason' => 'not_draft']);
 }
 
@@ -82,7 +82,7 @@ $deptId = $report !== null ? ($report['department_id'] === null ? null : (int) $
 $fields = $report !== null ? form_snapshot_fields((int) $report['id']) : form_template_fields();
 
 $unchanged = false;
-if ($action === 'unchanged') {
+if ($action === ACTION_UNCHANGED) {
     if ($report !== null && $report['status'] !== REPORT_STATUS_DRAFT) {
         error_page(HTTP_BAD_REQUEST);
     }
@@ -92,10 +92,10 @@ if ($action === 'unchanged') {
         error_page(HTTP_BAD_REQUEST, msg('error.unchanged_without_previous'));
     }
     $_POST['r'] = $carry['values'];
-    $action = 'submit';
+    $action = ACTION_SUBMIT;
     $unchanged = true;
 }
-if ($action === 'save' && ($report === null || !in_array($report['status'], $isProxy ? [REPORT_STATUS_SUBMITTED, REPORT_STATUS_CONFIRMED] : [REPORT_STATUS_SUBMITTED], true))) {
+if ($action === ACTION_SAVE && ($report === null || !in_array($report['status'], $isProxy ? [REPORT_STATUS_SUBMITTED, REPORT_STATUS_CONFIRMED] : [REPORT_STATUS_SUBMITTED], true))) {
     error_page(HTTP_BAD_REQUEST);
 }
 
@@ -185,7 +185,7 @@ try {
             $writeValue($fieldsById[$fid], $v);
         }
 
-        if ($action === 'submit') {
+        if ($action === ACTION_SUBMIT) {
             db_exec("UPDATE report_records SET status = 'submitted', submitted_at = ?, unchanged = ?, updated_at = ? WHERE id = ?", [$now, $unchanged ? 1 : 0, $now, $rid]);
             report_status_history_add($rid, $status, REPORT_STATUS_SUBMITTED, $uid, $now);
         } elseif ($track && $changed) {
@@ -222,7 +222,7 @@ try {
 if ($isJson) {
     rk_done_json(['ok' => true, 'saved_at' => date(FORMAT_TIME_MINUTE)]);
 }
-if ($action === 'submit') {
+if ($action === ACTION_SUBMIT) {
     flash('success', msg('info.submitted'));
     rk_done(PATH_REPORTS_VIEW . '?id=' . $reportId);
 }
@@ -234,7 +234,7 @@ if ($isProxy) {
     }
     rk_done(PATH_REPORTS_VIEW . '?id=' . $reportId);
 }
-if ($action === 'save') {
+if ($action === ACTION_SAVE) {
     flash('success', msg('info.report_saved'));
     rk_done(PATH_REPORTS_VIEW . '?id=' . $reportId);
 }

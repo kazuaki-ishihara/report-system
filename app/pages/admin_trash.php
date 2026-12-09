@@ -7,7 +7,7 @@ deny_unless(can_manage_system($user));
 $limit = trash_limit();
 
 if (is_post()) {
-    $action = page_action($user, 'admin.trash', ['restore_report', 'restore_comment']);
+    $action = page_action($user, 'admin.trash', [ACTION_RESTORE_REPORT, ACTION_RESTORE_COMMENT]);
     $id = input_id('id', 'POST');
     $expired = function (string $deletedAt) use ($limit): void {
         if ($deletedAt < $limit) {
@@ -16,7 +16,7 @@ if (is_post()) {
             redirect(PATH_ADMIN_TRASH);
         }
     };
-    if ($action === 'restore_report') {
+    if ($action === ACTION_RESTORE_REPORT) {
         $r = db_one('SELECT * FROM report_records WHERE id = ? AND deleted_at IS NOT NULL', [$id]);
         if ($r === null) {
             error_page(HTTP_NOT_FOUND);
@@ -27,7 +27,7 @@ if (is_post()) {
             rk_done(PATH_ADMIN_TRASH);
         }
         db_exec('UPDATE report_records SET deleted_at = NULL, updated_at = ? WHERE id = ?', [now(), $id]);
-    } elseif ($action === 'restore_comment') {
+    } elseif ($action === ACTION_RESTORE_COMMENT) {
         $c = db_one('SELECT c.*, r.deleted_at AS report_deleted FROM report_field_comments c JOIN report_records r ON r.id = c.report_id WHERE c.id = ? AND c.deleted_at IS NOT NULL', [$id]);
         if ($c === null) {
             error_page(HTTP_NOT_FOUND);

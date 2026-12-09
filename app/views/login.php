@@ -7,7 +7,7 @@
 
   <form method="post" action="<?= h(url(PATH_LOGIN)) ?>" class="form">
     <?= form_hidden(false) ?>
-    <input type="hidden" name="action" value="password">
+    <input type="hidden" name="action" value="<?= ACTION_PASSWORD ?>">
     <input type="hidden" name="next" value="<?= h($next) ?>">
     <label for="login_id"><?= h(t('G01', 'login_id')) ?></label>
     <input id="login_id" name="login_id" type="text" value="<?= h($loginId) ?>" autocomplete="username" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="<?= LOGIN_ID_MAX_LENGTH ?>" required>

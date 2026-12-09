@@ -1,16 +1,16 @@
 <?php
-$commentTypeLabelByCode = ['request' => t('G00', 'comment_type.request'), 'confirm' => t('G00', 'comment_type.confirm'), 'note' => t('G00', 'comment_type.note')];
-$threadStatusLabelByCode = ['open' => t('G00', 'thread.open'), 'answered' => t('G00', 'thread.answered'), 'resolved' => t('G00', 'thread.resolved')];
-$statusFilterLabelByName = ['unresolved' => t('G18', 'filter.unresolved'), 'open' => t('G00', 'thread.open'), 'answered' => t('G00', 'thread.answered'), 'resolved' => t('G00', 'thread.resolved')];
+$commentTypeLabelByCode = [COMMENT_TYPE_REQUEST => t('G00', 'comment_type.request'), COMMENT_TYPE_CONFIRM => t('G00', 'comment_type.confirm'), COMMENT_TYPE_NOTE => t('G00', 'comment_type.note')];
+$threadStatusLabelByCode = [COMMENT_THREAD_OPEN => t('G00', 'thread.open'), COMMENT_THREAD_ANSWERED => t('G00', 'thread.answered'), COMMENT_THREAD_RESOLVED => t('G00', 'thread.resolved')];
+$statusFilterLabelByName = [COMMENT_FILTER_UNRESOLVED => t('G18', 'filter.unresolved'), COMMENT_FILTER_OPEN => t('G00', 'thread.open'), COMMENT_FILTER_ANSWERED => t('G00', 'thread.answered'), COMMENT_FILTER_RESOLVED => t('G00', 'thread.resolved')];
 ?>
 <section class="card">
   <p><a href="<?= h(url(PATH_INDEX)) ?>"><?= h(t('G00', 'back_home_arrow')) ?></a></p>
   <h1><?= h(t('G18', 'title')) ?></h1>
   <nav class="tabs">
-    <?php if ($isReviewer || $tabName === 'sent'): ?>
-      <a href="<?= h(url(PATH_REPORTS_COMMENTS . '?tab=sent&status=' . rawurlencode($statusFilterName))) ?>" class="<?= $tabName === 'sent' ? 'active' : '' ?>"><?= h(t('G18', 'tab.sent')) ?></a>
+    <?php if ($isReviewer || $tabName === COMMENT_TAB_SENT): ?>
+      <a href="<?= h(url(PATH_REPORTS_COMMENTS . '?tab=' . COMMENT_TAB_SENT . '&status=' . rawurlencode($statusFilterName))) ?>" class="<?= $tabName === COMMENT_TAB_SENT ? 'active' : '' ?>"><?= h(t('G18', 'tab.sent')) ?></a>
     <?php endif; ?>
-    <a href="<?= h(url(PATH_REPORTS_COMMENTS . '?tab=received&status=' . rawurlencode($statusFilterName))) ?>" class="<?= $tabName === 'received' ? 'active' : '' ?>"><?= h(t('G18', 'tab.received')) ?></a>
+    <a href="<?= h(url(PATH_REPORTS_COMMENTS . '?tab=' . COMMENT_TAB_RECEIVED . '&status=' . rawurlencode($statusFilterName))) ?>" class="<?= $tabName === COMMENT_TAB_RECEIVED ? 'active' : '' ?>"><?= h(t('G18', 'tab.received')) ?></a>
   </nav>
   <form method="get" action="<?= h(url(PATH_REPORTS_COMMENTS)) ?>" class="filters">
     <input type="hidden" name="tab" value="<?= h($tabName) ?>">
@@ -21,7 +21,7 @@ $statusFilterLabelByName = ['unresolved' => t('G18', 'filter.unresolved'), 'open
     </select>
     <button type="submit"><?= h(t('G18', 'show_button')) ?></button>
   </form>
-  <p class="note"><?= h($tabName === 'sent' ? t('G18', 'note.answered') : t('G18', 'note.open')) ?></p>
+  <p class="note"><?= h($tabName === COMMENT_TAB_SENT ? t('G18', 'note.answered') : t('G18', 'note.open')) ?></p>
 
   <?php if (!$commentItemList): ?>
     <p><?= h_phrases(t('G18', 'no_comments')) ?></p>

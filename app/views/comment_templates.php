@@ -15,10 +15,10 @@ $lastTemplateIndex = count($templateList) - 1;
           <?= form_hidden() ?>
           <input type="hidden" name="template_id" value="<?= (int) $template['id'] ?>">
           <textarea name="body" maxlength="<?= COMMENT_TEMPLATE_MAX_LENGTH ?>" rows="<?= COMMENT_TEMPLATE_EDIT_ROWS ?>" aria-label="<?= h(t('G19', 'template')) ?> <?= $templateIndex + 1 ?>"><?= h($template['body']) ?></textarea>
-          <button type="submit" name="action" value="update" class="small"><?= h(t('G00', 'save')) ?></button>
-          <button type="submit" name="action" value="move_up" class="small" <?= $templateIndex === 0 ? 'disabled' : '' ?>><?= h(t('G00', 'move_up')) ?></button>
-          <button type="submit" name="action" value="move_down" class="small" <?= $templateIndex === $lastTemplateIndex ? 'disabled' : '' ?>><?= h(t('G00', 'move_down')) ?></button>
-          <button type="submit" name="action" value="delete" class="small danger" data-confirm="<?= h(msg('confirm.delete_template')) ?>"><?= h(t('G00', 'delete')) ?></button>
+          <button type="submit" name="action" value="<?= ACTION_UPDATE ?>" class="small"><?= h(t('G00', 'save')) ?></button>
+          <button type="submit" name="action" value="<?= ACTION_MOVE_UP ?>" class="small" <?= $templateIndex === 0 ? 'disabled' : '' ?>><?= h(t('G00', 'move_up')) ?></button>
+          <button type="submit" name="action" value="<?= ACTION_MOVE_DOWN ?>" class="small" <?= $templateIndex === $lastTemplateIndex ? 'disabled' : '' ?>><?= h(t('G00', 'move_down')) ?></button>
+          <button type="submit" name="action" value="<?= ACTION_DELETE ?>" class="small danger" data-confirm="<?= h(msg('confirm.delete_template')) ?>"><?= h(t('G00', 'delete')) ?></button>
         </form>
       </li>
     <?php endforeach; ?>
@@ -31,7 +31,7 @@ $lastTemplateIndex = count($templateList) - 1;
       <?= form_hidden() ?>
       <label for="new-template-body"><?= h(t('G19', 'template_label')) ?></label>
       <textarea id="new-template-body" name="body" maxlength="<?= COMMENT_TEMPLATE_MAX_LENGTH ?>" rows="<?= COMMENT_TEMPLATE_NEW_ROWS ?>" placeholder="<?= h(t('G19', 'template_example')) ?>"><?= h($typedBodyText) ?></textarea>
-      <button type="submit" name="action" value="add" class="primary"><?= h(t('G19', 'add_button')) ?></button>
+      <button type="submit" name="action" value="<?= ACTION_ADD ?>" class="primary"><?= h(t('G19', 'add_button')) ?></button>
     </form>
   <?php endif; ?>
 </section>

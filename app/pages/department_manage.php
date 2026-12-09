@@ -12,9 +12,9 @@ $selfPath = PATH_ADMIN_DEPARTMENT;
 $errorTextList = [];
 
 if (is_post()) {
-    $action = page_action($user, 'department', ['settings_save', 'members_save', 'team_add', 'team_update']);
+    $action = page_action($user, 'department', [ACTION_SETTINGS_SAVE, ACTION_MEMBERS_SAVE, ACTION_TEAM_ADD, ACTION_TEAM_UPDATE]);
 
-    if ($action === 'settings_save') {
+    if ($action === ACTION_SETTINGS_SAVE) {
         $closeDayText = post_str('close_day');
         $closeDay = null;
         if ($closeDayText !== '') {
@@ -30,7 +30,7 @@ if (is_post()) {
             rk_done($selfPath . '#dept-basic');
         }
 
-    } elseif ($action === 'members_save') {
+    } elseif ($action === ACTION_MEMBERS_SAVE) {
         $memberRowList = department_manage_member_rows($departmentId);
         $memberById = [];
         foreach ($memberRowList as $memberRow) {
@@ -103,7 +103,7 @@ if (is_post()) {
     } else {
         $teamName = trim(post_str('team_name'));
         validate_text($teamName, t('G23', 'team_name'), TEAM_NAME_MAX_LENGTH, true, $errorTextList);
-        $editedTeamId = $action === 'team_update' ? input_id('team_id', 'POST') : null;
+        $editedTeamId = $action === ACTION_TEAM_UPDATE ? input_id('team_id', 'POST') : null;
         if ($editedTeamId !== null && db_one('SELECT id FROM department_teams WHERE id = ? AND department_id = ?', [$editedTeamId, $departmentId]) === null) {
             error_page(HTTP_NOT_FOUND);
         }
