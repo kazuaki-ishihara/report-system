@@ -27,9 +27,9 @@ function org_row_with_team_label(array $userRow): array
     return $userRow;
 }
 
-function department_team_label(array $teamRow, bool $withLineNo = true): string
+function department_team_label(array $teamRow): string
 {
-    return $withLineNo ? t('G00', 'team_label', ['name' => (string) $teamRow['name'], 'line' => (int) $teamRow['line_no']]) : (string) $teamRow['name'];
+    return t('G00', 'team_label', ['name' => (string) $teamRow['name'], 'line' => (int) $teamRow['line_no']]);
 }
 
 final class LineRequiredException extends RuntimeException

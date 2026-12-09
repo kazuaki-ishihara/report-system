@@ -64,7 +64,7 @@ switch ($action) {
             $cid = tx(function () use ($id, $head, $uid, $text, $isOwner): int {
                 $cid = comment_insert($id, $head['field_id'] === null ? null : (int) $head['field_id'], $uid, (int) $head['id'], COMMENT_TYPE_NOTE, null, $text);
                 if ($isOwner && $head['thread_status'] === COMMENT_THREAD_OPEN) {
-                    comment_set_thread_status((int) $head['id'], COMMENT_THREAD_ANSWERED, $uid);
+                    comment_set_thread_status((int) $head['id'], COMMENT_THREAD_ANSWERED);
                 }
                 return $cid;
             });
@@ -75,7 +75,7 @@ switch ($action) {
         if ($head['thread_status'] === null) {
             error_page(HTTP_BAD_REQUEST);
         }
-        comment_set_thread_status((int) $head['id'], $action === ACTION_RESOLVE ? COMMENT_THREAD_RESOLVED : COMMENT_THREAD_OPEN, $uid);
+        comment_set_thread_status((int) $head['id'], $action === ACTION_RESOLVE ? COMMENT_THREAD_RESOLVED : COMMENT_THREAD_OPEN);
         flash(FLASH_SUCCESS, $action === ACTION_RESOLVE ? msg('info.resolved') : msg('info.reopened'));
         rk_done($back . '#comment-' . (int) $head['id']);
 
@@ -127,14 +127,12 @@ switch ($action) {
         tx(function () use ($action, $id, $uid, $report, $isOwner) {
             $now = now();
             if ($action === ACTION_CONFIRM) {
-                db_exec("UPDATE report_records SET status = 'confirmed', confirmed_by = ?, confirmed_at = ?, updated_at = ? WHERE id = ?", [$uid, $now, $now, $id]);
+                db_exec("UPDATE report_records SET status = 'confirmed', updated_at = ? WHERE id = ?", [$now, $id]);
                 if (!$isOwner) {
                     review_mark_checked($id, $uid, (int) $report['revision'], $now);
                 }
-                report_status_history_add($id, REPORT_STATUS_SUBMITTED, REPORT_STATUS_CONFIRMED, $uid, $now);
             } else {
-                db_exec("UPDATE report_records SET status = 'submitted', confirmed_by = NULL, confirmed_at = NULL, updated_at = ? WHERE id = ?", [$now, $id]);
-                report_status_history_add($id, REPORT_STATUS_CONFIRMED, REPORT_STATUS_SUBMITTED, $uid, $now);
+                db_exec("UPDATE report_records SET status = 'submitted', updated_at = ? WHERE id = ?", [$now, $id]);
             }
         });
         flash(FLASH_SUCCESS, $action === ACTION_CONFIRM ? msg('info.confirmed') : msg('info.unconfirmed'));

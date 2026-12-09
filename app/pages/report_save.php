@@ -56,10 +56,7 @@ if ($action === ACTION_WITHDRAW) {
     if ($report === null || $report['status'] !== REPORT_STATUS_SUBMITTED) {
         error_page(HTTP_BAD_REQUEST);
     }
-    tx(function () use ($report, $uid) {
-        db_exec("UPDATE report_records SET status = 'draft', updated_at = ? WHERE id = ?", [now(), (int) $report['id']]);
-        report_status_history_add((int) $report['id'], REPORT_STATUS_SUBMITTED, REPORT_STATUS_DRAFT, $uid, now());
-    });
+    db_exec("UPDATE report_records SET status = 'draft', updated_at = ? WHERE id = ?", [now(), (int) $report['id']]);
     flash(FLASH_SUCCESS, msg('info.withdrawn'));
     rk_done(PATH_REPORTS_EDIT . '?period=' . rawurlencode($period));
 }
@@ -187,7 +184,6 @@ try {
 
         if ($action === ACTION_SUBMIT) {
             db_exec("UPDATE report_records SET status = 'submitted', submitted_at = ?, unchanged = ?, updated_at = ? WHERE id = ?", [$now, $unchanged ? 1 : 0, $now, $rid]);
-            report_status_history_add($rid, $status, REPORT_STATUS_SUBMITTED, $uid, $now);
         } elseif ($track && $changed) {
             db_exec('UPDATE report_records SET revision = ?, updated_at = ? WHERE id = ?', [$nextRevision, $now, $rid]);
             if ($isProxy) {

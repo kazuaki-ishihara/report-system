@@ -14,9 +14,9 @@ function period_label(string $period): string
     return t('G00', 'period_label', ['year' => (int) substr($period, PERIOD_YEAR_OFFSET, PERIOD_YEAR_LENGTH), 'month' => (int) substr($period, PERIOD_MONTH_OFFSET, TWO_DIGIT_LENGTH)]);
 }
 
-function report_target_period(array $user, ?int $today = null): string
+function report_target_period(array $user): string
 {
-    $timestamp = $today ?? time();
+    $timestamp = time();
     $current = date(FORMAT_PERIOD, $timestamp);
     $previous = period_shift($current, -1);
     if ($user['department_id'] === null) {

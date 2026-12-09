@@ -27,11 +27,7 @@ function comment_own_or_fail(int $commentId, int $reportId, int $userId): array
     return $commentRow;
 }
 
-function comment_set_thread_status(int $headCommentId, string $threadStatus, int $userId): void
+function comment_set_thread_status(int $headCommentId, string $threadStatus): void
 {
-    if ($threadStatus === COMMENT_THREAD_RESOLVED) {
-        db_exec("UPDATE report_field_comments SET thread_status = 'resolved', resolved_by = ?, resolved_at = ?, updated_at = ? WHERE id = ?", [$userId, now(), now(), $headCommentId]);
-        return;
-    }
-    db_exec('UPDATE report_field_comments SET thread_status = ?, resolved_by = NULL, resolved_at = NULL, updated_at = ? WHERE id = ?', [$threadStatus, now(), $headCommentId]);
+    db_exec('UPDATE report_field_comments SET thread_status = ?, updated_at = ? WHERE id = ?', [$threadStatus, now(), $headCommentId]);
 }

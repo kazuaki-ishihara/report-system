@@ -123,8 +123,3 @@ function report_previous_of(int $userId, string $period): ?array
     );
 }
 
-function report_status_history_add(int $reportId, string $fromStatus, string $toStatus, int $userId, string $now): void
-{
-    db_exec('INSERT INTO report_status_history (report_id, from_status, to_status, user_id, created_at) VALUES (?, ?, ?, ?, ?)',
-        [$reportId, $fromStatus, $toStatus, $userId, $now]);
-}

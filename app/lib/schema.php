@@ -75,8 +75,6 @@ function schema_ensure(PDO $pdo): array
             unchanged INTEGER NOT NULL DEFAULT 0 CHECK (unchanged IN (0, 1)),
             copied_from_id INTEGER REFERENCES report_records(id),
             submitted_at TEXT,
-            confirmed_by INTEGER REFERENCES users(id),
-            confirmed_at TEXT,
             deleted_at TEXT,
             created_at TEXT NOT NULL,
             updated_at TEXT NOT NULL
@@ -111,14 +109,6 @@ function schema_ensure(PDO $pdo): array
             user_id INTEGER NOT NULL REFERENCES users(id),
             created_at TEXT NOT NULL
         )",
-        "CREATE TABLE IF NOT EXISTS report_status_history (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            report_id INTEGER NOT NULL REFERENCES report_records(id) ON DELETE CASCADE,
-            from_status TEXT,
-            to_status TEXT NOT NULL,
-            user_id INTEGER NOT NULL REFERENCES users(id),
-            created_at TEXT NOT NULL
-        )",
         "CREATE TABLE IF NOT EXISTS report_reviews (
             report_id INTEGER NOT NULL REFERENCES report_records(id) ON DELETE CASCADE,
             user_id INTEGER NOT NULL REFERENCES users(id),
@@ -134,8 +124,6 @@ function schema_ensure(PDO $pdo): array
             parent_id INTEGER REFERENCES report_field_comments(id),
             comment_type TEXT NOT NULL DEFAULT 'note' CHECK (comment_type IN ('request', 'confirm', 'note')),
             thread_status TEXT CHECK (thread_status IN ('open', 'answered', 'resolved')),
-            resolved_by INTEGER REFERENCES users(id),
-            resolved_at TEXT,
             comment_text TEXT NOT NULL,
             edited_at TEXT,
             deleted_at TEXT,
@@ -204,8 +192,7 @@ function schema_ensure(PDO $pdo): array
        END");
 
     $pdo->exec("CREATE TABLE IF NOT EXISTS screens (
-        screen_id TEXT PRIMARY KEY,
-        screen_name TEXT NOT NULL
+        screen_id TEXT PRIMARY KEY
     )");
     $pdo->exec("CREATE TABLE IF NOT EXISTS screen_items (
         screen_id TEXT NOT NULL REFERENCES screens(screen_id),
@@ -234,9 +221,9 @@ function text_master_sync(PDO $pdo): string
     $pdo->exec('DELETE FROM screen_items');
     $pdo->exec('DELETE FROM messages');
     $pdo->exec('DELETE FROM screens');
-    $insertScreen = $pdo->prepare('INSERT INTO screens (screen_id, screen_name) VALUES (?, ?)');
-    foreach (text_master_file_rows('screens') as [$screenId, $screenName]) {
-        $insertScreen->execute([$screenId, $screenName]);
+    $insertScreen = $pdo->prepare('INSERT INTO screens (screen_id) VALUES (?)');
+    foreach (text_master_file_rows('screens') as [$screenId]) {
+        $insertScreen->execute([$screenId]);
     }
     $insertItem = $pdo->prepare('INSERT INTO screen_items (screen_id, item_id, item_text) VALUES (?, ?, ?)');
     $itemCount = 0;
