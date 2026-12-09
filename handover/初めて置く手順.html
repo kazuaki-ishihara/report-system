@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>月次報告システム サイトを新しい DB で置く手順</title>
+<!-- このファイルは docs/handover/初めて置く手順.txt から tools/lib/checklist_html.py で作る。手で直さない -->
+<style>
+:root { --ink:#1f2328; --muted:#59636e; --line:#d0d7de; --bg:#f6f8fa; --ok:#1a7f37; --okbg:#e6f4ea; --warn:#9a6700; --warnbg:#fff8c5; --ng:#cf222e; --ngbg:#ffebe9; --accent:#0969da; }
+* { box-sizing: border-box; }
+body { margin:0; font-family: "Noto Sans CJK JP","Noto Sans JP","Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif; color:var(--ink); background:#fff; line-height:1.75; font-size:16px; }
+header.bar { position:sticky; top:0; z-index:10; background:#fff; border-bottom:1px solid var(--line); padding:10px 20px; display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; }
+header.bar h1 { font-size:17px; margin:0; flex:1 1 360px; }
+.overall { flex:1 1 280px; display:flex; align-items:center; gap:10px; }
+.meter { flex:1; height:12px; background:var(--bg); border:1px solid var(--line); border-radius:6px; overflow:hidden; }
+.meter > span { display:block; height:100%; width:0; background:var(--ok); transition:width .2s; }
+.overall-text { font-weight:bold; white-space:nowrap; }
+.tools button, .report-box button { font:inherit; font-size:14px; padding:4px 12px; border:1px solid var(--line); background:#fff; border-radius:6px; cursor:pointer; }
+.tools button:hover, .report-box button:hover { background:var(--bg); }
+main { max-width:980px; margin:0 auto; padding:16px 20px 80px; }
+section { margin:18px 0; padding:4px 20px 14px; border:1px solid var(--line); border-radius:10px; }
+section.intro { border:none; padding:0; }
+section.danger { border-color:var(--ng); background:var(--ngbg); }
+section.caution { border-color:var(--warn); background:var(--warnbg); }
+section.done { border-color:var(--ok); }
+section.done h2 .section-title::before { content:"✓ "; color:var(--ok); }
+h2 { font-size:19px; margin:14px 0 8px; display:flex; flex-wrap:wrap; gap:8px; align-items:baseline; }
+h3 { font-size:16px; margin:18px 0 6px; padding-left:8px; border-left:4px solid var(--accent); }
+p { margin:6px 0; }
+p.stop, li.stop { color:var(--ng); font-weight:bold; }
+code { font-family:"Noto Sans Mono CJK JP","DejaVu Sans Mono",Consolas,monospace; font-size:.92em; background:var(--bg); border:1px solid var(--line); border-radius:4px; padding:0 4px; word-break:break-all; }
+a code { color:var(--accent); }
+.progress-mini { font-size:13px; font-weight:normal; color:var(--muted); }
+.progress-mini.complete { color:var(--ok); font-weight:bold; }
+label.check { display:flex; gap:10px; align-items:flex-start; padding:8px 10px; margin:4px 0; border-radius:8px; cursor:pointer; border:1px solid transparent; }
+label.check:hover { background:var(--bg); }
+label.check input[type=checkbox] { position:absolute; opacity:0; width:1px; height:1px; }
+label.check .box { flex:0 0 24px; height:24px; margin-top:2px; border:2px solid var(--muted); border-radius:5px; background:#fff; display:flex; align-items:center; justify-content:center; }
+label.check input:checked + .box { background:var(--ok); border-color:var(--ok); }
+label.check input:checked + .box::after { content:"✓"; color:#fff; font-weight:bold; font-size:17px; line-height:1; }
+label.check input:focus-visible + .box { outline:3px solid var(--accent); outline-offset:2px; }
+label.check.checked { background:var(--okbg); }
+label.check.checked .check-body { color:var(--muted); }
+label.check.stop .check-body { }
+.check-body .more { margin-top:4px; color:inherit; font-size:15px; }
+label.check.next { border-color:var(--accent); box-shadow:0 0 0 2px rgba(9,105,218,.15); }
+ul.bullets { margin:6px 0; padding-left:22px; }
+.inline-form { margin-top:8px; cursor:default; }
+.form-block { border:1px dashed var(--line); border-radius:8px; padding:8px 12px; margin:8px 0; background:#fff; }
+.form-row { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:4px 0; }
+.form-label { font-weight:bold; }
+.form-input { font:inherit; font-size:15px; padding:3px 8px; border:1px solid var(--muted); border-radius:5px; background:#fffef5; }
+.form-input.wide { min-width:240px; flex:1 1 240px; }
+.form-input.narrow { width:7em; }
+textarea.form-input { width:100%; }
+.field-line { display:block; margin:8px 0; }
+.report-box { margin-top:12px; padding:10px 14px; background:var(--bg); border-radius:8px; }
+#report-text { width:100%; font-family:"Noto Sans Mono CJK JP","DejaVu Sans Mono",monospace; font-size:14px; margin-top:8px; }
+.toc-list { columns:2; column-gap:32px; margin:6px 0; }
+.note { color:var(--muted); font-size:14px; }
+#storage-warning { display:none; background:var(--ngbg); color:var(--ng); padding:8px 20px; font-weight:bold; }
+@media (max-width:700px) { .toc-list { columns:1; } main { padding:10px; } section { padding:4px 12px 12px; } }
+@media print {
+  header.bar { position:static; }
+  .tools, .report-box button { display:none; }
+  section { break-inside:auto; }
+  label.check { break-inside:avoid; }
+}
+</style>
+</head>
+<body>
+<header class="bar">
+  <h1>月次報告システム サイトを新しい DB で置く手順</h1>
+  <div class="overall"><div class="meter"><span id="overall-meter"></span></div><span class="overall-text" id="overall-text">0 / 22</span></div>
+  <div class="tools"><button type="button" id="go-next">次の項目へ</button> <button type="button" id="print">印刷</button> <button type="button" id="reset">チェックをすべて外す</button></div>
+</header>
+<div id="storage-warning">このブラウザーでは、チェックと書いた中身が残りません（閉じると消えます）。閉じずに最後まで進めるか、記入用紙を紙に写してください。</div>
+<main>
+<section class="intro"><p class="">サイトを初めて置く手順です。今あるサイトを新しい DB で置き直すときも、この手順で行います。<br>サーバーでコマンドは流しません。ブラウザー、FTP の道具、手元の「ファイル」の画面で行います。<br>上から順に進めて、□ をクリックしてチェックを付けてください（チェックはこのブラウザーに残ります。閉じても続きから進められます）。<br>書いてあるとおりにならないときは、そこで止めて「6. うまくいかないとき」を見てください。</p>
+<p class="">所要時間の目安: 30 分</p></section>
+<section id="s1" class="step"><h2><span class="section-title">置く場所</span> <span class="progress-mini" data-progress-of="s1"></span></h2><p class="">「<code>~/</code>」は、FTP の道具でサーバーにつないだときに最初に出るフォルダーです。</p>
+<p class="">サイト  公開のフォルダー             app のフォルダー             URL<br>本番    <code>~/www/report-system/</code>         <code>~/report-system/main/app/</code>    <a href="https://toyama-mai.sakura.ne.jp/report-system/" target="_blank" rel="noopener"><code>https://toyama-mai.sakura.ne.jp/report-system/</code></a><br>デモ    <code>~/www/report-system_onion/</code>   <code>~/report-system/onion/app/</code>   <a href="https://toyama-mai.sakura.ne.jp/report-system_onion/" target="_blank" rel="noopener"><code>https://toyama-mai.sakura.ne.jp/report-system_onion/</code></a></p>
+<p class="">公開のフォルダーの名前で、app のフォルダーの場所が決まります。<br>どちらのフォルダーも、名前を表のとおりにしてください。<br>この手順書の例はデモのサイトです。本番のときは、表の本番の行に読み替えてください。</p></section>
+<section id="s2" class="step danger"><h2><span class="section-title">0. やってはいけないこと</span> <span class="progress-mini" data-progress-of="s2"></span></h2><ul class="bullets">
+<li class="">app のフォルダーを公開のフォルダーの中に置くこと</li>
+<li class="">公開のフォルダーを、app のフォルダーより先に上げること（3 の順番を守る）</li>
+<li class="">サーバーに config.local.php を作ること（手元の検証だけで使う設定です）</li>
+<li class="">サイトの URL を利用者に知らせてから 4 を行うこと（最初に登録した人が課長になります）</li>
+<li class="">2 で名前を変えたフォルダーを消すこと（前の DB が入っています）</li>
+</ul></section>
+<section id="s3" class="step"><h2><span class="section-title">1. 用意する</span> <span class="progress-mini" data-progress-of="s3"></span></h2><label class="check"><input type="checkbox" data-key="check:91264cb0b1"><span class="box"></span><span class="check-body">1-1 GitHub で dev_src_onion のブランチを開き、「Code」→「Download ZIP」で zip を落とす</span></label>
+<label class="check"><input type="checkbox" data-key="check:a3505f9d50"><span class="box"></span><span class="check-body">1-2 落とした zip を展開する<div class="more">&nbsp;&nbsp;&nbsp;→ app、public、handover の 3 つのフォルダーがあります</div></span></label>
+<label class="check"><input type="checkbox" data-key="check:e385dd7bb9"><span class="box"></span><span class="check-body">1-3 GitHub の画面で、いちばん新しいコミットの番号（英数字 7 文字）を、記入用紙の「版」に書く</span></label>
+<label class="check"><input type="checkbox" data-key="check:c5d673392a"><span class="box"></span><span class="check-body">1-4 手元の「ファイル」の画面で Ctrl + H を押し、「.」で始まるファイルを見えるようにする</span></label>
+<label class="check"><input type="checkbox" data-key="check:c041875367"><span class="box"></span><span class="check-body">1-5 展開した public の中と app の中に、それぞれ「.htaccess」があることを確かめる</span></label>
+<label class="check"><input type="checkbox" data-key="check:3403bb0a95"><span class="box"></span><span class="check-body">1-6 FTP の道具で、「.」で始まるファイルを見えるようにする<div class="more">&nbsp;&nbsp;&nbsp;（道具の設定の「隠しファイルを表示する」を入れる）</div></span></label></section>
+<section id="s4" class="step"><h2><span class="section-title">2. 前のサイトを残す（今あるサイトを置き直すときだけ）</span> <span class="progress-mini" data-progress-of="s4"></span></h2><p class="">初めて置くとき（公開のフォルダーがサーバーに無いとき）は、3 へ進んでください。</p>
+<label class="check"><input type="checkbox" data-key="check:f806d317c9"><span class="box"></span><span class="check-body">2-1 公開のフォルダーの名前の頭に「old_&lt;今日の日付&gt;_」を付ける<div class="more">&nbsp;&nbsp;&nbsp;例: <code>~/www/report-system_onion/</code> → <code>~/www/old_20261210_report-system_onion/</code><br>&nbsp;&nbsp;&nbsp;→ 前のサイトは開かなくなります</div></span></label>
+<label class="check"><input type="checkbox" data-key="check:5fbb84b55e"><span class="box"></span><span class="check-body">2-2 app のフォルダーの 1 つ上のフォルダーの名前の頭に、同じく「old_&lt;今日の日付&gt;_」を付ける<div class="more">&nbsp;&nbsp;&nbsp;例: <code>~/report-system/onion/</code> → <code>~/report-system/old_20261210_onion/</code><br>&nbsp;&nbsp;&nbsp;→ 前の DB は、この中の app/data/ に残ります</div></span></label>
+<label class="check"><input type="checkbox" data-key="check:b0b38912b3"><span class="box"></span><span class="check-body">2-3 2-1 と 2-2 の新しい名前を、記入用紙の「残したフォルダー」に書く</span></label></section>
+<section id="s5" class="step"><h2><span class="section-title">3. 上げる（app のフォルダーが先、公開のフォルダーが後）</span> <span class="progress-mini" data-progress-of="s5"></span></h2><label class="check"><input type="checkbox" data-key="check:999ae203a5"><span class="box"></span><span class="check-body">3-1 app のフォルダーの 1 つ上のフォルダーを作る<div class="more">&nbsp;&nbsp;&nbsp;例: <code>~/report-system/onion/</code><br>&nbsp;&nbsp;&nbsp;（<code>~/report-system/</code> が無いときは、先にそれを作る）</div></span></label>
+<label class="check"><input type="checkbox" data-key="check:1a62d83e18"><span class="box"></span><span class="check-body">3-2 展開した app のフォルダーを、3-1 のフォルダーの中に、フォルダーごと上げる<div class="more">&nbsp;&nbsp;&nbsp;→ <code>~/report-system/onion/app/</code> ができます</div></span></label>
+<label class="check"><input type="checkbox" data-key="check:b3f25cbee6"><span class="box"></span><span class="check-body">3-3 サーバーの app のフォルダーの中に「.htaccess」があることを確かめる</span></label>
+<label class="check"><input type="checkbox" data-key="check:850ff55249"><span class="box"></span><span class="check-body">3-4 公開のフォルダーを作る<div class="more">&nbsp;&nbsp;&nbsp;例: <code>~/www/report-system_onion/</code></div></span></label>
+<label class="check"><input type="checkbox" data-key="check:4672b8f771"><span class="box"></span><span class="check-body">3-5 展開した public のフォルダーの「中身」を、公開のフォルダーに上げる<div class="more">&nbsp;&nbsp;&nbsp;（public というフォルダーは、サーバーに作りません）</div></span></label>
+<label class="check"><input type="checkbox" data-key="check:c4a3c7adf8"><span class="box"></span><span class="check-body">3-6 サーバーの公開のフォルダーの中に、「.htaccess」「_boot.php」「login.php」「setup.php」があることを確かめる</span></label></section>
+<section id="s6" class="step"><h2><span class="section-title">4. 最初の課長を登録する（3 が終わったらすぐ）</span> <span class="progress-mini" data-progress-of="s6"></span></h2><label class="check"><input type="checkbox" data-key="check:d696fe9a39"><span class="box"></span><span class="check-body">4-1 ブラウザーでサイトの URL を開く<div class="more">&nbsp;&nbsp;&nbsp;→ 「最初の課長の登録」の画面が出ます<br>&nbsp;&nbsp;&nbsp;（ログインの画面が出たときは、もう課長がいます。止めて「6. うまくいかないとき」を見てください）</div></span></label>
+<label class="check"><input type="checkbox" data-key="check:36fc77a7e6"><span class="box"></span><span class="check-body">4-2 ログイン ID、名前、パスワード（2 回）を入れて、「登録する」を押す<div class="more">&nbsp;&nbsp;&nbsp;→ ホームが出ます。登録した人が課長です</div></span></label>
+<label class="check"><input type="checkbox" data-key="check:159dad93d7"><span class="box"></span><span class="check-body">4-3 ログイン ID を記入用紙に書く（パスワードは書かない）</span></label></section>
+<section id="s7" class="step"><h2><span class="section-title">5. 確かめる</span> <span class="progress-mini" data-progress-of="s7"></span></h2><label class="check"><input type="checkbox" data-key="check:cfcc603217"><span class="box"></span><span class="check-body">5-1 「ログアウト」を押し、4-2 のログイン ID とパスワードでログインできる</span></label>
+<label class="check"><input type="checkbox" data-key="check:51fde187c9"><span class="box"></span><span class="check-body">5-2 サイトの URL のうしろに「setup.php」を付けて開く<div class="more">&nbsp;&nbsp;&nbsp;例: <a href="https://toyama-mai.sakura.ne.jp/report-system_onion/setup.php" target="_blank" rel="noopener"><code>https://toyama-mai.sakura.ne.jp/report-system_onion/setup.php</code></a><br>&nbsp;&nbsp;&nbsp;→ ログインの画面になります</div></span></label>
+<label class="check"><input type="checkbox" data-key="check:8aa9f557d2"><span class="box"></span><span class="check-body">5-3 サイトの URL のうしろに「_boot.php」を付けて開く<div class="more">&nbsp;&nbsp;&nbsp;→ 「Forbidden」と出て、開けません</div></span></label>
+<label class="check"><input type="checkbox" data-key="check:f28c37eac4"><span class="box"></span><span class="check-body">5-4 サイトの URL の「https」を「http」に変えて開く<div class="more">&nbsp;&nbsp;&nbsp;→ 「https」の URL に変わります</div></span></label>
+<p class="">ここまでで終わりです。利用者の登録と使い方は、サイトのメニューの「マニュアル」を見てください。</p></section>
+<section id="s8" class="step caution"><h2><span class="section-title">6. うまくいかないとき</span> <span class="progress-mini" data-progress-of="s8"></span></h2><ul class="bullets">
+<li class="">「503 Service Unavailable」とだけ出る<div class="more">&nbsp;app のフォルダーが見つかりません。フォルダーの場所と名前を、「置く場所」の表と見比べてください。</div></li>
+<li class="">文字だけの崩れた画面が出る<div class="more">&nbsp;公開のフォルダーに css と js のフォルダーがあるかを確かめてください。</div></li>
+<li class="">4-1 で「最初の課長の登録」ではなく、ログインの画面が出る<div class="more">&nbsp;app のフォルダーの中に、前の DB（data/reports.sqlite）が残っています。<br>&nbsp;2 を行ったか、app のフォルダーが 3-1 で新しく作ったものかを確かめてください。<br>&nbsp;新しい DB で始めるときは、サーバーの app のフォルダーの中の data フォルダーの名前の頭に「old_&lt;今日の日付&gt;_」を付けてから、4-1 をやり直してください。</div></li>
+<li class="">「ただいま利用できません」と出る<div class="more">&nbsp;上げたファイルが欠けていることがあります。3 をやり直してください（3 で作った 2 つのフォルダーを消してから、もう一度上げる）。</div></li>
+<li class="">前のサイトに戻すとき（2 を行ったときだけ）<div class="more">&nbsp;1. 3 で作った 2 つのフォルダーの名前の頭に「failed_&lt;今日の日付&gt;_」を付ける<br>&nbsp;2. 2 で付けた「old_&lt;今日の日付&gt;_」を外して、もとの名前に戻す</div></li>
+</ul></section>
+<section id="s9" class="form-section"><h2>記入用紙</h2><p class="note">ここに書いた中身は、手順の中の同じ欄と同じです（どちらに書いても両方に出ます）。</p><div class="form-block" data-form-label="作業の日"><div class="form-row"><span class="form-text">作業の日</span><input type="text" class="form-input wide" data-key="field:e0717073a8" aria-label="作業の日 作業の日"></div><div class="form-row form-label">サイト              本番 ／ デモ</div><div class="form-row"><span class="form-text">版（1-3）</span><input type="text" class="form-input wide" data-key="field:aee75ee0ad" aria-label="作業の日 版（1-3）"></div><div class="form-row form-label">残したフォルダー（2-3）</div><div class="form-row"><span class="form-text">~/www/</span><input type="text" class="form-input wide" data-key="field:30c4a61102" aria-label="作業の日 ~/www/"></div><div class="form-row"><span class="form-text">~/report-system/</span><input type="text" class="form-input wide" data-key="field:41b96427b3" aria-label="作業の日 ~/report-system/"></div><div class="form-row form-label">課長のログイン ID（4-3）</div><div class="form-row"><input type="text" class="form-input wide" data-key="field:7f0b89fa65" aria-label="作業の日 ____________________"></div></div></section>
+</main>
+<script>
+(function () {
+  "use strict";
+  var STORAGE_KEY = "checklist:f9c5e8b2b6";
+  var state = {};
+  var canStore = true;
+  try {
+    state = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || "{}") || {};
+    window.localStorage.setItem(STORAGE_KEY + ":probe", "1");
+    window.localStorage.removeItem(STORAGE_KEY + ":probe");
+  } catch (error) {
+    canStore = false;
+    document.getElementById("storage-warning").style.display = "block";
+  }
+  function save() {
+    if (!canStore) { return; }
+    try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (error) { document.getElementById("storage-warning").style.display = "block"; }
+  }
+  var checkboxList = Array.prototype.slice.call(document.querySelectorAll('label.check input[type=checkbox]'));
+  var inputList = Array.prototype.slice.call(document.querySelectorAll('.form-input[data-key]'));
+
+  function refresh() {
+    var doneCount = 0;
+    var firstOpen = null;
+    checkboxList.forEach(function (box) {
+      var label = box.closest("label.check");
+      label.classList.toggle("checked", box.checked);
+      label.classList.remove("next");
+      if (box.checked) { doneCount += 1; } else if (!firstOpen) { firstOpen = label; }
+    });
+    if (firstOpen) { firstOpen.classList.add("next"); }
+    var total = checkboxList.length;
+    document.getElementById("overall-text").textContent = doneCount + " / " + total + (doneCount === total && total > 0 ? "　すべて済み" : "");
+    document.getElementById("overall-meter").style.width = (total ? (doneCount * 100 / total) : 0) + "%";
+    Array.prototype.forEach.call(document.querySelectorAll("section[id]"), function (section) {
+      var boxes = section.querySelectorAll('label.check input[type=checkbox]');
+      if (!boxes.length) { return; }
+      var done = Array.prototype.filter.call(boxes, function (box) { return box.checked; }).length;
+      section.classList.toggle("done", done === boxes.length);
+      Array.prototype.forEach.call(document.querySelectorAll('[data-progress-of="' + section.id + '"]'), function (mark) {
+        mark.textContent = done + " / " + boxes.length + (done === boxes.length ? " 済み" : "");
+        mark.classList.toggle("complete", done === boxes.length);
+      });
+    });
+  }
+
+  checkboxList.forEach(function (box) {
+    box.checked = state[box.dataset.key] === true;
+    box.addEventListener("change", function () {
+      if (box.checked) { state[box.dataset.key] = true; } else { delete state[box.dataset.key]; }
+      save();
+      refresh();
+    });
+  });
+  inputList.forEach(function (input) {
+    var key = input.dataset.key;
+    if (typeof state[key] === "string") { input.value = state[key]; }
+    input.addEventListener("input", function () {
+      state[key] = input.value;
+      inputList.forEach(function (other) { if (other !== input && other.dataset.key === key) { other.value = input.value; } });
+      save();
+    });
+    // 欄をクリックしたときに、項目のチェックが切り替わらないようにする
+    input.addEventListener("click", function (event) { event.stopPropagation(); });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll(".inline-form"), function (box) {
+    box.addEventListener("click", function (event) { event.preventDefault(); event.stopPropagation(); var target = event.target; if (target.classList && target.classList.contains("form-input")) { target.focus(); } });
+  });
+
+  document.getElementById("go-next").addEventListener("click", function () {
+    var next = document.querySelector("label.check.next");
+    if (next) { next.scrollIntoView({ block: "center" }); next.querySelector("input").focus(); }
+  });
+  document.getElementById("print").addEventListener("click", function () { window.print(); });
+  document.getElementById("reset").addEventListener("click", function () {
+    if (!window.confirm("チェックをすべて外します。記入用紙に書いた中身は消しません。よろしいですか。")) { return; }
+    checkboxList.forEach(function (box) { box.checked = false; delete state[box.dataset.key]; });
+    save();
+    refresh();
+  });
+
+  function formText() {
+    var lineList = [];
+    Array.prototype.forEach.call(document.querySelectorAll(".form-section .form-block"), function (block) {
+      Array.prototype.forEach.call(block.querySelectorAll(".form-row"), function (row) {
+        var text = "";
+        Array.prototype.forEach.call(row.childNodes, function (node) {
+          if (node.classList && node.classList.contains("form-input")) { text += "［" + (node.value.trim() || "未記入") + "］"; }
+          else { text += node.textContent + " "; }
+        });
+        lineList.push(text.replace(/\s+/g, " ").trim());
+      });
+      lineList.push("");
+    });
+    return lineList.join("\n");
+  }
+  var makeButton = document.getElementById("make-report");
+  if (makeButton) {
+    makeButton.addEventListener("click", function () {
+      var finished = (state["report:finished"] || "").trim() || "未記入";
+      var trouble = (state["report:trouble"] || "").trim() || "未記入";
+      var doneCount = checkboxList.filter(function (box) { return box.checked; }).length;
+      document.getElementById("report-text").value =
+        document.title + " の作業の報告\n\n終わった日時: " + finished + "\nチェックした項目: " + doneCount + " / " + checkboxList.length +
+        "\n\n記入用紙\n" + formText() + "\n書いてあるとおりにならなかったところ:\n" + trouble + "\n";
+    });
+    document.getElementById("copy-report").addEventListener("click", function () {
+      var area = document.getElementById("report-text");
+      if (!area.value) { makeButton.click(); }
+      area.focus();
+      area.select();
+      var result = document.getElementById("copy-result");
+      var done = function (ok) { result.textContent = ok ? "写しました。メールなどに貼り付けてください。" : "写せませんでした。上の文を選んで写してください。"; };
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(area.value).then(function () { done(true); }, function () { done(document.execCommand("copy")); });
+      } else {
+        done(document.execCommand("copy"));
+      }
+    });
+  }
+  refresh();
+})();
+</script>
+</body>
+</html>

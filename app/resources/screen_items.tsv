@@ -115,6 +115,13 @@ G01	login_id	ログイン ID
 G01	password	パスワード
 G01	submit	ログイン
 G01	title	ログイン
+G02	display_name	名前
+G02	lead	課長のアカウントを作ります。作ったあとは、この画面は出ません。
+G02	login_id	ログイン ID
+G02	password	パスワード（{min} 文字以上）
+G02	password_confirm	パスワード（確認）
+G02	submit	登録する
+G02	title	最初の課長の登録
 G03	answered_comments	回答ありのコメント
 G03	close_date_label	締め日:
 G03	comment_list_link	コメントの一覧

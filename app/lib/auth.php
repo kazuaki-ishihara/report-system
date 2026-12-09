@@ -20,6 +20,16 @@ function auth_find_user(string $loginId): ?array
     return db_one('SELECT * FROM users WHERE login_id = ?', [$loginId]);
 }
 
+function setup_has_users_table(): bool
+{
+    return db_val("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'users'") !== null;
+}
+
+function setup_is_needed(): bool
+{
+    return !setup_has_users_table() || db_val('SELECT 1 FROM users LIMIT 1') === null;
+}
+
 function auth_dummy_verify(string $password): void
 {
     static $dummy = null;

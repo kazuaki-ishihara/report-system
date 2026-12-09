@@ -7,7 +7,7 @@ $appDir = dirname(__DIR__);
 $config = [
     'db_path'   => $appDir . '/data/reports.sqlite',
     'log_dir'   => $appDir . '/logs',
-    'base_path' => '/report-system',
+    'base_path' => '/' . ($GLOBALS['APP_SITE_NAME'] ?? 'report-system'),
     'https'     => true,
 
     'session_keep_days'     => 30,

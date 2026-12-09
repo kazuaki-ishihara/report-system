@@ -1,6 +1,7 @@
 screen_id	screen_name
 G00	共通
 G01	ログイン
+G02	最初の課長の登録
 G03	ホーム
 G04	報告の作成
 G05	報告の詳細

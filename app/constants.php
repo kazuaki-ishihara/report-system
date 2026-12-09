@@ -38,6 +38,7 @@ const PATH_REPORTS_PROXY_EDIT = '/reports/proxy_edit.php';
 const PATH_REPORTS_SAVE = '/reports/save.php';
 const PATH_REPORTS_SEARCH = '/reports/search.php';
 const PATH_REPORTS_VIEW = '/reports/view.php';
+const PATH_SETUP = '/setup.php';
 const PATH_STATUS_COMPARE = '/status/compare.php';
 const PATH_STATUS_INDEX = '/status/index.php';
 

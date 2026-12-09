@@ -3,6 +3,9 @@
 declare(strict_types=1);
 
 page_start(['auth' => 'none']);
+if (setup_is_needed()) {
+    redirect(PATH_SETUP);
+}
 housekeeping_daily();
 
 if (($_SESSION['stage'] ?? '') === 'full' && session_user() !== null) {
