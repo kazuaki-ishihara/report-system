@@ -119,9 +119,9 @@ $renderField = function (array $field) use ($values, $changedKeys, $isOwner, $re
         $html .= ' <span class="tag tag-changed">' . h(t('G05', 'updated_tag')) . '</span>';
     }
     $html .= '</div><div class="view-value">';
-    $html .= form_display_html($field, $fieldValue['value']);
+    $html .= form_display_html($fieldValue['value']);
     $html .= '</div>';
-    $html .= report_previous_value_html($previousComparison, $field, (string) ($fieldValue['value'] ?? ''));
+    $html .= report_previous_value_html($previousComparison, $field, $fieldValue['value']);
     $html .= $renderThreads((int) $field['id']);
     return $html . '</div>';
 };

@@ -24,14 +24,14 @@ function page_department(array $departmentById): int
     return $departmentId;
 }
 
-function render(string $template, array $vars = [], bool $withLayout = true): void
+function render(string $template, array $vars): void
 {
     $adminSectionPath = ADMIN_SECTION_PATH_BY_TEMPLATE[$template] ?? null;
     $user = $vars['user'] ?? null;
     view_render($template, $vars, [
         'adminSectionPath' => $adminSectionPath,
         'screenHelpText'   => $user !== null ? screen_help_text($template) : '',
-    ], $withLayout);
+    ]);
 }
 
 function page_start(array $opt = []): ?array

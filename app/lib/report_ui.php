@@ -16,12 +16,12 @@ function report_previous_value_html(array $comparison, array $field, string $cur
     if ($previousValue === $currentValue) {
         return '';
     }
-    $previousDisplayHtml = $previousValue === '' ? '<span class="muted">' . h(t('G00', 'empty_value')) . '</span>' : form_display_html($previousField, $previousValue);
+    $previousDisplayHtml = $previousValue === '' ? '<span class="muted">' . h(t('G00', 'empty_value')) . '</span>' : form_display_html($previousValue);
     return '<div class="previous-value"><span class="tag tag-changed">' . h(t('G04', 'changed_from_previous')) . '</span> '
         . h(t('G04', 'previous_period_label', ['period' => $comparison['previousPeriodLabel']])) . ' ' . $previousDisplayHtml . '</div>';
 }
 
-function report_edit_render(array $user, string $period, ?array $report, array $fields, array $state, array $errors, array $notices = [], ?array $proxyContext = null): void
+function report_edit_render(array $user, string $period, ?array $report, array $fields, array $state, array $errors, array $notices, ?array $proxyContext = null): void
 {
     $isDraft = $report === null || $report['status'] === REPORT_STATUS_DRAFT;
     $ownerUserId = $proxyContext !== null ? (int) $proxyContext['owner']['id'] : (int) $user['id'];

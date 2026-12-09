@@ -120,7 +120,7 @@ function form_input_html(array $field, string $value, string $name, string $id, 
     return $html . '</div>';
 }
 
-function form_display_html(array $field, string $value): string
+function form_display_html(string $value): string
 {
     if ($value === '') {
         return '<span class="muted">—</span>';

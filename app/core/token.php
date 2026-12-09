@@ -12,7 +12,7 @@ function make_temp_password(): string
     return $password;
 }
 
-function random_token(int $bytes = CSRF_TOKEN_BYTES): string
+function random_token(int $bytes): string
 {
     return bin2hex(random_bytes($bytes));
 }

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-function compare_dataset(int $deptId, string $fromPeriod, string $toPeriod, bool $withValues, ?array $viewer = null): array
+function compare_dataset(int $deptId, string $fromPeriod, string $toPeriod, bool $withValues, array $viewer): array
 {
     $reports = db_all(
         "SELECT r.*, u.display_name FROM report_records r JOIN users u ON u.id = r.user_id
@@ -10,11 +10,9 @@ function compare_dataset(int $deptId, string $fromPeriod, string $toPeriod, bool
           ORDER BY r.period, u.display_name",
         [$deptId, $fromPeriod, $toPeriod]
     );
-    if ($viewer !== null) {
-        $reports = array_values(array_filter($reports, function (array $reportRow) use ($viewer): bool {
-            return can_view_report($viewer, $reportRow);
-        }));
-    }
+    $reports = array_values(array_filter($reports, function (array $reportRow) use ($viewer): bool {
+        return can_view_report($viewer, $reportRow);
+    }));
     $columns = [];
     foreach (form_template_fields() as $field) {
         $columns[] = $field;

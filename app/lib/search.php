@@ -42,7 +42,7 @@ function search_reports(array $viewer, array $condition): array
         }
         $matchList = [];
         if ($keywordText !== '') {
-            $matchList = search_keyword_matches($viewer, $candidateReport, $normalizedKeywordText, $searchableFieldIdSet);
+            $matchList = search_keyword_matches($candidateReport, $normalizedKeywordText, $searchableFieldIdSet);
             if (!$matchList) {
                 continue;
             }
@@ -61,7 +61,7 @@ function search_reports(array $viewer, array $condition): array
     return $searchResult;
 }
 
-function search_keyword_matches(array $viewer, array $report, string $normalizedKeywordText, array $searchableFieldIdSet): array
+function search_keyword_matches(array $report, string $normalizedKeywordText, array $searchableFieldIdSet): array
 {
     $reportId = (int) $report['id'];
     $fieldById = [];
@@ -71,10 +71,10 @@ function search_keyword_matches(array $viewer, array $report, string $normalized
     $matchList = [];
     foreach (report_values($reportId) as $fieldId => $storedValue) {
         $field = $fieldById[(int) $fieldId] ?? null;
-        if ($field === null || !isset($searchableFieldIdSet[(int) $fieldId]) || $storedValue['value'] === null || $storedValue['value'] === '') {
+        if ($field === null || !isset($searchableFieldIdSet[(int) $fieldId]) || $storedValue['value'] === '') {
             continue;
         }
-        $searchedText = (string) $storedValue['value'];
+        $searchedText = $storedValue['value'];
         $matchPosition = mb_strpos(text_normalize($searchedText), $normalizedKeywordText, 0, TEXT_ENCODING);
         if ($matchPosition === false) {
             continue;

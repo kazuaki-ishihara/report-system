@@ -18,7 +18,7 @@ function text_problem(string $value, int $maxLength, bool $allowNewline): ?strin
     return null;
 }
 
-function text_error(string $value, string $label, int $maxLength, bool $required, bool $allowNewline = false): ?string
+function text_error(string $value, string $label, int $maxLength, bool $required, bool $allowNewline): ?string
 {
     if ($required && $value === '') {
         return msg('error.text_required', ['label' => $label]);
@@ -49,7 +49,7 @@ function str_len(string $inputText): int
     return (int) preg_match_all(PATTERN_ANY_CHARACTER, $inputText);
 }
 
-function has_control_chars(string $inputText, bool $allowNewline = false): bool
+function has_control_chars(string $inputText, bool $allowNewline): bool
 {
     $pattern = $allowNewline ? '/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/' : PATTERN_CONTROL_CHARACTER;
     return preg_match($pattern, $inputText) === 1;

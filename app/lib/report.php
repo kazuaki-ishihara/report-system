@@ -78,7 +78,7 @@ function report_previous_comparison(array $viewer, int $ownerUserId, string $per
         $comparison['previousFieldById'][(int) $previousField['id']] = $previousField;
     }
     foreach (report_values($previousReportId) as $fieldId => $storedValue) {
-        $comparison['previousValueByFieldId'][(int) $fieldId] = (string) ($storedValue['value'] ?? '');
+        $comparison['previousValueByFieldId'][(int) $fieldId] = $storedValue['value'];
     }
     return $comparison;
 }
@@ -94,7 +94,7 @@ function report_edit_state_from_report(array $report): array
 {
     $state = ['report' => [], 'carry_from' => $report['copied_from_id'] ?? null];
     foreach (report_values((int) $report['id']) as $fieldId => $storedValue) {
-        $state['report'][$fieldId] = (string) ($storedValue['value'] ?? '');
+        $state['report'][$fieldId] = $storedValue['value'];
     }
     return $state;
 }

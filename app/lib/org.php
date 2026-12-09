@@ -16,7 +16,7 @@ function main_department_id(): int
     return (int) main_department()['id'];
 }
 
-function department_teams_of(int $departmentId, bool $isActiveOnly = true): array
+function department_teams_of(int $departmentId, bool $isActiveOnly): array
 {
     return db_all('SELECT * FROM department_teams WHERE department_id = ?' . ($isActiveOnly ? ' AND is_active = 1' : '') . ' ORDER BY sort_order, id', [$departmentId]);
 }
