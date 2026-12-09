@@ -99,23 +99,12 @@ function report_edit_state_from_report(array $report): array
     return $state;
 }
 
-const REPORT_PROXY_REASON_MAX_LENGTH = 200;
-
 function report_proxy_can_edit(array $user, array $report): bool
 {
     if ((int) $report['user_id'] === (int) $user['id'] || $report['deleted_at'] !== null || !in_array($report['status'], ['submitted', 'confirmed'], true)) {
         return false;
     }
     return reviewer_can_see_report((int) $user['id'], $report, true);
-}
-
-function report_proxy_edits_by_revision(int $reportId): array
-{
-    $proxyEditByRevision = [];
-    foreach (db_all('SELECT p.revision, p.reason, p.created_at, u.display_name AS actor_name FROM report_proxy_edits p JOIN users u ON u.id = p.actor_id WHERE p.report_id = ? ORDER BY p.id', [$reportId]) as $proxyEditRow) {
-        $proxyEditByRevision[(int) $proxyEditRow['revision']] = ['actor_name' => (string) $proxyEditRow['actor_name'], 'reason' => (string) $proxyEditRow['reason'], 'created_at' => (string) $proxyEditRow['created_at']];
-    }
-    return $proxyEditByRevision;
 }
 
 function report_status_label(?string $status): string

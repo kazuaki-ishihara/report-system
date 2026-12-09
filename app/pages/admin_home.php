@@ -49,8 +49,7 @@ if (is_post()) {
 
 $cardList = [];
 foreach ($adminMenuItemList as $adminMenuItem) {
-    [$sectionPath, $sectionLabel] = $adminMenuItem;
-    $cardGroupLabel = $adminMenuItem[3] !== '' ? $adminMenuItem[3] : $adminMenuItem[2];
+    [$sectionPath, $sectionLabel, $cardGroupLabel] = $adminMenuItem;
     $statusList = [];
     $descriptionText = '';
     if ($sectionPath === '/admin/fields.php') {

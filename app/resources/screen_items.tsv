@@ -69,17 +69,16 @@ G00	menu.item.trash	削除データ
 G00	menu.phrase.account	パスワードの設定
 G00	menu.phrase.comment_templates	コメントの定型文
 G00	menu.phrase.comments	コメント
+G00	menu.phrase.db_maint	DB の保守
 G00	menu.phrase.department	課の締め日・確認者
 G00	menu.phrase.export	報告の出力
 G00	menu.phrase.fields	報告の項目
 G00	menu.phrase.manual	マニュアル
 G00	menu.phrase.mine	月次報告
+G00	menu.phrase.org	組織とアカウント
 G00	menu.phrase.search	検索
 G00	menu.phrase.status	課の報告の提出状況
-G00	menu.subgroup.maint	保守
-G00	menu.subgroup.org	組織とアカウント
-G00	menu.subgroup_phrase.maint	システムの保守
-G00	menu.subgroup_phrase.org	組織とアカウント
+G00	menu.phrase.trash	削除データ
 G00	move_down	下へ
 G00	move_up	上へ
 G00	period_label	{year}年{month}月
@@ -171,7 +170,6 @@ G04	next	次へ
 G04	previous_period_label	{period}:
 G04	proxy_badge	課長の代理で直す
 G04	proxy_heading	{name} さんの{period}の報告
-G04	proxy_reason	直した理由（任意。{max} 文字まで。本人のホームと変更の履歴に出ます）
 G04	proxy_save	代理で保存
 G04	proxy_title	{name} さんの{period}の報告（課長の代理で直す）
 G04	report_heading	報告
@@ -206,8 +204,6 @@ G05	final_prefix	課長
 G05	heading	{name}さん {period}
 G05	help.report_view	報告とコメントを見ます。
 G05	history_summary	変更履歴（{count}件）
-G05	proxy_tag	課長の代理
-G05	reason_label	理由:
 G05	reopen	回答待ちに戻す
 G05	reply	返信
 G05	reply_and_resolve	返信・解決
@@ -494,42 +490,13 @@ G23	team_name_label	ラインの {line} の表示名
 G23	teams_note	課長代理ごとのラインを作ります。
 G23	title	課の管理
 G23	undecided	（未定）
-G28	col.columns	列の数
-G28	col.rows	行数
-G28	col.table	表
-G28	col.table_name	表の名前
-G28	db_file	DB のファイル
-G28	db_file_size	{size}（書き込みの途中のファイル -wal: {wal}）
-G28	event_line	{time} {kind}（{name}）
 G28	help.admin_db_maint	DB の形を新しくします。
-G28	journal_mode	ジャーナルの方式
 G28	maintenance_only_note	メンテナンス中にだけ行えます。
 G28	migrate_button	DB の形を新しくする
 G28	migrate_heading	DB の形を新しくする
 G28	migrate_note	版を上げたあとに押します。
 G28	migrated_heading	DB の形を新しくしました
 G28	no_changes	変える所はありませんでした（もう新しい形です）。
-G28	none	ありません。
-G28	pages	ページ
-G28	pages_value	{size} バイト × {count} ページ（空き {free} ページ）
-G28	recent_events	直近 7 日の保守の記録
-G28	reference_heading	DB の参考情報
-G28	reference_note	DB の大きさと、表ごとの行数です。
-G28	section.schema	DB の形
-G28	sqlite_version	SQLite の版
-G28	table.department_reviewers	課の確認者・課長
-G28	table.departments	課
-G28	table.report_field_comments	コメント
-G28	table.report_field_values	報告の値
-G28	table.report_fields	報告の項目
-G28	table.report_record_fields	報告の様式の控え
-G28	table.report_records	報告
-G28	table.report_reviews	チェック
-G28	table.report_status_history	報告の状態の履歴
-G28	table.report_value_history	報告の変更履歴
-G28	table.users	利用者
-G28	table_and_row_total	表の数・行の合計
-G28	table_and_row_total_value	{tables} 表・{rows} 行
 G28	title	DB の保守
 G28	your_password	あなたのパスワード
 G31	back_to_system	← システムに戻る

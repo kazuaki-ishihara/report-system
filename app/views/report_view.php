@@ -166,10 +166,7 @@ $renderField = function (array $f) use ($values, $changedKeys, $isOwner, $render
     <ul class="list">
       <?php foreach ($history as $hrow): ?>
         <li><span><?= h($fieldLabel[(int) $hrow['field_id']] ?? '') ?>: <?= h(mb_strimwidth((string) ($hrow['old_value'] ?? '?'), 0, 40, '…')) ?> → <?= h(mb_strimwidth((string) ($hrow['new_value'] ?? '?'), 0, 40, '…')) ?></span>
-          <span class="note"><?= h($hrow['author']) ?> <?= h(display_datetime($hrow['created_at'])) ?></span>
-          <?php $proxyEdit = $proxyEditByRevision[(int) $hrow['revision']] ?? null; if ($proxyEdit !== null && $proxyEdit['actor_name'] === (string) $hrow['author']): ?>
-            <span class="tag tag-open"><?= h(t('G05', 'proxy_tag')) ?></span><?php if ($proxyEdit['reason'] !== ''): ?><span class="note"><?= h(t('G05', 'reason_label')) ?> <?= h($proxyEdit['reason']) ?></span><?php endif; ?>
-          <?php endif; ?></li>
+          <span class="note"><?= h($hrow['author']) ?> <?= h(display_datetime($hrow['created_at'])) ?></span></li>
       <?php endforeach; ?>
     </ul>
   </details>

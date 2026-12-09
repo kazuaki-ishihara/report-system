@@ -90,7 +90,6 @@ render('report_view', [
     'changedKeys'   => $changedKeys,
     'threads'       => $threads,
     'history'       => $history,
-    'proxyEditByRevision' => report_proxy_edits_by_revision($id),
     'canProxyEdit'  => report_proxy_can_edit($user, $report),
     'canComment'    => $canComment,
     'next'          => isset($_GET['seq']) && $_GET['seq'] === '1',

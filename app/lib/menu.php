@@ -19,10 +19,9 @@ const MENU_GROUPS = ['home', 'report', 'review', 'department', 'system', 'help']
 
 const MENU_CARD_PHRASE_BY_PATH = [
     '/reports/mine.php', '/reports/comments.php', '/reports/search.php', '/status/index.php', '/export/index.php',
-    '/admin/department.php', '/admin/fields.php', '/admin/comment_templates.php', '/manual.php', '/account.php',
+    '/admin/department.php', '/admin/fields.php', '/admin/comment_templates.php', '/admin/org.php', '/admin/trash.php', '/admin/db_maint.php',
+    '/manual.php', '/account.php',
 ];
-
-const MENU_SUBGROUPS = ['org', 'maint'];
 
 const ADMIN_MENU_GROUPS = ['department', 'system'];
 
@@ -44,7 +43,7 @@ function menu_item_codes(array $user): array
     $isFinalReviewer = in_array(true, $isFinalByReviewerDepartmentId, true);
     $hasReportScreens = $user['department_id'] !== null || $isReviewer
         || db_val('SELECT 1 FROM report_records WHERE user_id = ? LIMIT 1', [$userId]) !== null;
-    $items = [['/index.php', 'home', 'home', '']];
+    $items = [['/index.php', 'home', 'home']];
     if ($hasReportScreens) {
         $items[] = ['/reports/mine.php', 'mine', 'report', ''];
         $items[] = ['/reports/comments.php', 'comments', 'report', ''];
@@ -62,16 +61,16 @@ function menu_item_codes(array $user): array
         $items[] = ['/admin/comment_templates.php', 'comment_templates', 'report', ''];
     }
     if ($canManageSystem) {
-        $items[] = ['/admin/org.php', 'org', 'system', 'org'];
-        $items[] = ['/admin/trash.php', 'trash', 'system', 'maint'];
-        $items[] = ['/admin/db_maint.php', 'db_maint', 'system', 'maint'];
+        $items[] = ['/admin/org.php', 'org', 'system'];
+        $items[] = ['/admin/trash.php', 'trash', 'system'];
+        $items[] = ['/admin/db_maint.php', 'db_maint', 'system'];
     }
     $items[] = ['/manual.php', 'manual', 'help', ''];
     $items[] = ['/account.php', 'account', 'help', ''];
     $adminItemCount = count(array_filter($items, function (array $menuItem): bool { return in_array($menuItem[2], ADMIN_MENU_GROUPS, true); }));
     foreach ($adminItemCount >= 2 ? $items : [] as $itemIndex => $menuItem) {
         if (in_array($menuItem[2], ADMIN_MENU_GROUPS, true)) {
-            array_splice($items, $itemIndex, 0, [['/admin/index.php', 'admin_home', $menuItem[2], '']]);
+            array_splice($items, $itemIndex, 0, [['/admin/index.php', 'admin_home', $menuItem[2]]]);
             break;
         }
     }
@@ -85,13 +84,8 @@ function menu_item_codes(array $user): array
 
 function menu_item_texts(array $menuItemCodes): array
 {
-    [$path, $labelCode, $groupCode, $subgroupCode] = $menuItemCodes;
-    return [
-        $path,
-        t('G00', 'menu.item.' . $labelCode),
-        t('G00', 'menu.group.' . $groupCode),
-        $subgroupCode === '' ? '' : t('G00', 'menu.subgroup.' . $subgroupCode),
-    ];
+    [$path, $labelCode, $groupCode] = $menuItemCodes;
+    return [$path, t('G00', 'menu.item.' . $labelCode), t('G00', 'menu.group.' . $groupCode)];
 }
 
 function menu_items(array $user): array
@@ -109,32 +103,18 @@ function admin_menu_items(array $user): array
 function menu_cards(array $user): array
 {
     $cardByGroup = [];
-    foreach (menu_item_codes($user) as [$path, $labelCode, $groupCode, $subgroupCode]) {
+    foreach (menu_item_codes($user) as [$path, $labelCode, $groupCode]) {
         if ($groupCode === 'home') {
             continue;
         }
-        $cardByGroup[$groupCode] = $cardByGroup[$groupCode] ?? ['label' => t('G00', 'menu.group.' . $groupCode), 'description' => '', 'sectionList' => []];
-        $sectionList = &$cardByGroup[$groupCode]['sectionList'];
-        if (!$sectionList || end($sectionList)['code'] !== $subgroupCode) {
-            $sectionList[] = ['code' => $subgroupCode, 'label' => $subgroupCode === '' ? '' : t('G00', 'menu.subgroup.' . $subgroupCode), 'itemList' => []];
+        $cardByGroup[$groupCode] = $cardByGroup[$groupCode] ?? ['label' => t('G00', 'menu.group.' . $groupCode), 'description' => '', 'itemList' => [], 'phraseList' => []];
+        $cardByGroup[$groupCode]['itemList'][] = ['path' => $path, 'label' => t('G00', 'menu.item.' . $labelCode)];
+        if (in_array($path, MENU_CARD_PHRASE_BY_PATH, true)) {
+            $cardByGroup[$groupCode]['phraseList'][] = t('G00', 'menu.phrase.' . $labelCode);
         }
-        $sectionList[count($sectionList) - 1]['itemList'][] = ['path' => $path, 'label' => t('G00', 'menu.item.' . $labelCode), 'code' => $labelCode];
-        unset($sectionList);
     }
     foreach ($cardByGroup as $groupCode => $menuCard) {
-        $phraseList = [];
-        foreach ($menuCard['sectionList'] as $menuSection) {
-            if (in_array($menuSection['code'], MENU_SUBGROUPS, true)) {
-                $phraseList[] = t('G00', 'menu.subgroup_phrase.' . $menuSection['code']);
-                continue;
-            }
-            foreach ($menuSection['itemList'] as $menuLink) {
-                if (in_array($menuLink['path'], MENU_CARD_PHRASE_BY_PATH, true)) {
-                    $phraseList[] = t('G00', 'menu.phrase.' . $menuLink['code']);
-                }
-            }
-        }
-        $cardByGroup[$groupCode]['description'] = implode(t('G00', 'list_separator'), array_values(array_unique($phraseList)));
+        $cardByGroup[$groupCode]['description'] = implode(t('G00', 'list_separator'), $menuCard['phraseList']);
     }
     return array_values($cardByGroup);
 }

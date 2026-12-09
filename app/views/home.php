@@ -91,14 +91,11 @@ $editUrl = url('/reports/edit.php?period=' . rawurlencode($period));
       <details class="menu-card" open>
         <summary><h3><?= h($menuCard['label']) ?></h3></summary>
         <?php if ($menuCard['description'] !== ''): ?><p class="note"><?= h_phrases($menuCard['description']) ?></p><?php endif; ?>
-        <?php foreach ($menuCard['sectionList'] as $menuSection): ?>
-          <?php if ($menuSection['label'] !== ''): ?><p class="menu-card-subgroup"><?= h($menuSection['label']) ?></p><?php endif; ?>
-          <ul class="menu-card-links">
-            <?php foreach ($menuSection['itemList'] as $menuLink): ?>
-              <li><a href="<?= h(url($menuLink['path'])) ?>"><?= h($menuLink['label']) ?></a></li>
-            <?php endforeach; ?>
-          </ul>
-        <?php endforeach; ?>
+        <ul class="menu-card-links">
+          <?php foreach ($menuCard['itemList'] as $menuLink): ?>
+            <li><a href="<?= h(url($menuLink['path'])) ?>"><?= h($menuLink['label']) ?></a></li>
+          <?php endforeach; ?>
+        </ul>
       </details>
     <?php endforeach; ?>
   </div>

@@ -76,9 +76,6 @@ $err = function (string $k) use ($errors): ?string { return $errors[$k] ?? null;
     <p class="wizard-mode-switch" hidden><button type="button" class="link-button wizard-toggle"></button></p>
     <div class="sticky-actions">
       <?php if ($isProxy): ?>
-        <label for="proxy_reason" class="proxy-reason-label"><?= h(t('G04', 'proxy_reason', ['max' => REPORT_PROXY_REASON_MAX_LENGTH])) ?></label>
-        <input id="proxy_reason" name="proxy_reason" type="text" maxlength="<?= REPORT_PROXY_REASON_MAX_LENGTH ?>" value="<?= h((string) $proxyContext['reason']) ?>">
-        <?php if ($e = $err('proxy_reason')): ?><p class="field-error"><?= h_lines($e) ?></p><?php endif; ?>
         <button type="submit" name="action" value="save" class="primary"><?= h(t('G04', 'proxy_save')) ?></button>
       <?php elseif ($isDraft): ?>
         <button type="submit" name="action" value="draft"><?= h(t('G04', 'save_draft')) ?></button>

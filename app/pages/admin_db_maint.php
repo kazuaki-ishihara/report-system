@@ -17,7 +17,7 @@ if (is_post()) {
     page_action($user, 'admin.db_maint', ['migrate']);
     $errorTextList = db_maint_reauth($user);
     if (!$errorTextList) {
-        $migrateLogLineList = db_maint_migrate($user);
+        $migrateLogLineList = db_maint_migrate();
         rk_cancel();
     }
     if ($errorTextList) {
@@ -28,6 +28,4 @@ if (is_post()) {
 render('admin_db_maint', [
     'title' => t('G28', 'title'), 'user' => $user, 'selfPath' => $selfPath, 'isMaintenance' => $isMaintenance, 'errorTextList' => $errorTextList,
     'migrateLogLineList' => $migrateLogLineList,
-    'eventList' => db_maint_recent_events(),
-    'referenceInfo' => db_maint_reference_info(),
 ]);

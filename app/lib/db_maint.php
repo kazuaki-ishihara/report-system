@@ -2,66 +2,6 @@
 
 declare(strict_types=1);
 
-function byte_size_text(int $byteCount): string
-{
-    if ($byteCount >= 1024 * 1024) {
-        return number_format($byteCount / 1024 / 1024, 1) . ' MB';
-    }
-    return number_format(max(1, (int) ceil($byteCount / 1024))) . ' KB';
-}
-
-const DB_MAINT_LABELED_TABLES = ['users', 'departments', 'department_reviewers', 'report_fields', 'report_records', 'report_field_values', 'report_record_fields', 'report_value_history', 'report_status_history', 'report_reviews', 'report_field_comments'];
-
-function db_maint_reference_info(): array
-{
-    $databasePath = (string) cfg('db_path');
-    $pdo = db();
-    $tableList = [];
-    $totalRowCount = 0;
-    foreach (db_maint_table_names($pdo) as $tableName) {
-        $rowCount = (int) $pdo->query('SELECT COUNT(*) FROM "' . str_replace('"', '""', $tableName) . '"')->fetchColumn();
-        $totalRowCount += $rowCount;
-        $tableList[] = ['name' => $tableName, 'label' => db_maint_table_label($tableName), 'rowCount' => $rowCount, 'columnCount' => count(db_maint_column_names($pdo, $tableName))];
-    }
-    return [
-        'fileBytes'     => is_file($databasePath) ? (int) filesize($databasePath) : 0,
-        'walBytes'      => is_file($databasePath . '-wal') ? (int) filesize($databasePath . '-wal') : 0,
-        'sqliteVersion' => (string) $pdo->query('SELECT sqlite_version()')->fetchColumn(),
-        'pageSize'      => (int) $pdo->query('PRAGMA page_size')->fetchColumn(),
-        'pageCount'     => (int) $pdo->query('PRAGMA page_count')->fetchColumn(),
-        'freePageCount' => (int) $pdo->query('PRAGMA freelist_count')->fetchColumn(),
-        'journalMode'   => (string) $pdo->query('PRAGMA journal_mode')->fetchColumn(),
-        'tableList'     => $tableList,
-        'totalRowCount' => $totalRowCount,
-    ];
-}
-
-function db_maint_table_names(PDO $pdo): array
-{
-    return array_column($pdo->query("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name")->fetchAll(PDO::FETCH_ASSOC), 'name');
-}
-
-function db_maint_column_names(PDO $pdo, string $tableName): array
-{
-    return array_column($pdo->query('PRAGMA table_info(' . $pdo->quote($tableName) . ')')->fetchAll(PDO::FETCH_ASSOC), 'name');
-}
-
-function db_maint_table_label(string $tableName): string
-{
-    return in_array($tableName, DB_MAINT_LABELED_TABLES, true) ? t('G28', 'table.' . $tableName) : $tableName;
-}
-
-function db_maint_event(string $kind, int $userId, string $detailText): void
-{
-    db_exec('INSERT INTO db_maint_events (kind, user_id, detail, created_at) VALUES (?, ?, ?, ?)', [$kind, $userId, mb_substr($detailText, 0, 300), now()]);
-}
-
-function db_maint_recent_events(): array
-{
-    return db_all('SELECT e.*, u.display_name FROM db_maint_events e LEFT JOIN users u ON u.id = e.user_id WHERE e.created_at > ? ORDER BY e.id DESC LIMIT 20',
-        [date('Y-m-d H:i:s', time() - 7 * 86400)]);
-}
-
 function db_maint_reauth(array $user): array
 {
     $errorTextList = [];
@@ -72,11 +12,10 @@ function db_maint_reauth(array $user): array
     return $errorTextList;
 }
 
-function db_maint_migrate(array $user): array
+function db_maint_migrate(): array
 {
     $logLineList = tx(function (PDO $pdo): array {
         return schema_ensure($pdo);
     });
-    db_maint_event('migrate', (int) $user['id'], msg('info.migrate_event', ['lines' => count($logLineList)]));
     return $logLineList;
 }

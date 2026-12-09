@@ -200,7 +200,6 @@ details summary { cursor: pointer; color: var(--primary); }
 
 .app-menu nav .menu-group { padding: 8px 16px 2px; font-size: 0.75rem; color: var(--muted); font-weight: 700; letter-spacing: 0.05em; border-top: 1px solid var(--line); }
 .app-menu nav .menu-group:first-child { border-top: none; }
-.app-menu nav .menu-subgroup { padding: 6px 16px 0 24px; font-size: 0.72rem; color: var(--muted); }
 
 .admin-section-tabs .admin-tab-group { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0 12px 4px 0; }
 .admin-section-tabs .admin-tab-group-label { font-size: 0.72rem; color: var(--muted); font-weight: 700; margin-right: 2px; }
@@ -210,7 +209,6 @@ details summary { cursor: pointer; color: var(--primary); }
 .menu-card { border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; background: var(--card-bg, var(--bg)); }
 .menu-card h3 { margin: 0 0 4px; font-size: 1.05rem; color: var(--primary); }
 .menu-card .note { margin: 0 0 8px; }
-.menu-card-subgroup { margin: 8px 0 4px; font-size: 0.8rem; font-weight: 700; color: var(--muted); }
 .menu-card-links { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; }
 .menu-card-links a { display: block; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--button-bg); color: var(--text); text-decoration: none; font-weight: 700; }
 .menu-card-links a:hover { border-color: var(--primary); background: var(--row-hover-bg); }

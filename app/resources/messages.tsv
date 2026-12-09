@@ -74,7 +74,6 @@ error.password_too_short	パスワードは {min} 文字以上にしてくださ
 error.password_unchanged	今と同じパスワードは使えません
 error.password_wrong	パスワードが違います
 error.period_out_of_range	対象月は、当月と過去 3 か月から選んでください。
-error.proxy_reason_rule	直した理由は、改行を入れずに {max} 文字以内で書いてください
 error.reload_and_retry	画面を開き直してから、もう一度お試しください。
 error.report_confirmed_locked	この報告は確認が完了しているため、変更できません。
 error.report_created_elsewhere	同じ月の報告が別の画面で作られていました。もう一度保存してください。
@@ -127,7 +126,6 @@ info.maintenance_ended	メンテナンスを終えました
 info.maintenance_scheduled	{starts} からメンテナンスのため、保存などの操作ができなくなります（{until} まで）。書いている報告は、自動で下書きに保存します。
 info.maintenance_scheduled_saved	{starts} にメンテナンス中になります（{until} まで）
 info.maintenance_started	メンテナンス中にしました（{until} まで）
-info.migrate_event	DB の形を新しくした（{lines} 行）
 info.no_more_unchecked	未チェックの報告はもうありません
 info.no_teams_yet	まだラインがありません。「ライン」のタブで足してください。
 info.password_changed	パスワードを変更しました。ほかの端末はログアウトしました

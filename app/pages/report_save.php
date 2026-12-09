@@ -13,7 +13,6 @@ if (!is_valid_period($period)) {
 }
 $proxyReport = null;
 $proxyOwner = null;
-$proxyReasonText = '';
 if (isset($_POST['proxy_report_id'])) {
     $proxyReport = report_find(input_id('proxy_report_id', 'POST'));
     if ($proxyReport === null || !report_proxy_can_edit($user, $proxyReport)) {
@@ -23,7 +22,6 @@ if (isset($_POST['proxy_report_id'])) {
         error_page(400);
     }
     $proxyOwner = db_one('SELECT * FROM users WHERE id = ?', [(int) $proxyReport['user_id']]);
-    $proxyReasonText = trim(post_str('proxy_reason'));
 }
 $isProxy = $proxyReport !== null;
 if (!report_period_in_range($period)) {
@@ -113,12 +111,6 @@ foreach ($fields as $f) {
     $reportVals[$f['id']] = form_parse_value($f, $rawReport[$f['id']] ?? '', $errors, 'r_' . $f['id']);
 }
 
-if ($isProxy) {
-    if (text_problem($proxyReasonText, REPORT_PROXY_REASON_MAX_LENGTH, false) !== null) {
-        $errors['proxy_reason'] = msg('error.proxy_reason_rule', ['max' => REPORT_PROXY_REASON_MAX_LENGTH]);
-    }
-}
-
 if ($errors) {
     rk_cancel();
     if ($isJson) {
@@ -126,7 +118,7 @@ if ($errors) {
     }
     $state = ['report' => $reportVals, 'carry_from' => null, 'copy_from' => $copyFrom];
     $notices = $unchanged ? [msg('info.unchanged_needs_fix')] : [];
-    report_edit_render($user, $period, $report, $fields, $state, $errors, $notices, $isProxy ? ['owner' => $proxyOwner, 'reason' => $proxyReasonText] : null);
+    report_edit_render($user, $period, $report, $fields, $state, $errors, $notices, $isProxy ? ['owner' => $proxyOwner] : null);
 }
 
 $fieldsById = [];
@@ -137,7 +129,7 @@ foreach ($fields as $f) {
 $conflict = false;
 try {
     $proxyChanged = false;
-    $reportId = tx(function () use ($report, $uid, $deptId, $period, $fields, $fieldsById, $reportVals, $oldValues, $action, $unchanged, $copyFrom, $isProxy, $proxyReasonText, &$conflict, &$proxyChanged) {
+    $reportId = tx(function () use ($report, $uid, $deptId, $period, $fields, $fieldsById, $reportVals, $oldValues, $action, $unchanged, $copyFrom, $isProxy, &$conflict, &$proxyChanged) {
         $now = now();
         if ($report === null) {
             if (report_find_own($uid, $period) !== null) {
@@ -199,7 +191,6 @@ try {
         } elseif ($track && $changed) {
             db_exec('UPDATE report_records SET revision = ?, updated_at = ? WHERE id = ?', [$nextRevision, $now, $rid]);
             if ($isProxy) {
-                db_exec('INSERT INTO report_proxy_edits (report_id, revision, actor_id, reason, created_at) VALUES (?, ?, ?, ?, ?)', [$rid, $nextRevision, $uid, $proxyReasonText, $now]);
                 $proxyChanged = true;
             }
         } else {

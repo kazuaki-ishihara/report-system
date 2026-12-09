@@ -177,22 +177,6 @@ function schema_ensure(PDO $pdo): array
             name TEXT PRIMARY KEY,
             value TEXT NOT NULL
         )",
-        "CREATE TABLE IF NOT EXISTS report_proxy_edits (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            report_id INTEGER NOT NULL REFERENCES report_records(id) ON DELETE CASCADE,
-            revision INTEGER NOT NULL,
-            actor_id INTEGER NOT NULL REFERENCES users(id),
-            reason TEXT NOT NULL,
-            created_at TEXT NOT NULL
-        )",
-        "CREATE INDEX IF NOT EXISTS ix_report_proxy_edits_report ON report_proxy_edits (report_id, revision)",
-        "CREATE TABLE IF NOT EXISTS db_maint_events (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            kind TEXT NOT NULL CHECK (kind IN ('migrate')),
-            user_id INTEGER REFERENCES users(id),
-            detail TEXT NOT NULL DEFAULT '',
-            created_at TEXT NOT NULL
-        )",
     ];
     foreach ($statements as $sql) {
         $pdo->exec($sql);
