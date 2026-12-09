@@ -26,7 +26,7 @@ if (is_post()) {
         }
         rk_cancel();
     } else {
-        $templateId = input_id('template_id', 'POST');
+        $templateId = input_id('template_id', HTTP_METHOD_POST);
         if (!in_array($templateId, array_map('intval', array_column($templateList, 'id')), true)) {
             error_page(HTTP_NOT_FOUND);
         }

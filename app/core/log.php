@@ -29,7 +29,7 @@ function app_init_error_handling(): void
     });
     set_exception_handler(function (Throwable $exception): void {
         app_log('FEHLER ' . get_class($exception) . ': ' . $exception->getMessage() . ' in ' . $exception->getFile() . ':' . $exception->getLine());
-        if (PHP_SAPI === 'cli') {
+        if (PHP_SAPI === SAPI_CLI) {
             fwrite(STDERR, $exception->getMessage() . "\n");
             exit(1);
         }
@@ -40,7 +40,7 @@ function app_init_error_handling(): void
         if ($lastError === null || !in_array($lastError['type'], [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR], true)) {
             return;
         }
-        $requestPath = PHP_SAPI === 'cli' ? 'cli' : (string) strtok((string) ($_SERVER['REQUEST_URI'] ?? ''), '?');
+        $requestPath = PHP_SAPI === SAPI_CLI ? SAPI_CLI : (string) strtok((string) ($_SERVER['REQUEST_URI'] ?? ''), '?');
         app_log('FEHLER schwerwiegend: ' . $lastError['message'] . ' in ' . $lastError['file'] . ':' . $lastError['line'] . ' Pfad=' . $requestPath);
     });
 }

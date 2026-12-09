@@ -165,7 +165,7 @@ $renderField = function (array $field) use ($values, $changedKeys, $isOwner, $re
     <summary><?= h(t('G05', 'history_summary', ['count' => count($history)])) ?></summary>
     <ul class="list">
       <?php foreach ($history as $hrow): ?>
-        <li><span><?= h($fieldLabel[(int) $hrow['field_id']] ?? '') ?>: <?= h(mb_strimwidth((string) ($hrow['old_value'] ?? '?'), 0, HISTORY_VALUE_WIDTH, '…')) ?> → <?= h(mb_strimwidth((string) ($hrow['new_value'] ?? '?'), 0, HISTORY_VALUE_WIDTH, '…')) ?></span>
+        <li><span><?= h($fieldLabel[(int) $hrow['field_id']] ?? '') ?>: <?= h(mb_strimwidth((string) ($hrow['old_value'] ?? HISTORY_MISSING_VALUE_TEXT), 0, HISTORY_VALUE_WIDTH, '…')) ?> → <?= h(mb_strimwidth((string) ($hrow['new_value'] ?? HISTORY_MISSING_VALUE_TEXT), 0, HISTORY_VALUE_WIDTH, '…')) ?></span>
           <span class="note"><?= h($hrow['author']) ?> <?= h(display_datetime($hrow['created_at'])) ?></span></li>
       <?php endforeach; ?>
     </ul>

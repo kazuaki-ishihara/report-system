@@ -14,7 +14,7 @@ if (!is_valid_period($period)) {
 $proxyReport = null;
 $proxyOwner = null;
 if (isset($_POST['proxy_report_id'])) {
-    $proxyReport = report_find(input_id('proxy_report_id', 'POST'));
+    $proxyReport = report_find(input_id('proxy_report_id', HTTP_METHOD_POST));
     if ($proxyReport === null || !report_proxy_can_edit($user, $proxyReport)) {
         error_page(HTTP_NOT_FOUND);
     }
@@ -31,7 +31,7 @@ $isJson = $action === ACTION_AUTOSAVE;
 
 $copyFrom = null;
 if (isset($_POST['copy_from']) && $_POST['copy_from'] !== '') {
-    $copyFrom = input_id('copy_from', 'POST');
+    $copyFrom = input_id('copy_from', HTTP_METHOD_POST);
     $okSource = false;
     foreach (report_copy_sources($uid, $period) as $src) {
         $okSource = $okSource || (int) $src['id'] === $copyFrom;
@@ -44,7 +44,7 @@ if (isset($_POST['copy_from']) && $_POST['copy_from'] !== '') {
 rk_begin(REQUEST_KEY_SCOPE_REPORT . REQUEST_KEY_SCOPE_SEPARATOR . $action, $uid);
 
 $report = $isProxy ? $proxyReport : report_find_own($uid, $period);
-if (cfg('verify_mode') === true && ($_SERVER['HTTP_X_VERIFY_PAUSE'] ?? '') === 'report_save') {
+if (cfg('verify_mode') === true && ($_SERVER['HTTP_X_VERIFY_PAUSE'] ?? '') === VERIFY_PAUSE_REPORT_SAVE) {
     usleep(MICROSECONDS_VERIFY_PAUSE);
 }
 if ($report !== null && $report['status'] === REPORT_STATUS_CONFIRMED && !$isProxy) {

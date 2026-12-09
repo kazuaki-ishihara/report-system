@@ -39,7 +39,7 @@ function rk_begin(string $action, int $userId): void
         if ((int) $row['user_id'] !== $userId || $row['action'] !== $action) {
             error_page(HTTP_BAD_REQUEST);
         }
-        if ($row['status'] === 'done' && $row['result_url'] !== null) {
+        if ($row['status'] === REQUEST_KEY_STATUS_DONE && $row['result_url'] !== null) {
             flash(FLASH_INFO, msg('info.already_processed'));
             redirect($row['result_url']);
         }

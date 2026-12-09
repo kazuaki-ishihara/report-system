@@ -87,9 +87,9 @@ function form_parse_value(array $field, $raw, array &$errors, string $key): stri
     }
     $maxLength = (int) ($field['settings']['max_length'] ?? ($isMultiLine ? FIELD_MULTI_TEXT_DEFAULT_MAX_LENGTH : FIELD_SINGLE_TEXT_DEFAULT_MAX_LENGTH));
     $problem = text_problem($value, $maxLength, $isMultiLine);
-    if ($problem === 'control') {
+    if ($problem === TEXT_PROBLEM_CONTROL) {
         $errors[$key] = $isMultiLine ? msg('error.value_bad_chars') : msg('error.value_newline_or_bad_chars');
-    } elseif ($problem === 'too_long') {
+    } elseif ($problem === TEXT_PROBLEM_TOO_LONG) {
         $errors[$key] = msg('error.value_too_long', ['max' => $maxLength, 'length' => str_len($value)]);
     }
     return $value;

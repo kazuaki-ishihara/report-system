@@ -10,10 +10,10 @@ function normalize_newlines(string $text): string
 function text_problem(string $value, int $maxLength, bool $allowNewline): ?string
 {
     if (has_control_chars($value, $allowNewline)) {
-        return 'control';
+        return TEXT_PROBLEM_CONTROL;
     }
     if (str_len($value) > $maxLength) {
-        return 'too_long';
+        return TEXT_PROBLEM_TOO_LONG;
     }
     return null;
 }
@@ -24,10 +24,10 @@ function text_error(string $value, string $label, int $maxLength, bool $required
         return msg('error.text_required', ['label' => $label]);
     }
     $problem = text_problem($value, $maxLength, $allowNewline);
-    if ($problem === 'control') {
+    if ($problem === TEXT_PROBLEM_CONTROL) {
         return msg('error.text_bad_chars', ['label' => $label]);
     }
-    if ($problem === 'too_long') {
+    if ($problem === TEXT_PROBLEM_TOO_LONG) {
         return msg('error.text_too_long', ['label' => $label, 'max' => $maxLength]);
     }
     return null;

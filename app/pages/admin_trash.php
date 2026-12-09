@@ -8,7 +8,7 @@ $limit = trash_limit();
 
 if (is_post()) {
     $action = page_action($user, REQUEST_KEY_SCOPE_ADMIN_TRASH, [ACTION_RESTORE_REPORT, ACTION_RESTORE_COMMENT]);
-    $id = input_id('id', 'POST');
+    $id = input_id('id', HTTP_METHOD_POST);
     $expired = function (string $deletedAt) use ($limit): void {
         if ($deletedAt < $limit) {
             rk_cancel();

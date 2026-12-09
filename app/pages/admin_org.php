@@ -97,7 +97,7 @@ if ($tab === ORG_TAB_DEPARTMENT) {
         }
     }
 } elseif ($tab === ORG_TAB_USERS) {
-    $state = get_str('state', 'active');
+    $state = get_str('state', USER_STATE_FILTER_ACTIVE);
     $searchText = trim(get_str('q'));
     $where = [];
     $params = [];

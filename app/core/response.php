@@ -78,7 +78,7 @@ function redirect(string $path): void
 
 function is_safe_local_path(string $path): bool
 {
-    if ($path === '' || $path[0] !== '/') {
+    if ($path === '' || $path[0] !== URL_PATH_ROOT) {
         return false;
     }
     if (strpos($path, '//') === 0 || strpos($path, '\\') !== false) {

@@ -40,8 +40,8 @@ function page_start(array $opt = []): ?array
     session_boot();
     db();
 
-    $auth = $opt['auth'] ?? 'full';
-    if ($auth === 'none') {
+    $auth = $opt['auth'] ?? PAGE_AUTH_FULL;
+    if ($auth === PAGE_AUTH_NONE) {
         if (is_post()) {
             csrf_check();
         }
@@ -78,7 +78,7 @@ function page_start(array $opt = []): ?array
     }
     $allow = $opt['allow'] ?? [];
     $stage = $_SESSION['stage'] ?? '';
-    if ($stage !== 'full') {
+    if ($stage !== SESSION_STAGE_FULL) {
         session_logout();
         redirect(PATH_LOGIN);
     }

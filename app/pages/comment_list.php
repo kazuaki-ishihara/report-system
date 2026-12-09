@@ -9,7 +9,7 @@ $tabName = get_str('tab');
 if (!in_array($tabName, [COMMENT_TAB_SENT, COMMENT_TAB_RECEIVED], true)) {
     $tabName = reviewer_departments($userId) ? COMMENT_TAB_SENT : COMMENT_TAB_RECEIVED;
 }
-$statusFilterName = get_str('status', 'unresolved');
+$statusFilterName = get_str('status', COMMENT_FILTER_UNRESOLVED);
 $threadStatusListByFilterName = [
     COMMENT_FILTER_UNRESOLVED => [COMMENT_THREAD_OPEN, COMMENT_THREAD_ANSWERED],
     COMMENT_FILTER_OPEN       => [COMMENT_THREAD_OPEN],

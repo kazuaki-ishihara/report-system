@@ -10,12 +10,12 @@ function is_mobile_request(): bool
 
 function is_post(): bool
 {
-    return ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
+    return ($_SERVER['REQUEST_METHOD'] ?? HTTP_METHOD_GET) === HTTP_METHOD_POST;
 }
 
-function input_id(string $name, string $method = 'GET'): int
+function input_id(string $name, string $method = HTTP_METHOD_GET): int
 {
-    $src = $method === 'POST' ? $_POST : $_GET;
+    $src = $method === HTTP_METHOD_POST ? $_POST : $_GET;
     $rawValue = $src[$name] ?? null;
     if (!is_string($rawValue) || preg_match(PATTERN_POSITIVE_ID, $rawValue) !== 1) {
         error_page(HTTP_BAD_REQUEST);

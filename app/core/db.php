@@ -17,7 +17,7 @@ function db(): PDO
         $pdo = new PDO(SQLITE_DSN_PREFIX . $path);
     } catch (PDOException $exception) {
         app_log('FEHLER Verbindung zur Datenbank fehlgeschlagen: ' . $exception->getMessage());
-        if (PHP_SAPI === 'cli') {
+        if (PHP_SAPI === SAPI_CLI) {
             $isSqliteMissing = !extension_loaded('pdo_sqlite');
             fwrite(STDERR, ($isSqliteMissing ? msg('cli.sqlite_missing') : msg('cli.db_open_failed', ['path' => $path])) . "\n" . $exception->getMessage() . "\n");
             exit(1);

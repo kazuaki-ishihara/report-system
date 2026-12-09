@@ -44,7 +44,7 @@ function h_phrases_chunk(string $lineText): string
     $phraseList = preg_split(PATTERN_PHRASE_BREAK, $lineText, -1, PREG_SPLIT_NO_EMPTY) ?: [];
     $phraseHtmlList = [];
     foreach ($phraseList as $phraseText) {
-        $trailingSpace = substr($phraseText, -1) === ' ' ? ' ' : '';
+        $trailingSpace = substr($phraseText, -1) === TEXT_SPACE ? TEXT_SPACE : '';
         $phraseHtmlList[] = '<span class="phrase">' . h(rtrim($phraseText, ' ')) . '</span>' . $trailingSpace;
     }
     return implode('<wbr>', $phraseHtmlList);

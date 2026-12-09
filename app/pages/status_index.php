@@ -23,9 +23,9 @@ if (is_post()) {
     error_page(HTTP_BAD_REQUEST);
 }
 
-$filter = get_str('filter', 'all');
-if (!in_array($filter, ['all', 'unchecked', 'not_submitted', 'open_comments'], true)) {
-    $filter = 'all';
+$filter = get_str('filter', STATUS_FILTER_ALL);
+if (!in_array($filter, STATUS_FILTER_LIST, true)) {
+    $filter = STATUS_FILTER_ALL;
 }
 
 $rows = db_all(
@@ -56,7 +56,7 @@ foreach ($rows as $statusRow) {
         'status' => (string) $statusRow['status'], 'deleted_at' => $statusRow['deleted_at'], 'revision' => (int) $statusRow['revision'],
     ];
     $statusRow['can_view'] = $submitted && $reportForPermission !== null && reviewer_can_see_report($uid, $reportForPermission, false);
-    $statusRow['my_state'] = (!$statusRow['can_view'] || $mine || !$isReviewerOfDept) ? '' : ($statusRow['my_check'] === null ? 'unchecked' : ((int) $statusRow['my_check'] < (int) $statusRow['revision'] ? 'updated' : 'checked'));
+    $statusRow['my_state'] = (!$statusRow['can_view'] || $mine || !$isReviewerOfDept) ? '' : ($statusRow['my_check'] === null ? MY_CHECK_STATE_UNCHECKED : ((int) $statusRow['my_check'] < (int) $statusRow['revision'] ? MY_CHECK_STATE_UPDATED : MY_CHECK_STATE_CHECKED));
     $checkCounts = $submitted ? report_check_counts($reportForPermission) : ['checked' => 0, 'expected' => 0];
     $statusRow['checked'] = $checkCounts['checked'];
     $statusRow['reviewers'] = $checkCounts['expected'];
@@ -68,25 +68,25 @@ foreach ($rows as $statusRow) {
     if ($statusRow['status'] === REPORT_STATUS_CONFIRMED) {
         $stats['confirmed']++;
     }
-    if ($statusRow['my_state'] === 'unchecked' || $statusRow['my_state'] === 'updated') {
+    if ($statusRow['my_state'] === MY_CHECK_STATE_UNCHECKED || $statusRow['my_state'] === MY_CHECK_STATE_UPDATED) {
         $stats['unchecked']++;
         if ($firstUnchecked === null) {
             $firstUnchecked = (int) $statusRow['report_id'];
         }
     }
     $keep = true;
-    if ($filter === 'unchecked') {
-        $keep = in_array($statusRow['my_state'], ['unchecked', 'updated'], true);
-    } elseif ($filter === 'not_submitted') {
+    if ($filter === STATUS_FILTER_UNCHECKED) {
+        $keep = in_array($statusRow['my_state'], [MY_CHECK_STATE_UNCHECKED, MY_CHECK_STATE_UPDATED], true);
+    } elseif ($filter === STATUS_FILTER_NOT_SUBMITTED) {
         $keep = !$submitted;
-    } elseif ($filter === 'open_comments') {
+    } elseif ($filter === STATUS_FILTER_OPEN_COMMENTS) {
         $keep = (int) $statusRow['open_count'] > 0;
     }
     if ($keep && !$isUnlisted) {
         $list[] = $statusRow;
     }
 }
-if ($filter === 'unchecked' && $firstUnchecked !== null && ($_GET['go'] ?? '') === '1') {
+if ($filter === STATUS_FILTER_UNCHECKED && $firstUnchecked !== null && ($_GET['go'] ?? '') === '1') {
     redirect(PATH_REPORTS_VIEW . '?id=' . $firstUnchecked . '&seq=1');
 }
 

@@ -80,7 +80,7 @@
     <select name="state">
       <option value="<?= USER_STATE_FILTER_ACTIVE ?>" <?= $state === USER_STATE_FILTER_ACTIVE ? 'selected' : '' ?>><?= h(t('G14', 'filter.active')) ?></option>
       <option value="<?= USER_STATE_FILTER_INACTIVE ?>" <?= $state === USER_STATE_FILTER_INACTIVE ? 'selected' : '' ?>><?= h(t('G14', 'filter.inactive')) ?></option>
-      <option value="all" <?= $state === 'all' ? 'selected' : '' ?>><?= h(t('G14', 'filter.all')) ?></option>
+      <option value="<?= USER_STATE_FILTER_ALL ?>" <?= $state === USER_STATE_FILTER_ALL ? 'selected' : '' ?>><?= h(t('G14', 'filter.all')) ?></option>
     </select>
     <input type="text" name="q" value="<?= h($searchText) ?>" placeholder="<?= h(t('G14', 'search_label')) ?>">
     <button type="submit"><?= h(t('G14', 'search_button')) ?></button>

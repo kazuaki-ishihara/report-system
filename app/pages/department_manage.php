@@ -103,7 +103,7 @@ if (is_post()) {
     } else {
         $teamName = trim(post_str('team_name'));
         validate_text($teamName, t('G23', 'team_name'), TEAM_NAME_MAX_LENGTH, true, $errorTextList);
-        $editedTeamId = $action === ACTION_TEAM_UPDATE ? input_id('team_id', 'POST') : null;
+        $editedTeamId = $action === ACTION_TEAM_UPDATE ? input_id('team_id', HTTP_METHOD_POST) : null;
         if ($editedTeamId !== null && db_one('SELECT id FROM department_teams WHERE id = ? AND department_id = ?', [$editedTeamId, $departmentId]) === null) {
             error_page(HTTP_NOT_FOUND);
         }

@@ -22,7 +22,7 @@ function session_site_stamp(): string
 function session_use_site_dir(): void
 {
     $sessionDir = (string) ($GLOBALS['APP_CONFIG']['session_dir'] ?? SESSION_DIR_DEFAULT);
-    if ($sessionDir === '' || ini_get('session.save_handler') !== 'files') {
+    if ($sessionDir === '' || ini_get('session.save_handler') !== SESSION_SAVE_HANDLER_FILES) {
         return;
     }
     if (!is_dir($sessionDir)) {

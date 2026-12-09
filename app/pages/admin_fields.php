@@ -9,7 +9,7 @@ $selfPath = PATH_ADMIN_FIELDS;
 
 if (is_post()) {
     $action = page_action($user, REQUEST_KEY_SCOPE_ADMIN_FIELDS, [ACTION_MOVE_UP, ACTION_MOVE_DOWN, ACTION_DEACTIVATE, ACTION_ACTIVATE, ACTION_DELETE]);
-    $fid = input_id('field_id', 'POST');
+    $fid = input_id('field_id', HTTP_METHOD_POST);
     $field = db_one('SELECT * FROM report_fields WHERE id = ?', [$fid]);
     if ($field === null) {
         error_page(HTTP_NOT_FOUND);

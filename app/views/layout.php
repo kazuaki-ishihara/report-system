@@ -15,7 +15,7 @@ $flashes = take_flashes();
 <body>
 <header class="app-header">
   <a class="app-title" href="<?= h(url(PATH_INDEX)) ?>"><?= h(t('G00', 'app_name')) ?></a>
-  <?php if ($user !== null && ($_SESSION['stage'] ?? '') === 'full'): ?>
+  <?php if ($user !== null && ($_SESSION['stage'] ?? '') === SESSION_STAGE_FULL): ?>
   <details class="app-menu">
     <summary><?= h(t('G00', 'menu')) ?></summary>
     <nav>

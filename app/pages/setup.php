@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-page_start(['auth' => 'none']);
+page_start(['auth' => PAGE_AUTH_NONE]);
 
 if (!setup_has_users_table()) {
     tx(function (PDO $pdo) {
@@ -54,7 +54,7 @@ if (is_post()) {
             redirect(PATH_LOGIN);
         }
         app_log('INFO Erster Abteilungsleiter angelegt: ' . $loginId);
-        session_login(auth_find_user($loginId), 'full');
+        session_login(auth_find_user($loginId), SESSION_STAGE_FULL);
         redirect(PATH_INDEX);
     }
 }

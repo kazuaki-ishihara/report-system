@@ -1,6 +1,6 @@
 <?php
-$filters = ['all' => t('G08', 'filter.all'), 'unchecked' => t('G08', 'filter.unchecked_by_me'), 'not_submitted' => t('G08', 'filter.not_submitted'), 'open_comments' => t('G08', 'filter.has_open')];
-$myLabels = ['unchecked' => t('G08', 'check.unchecked'), 'updated' => t('G08', 'check.updated'), 'checked' => '✓'];
+$filters = [STATUS_FILTER_ALL => t('G08', 'filter.all'), STATUS_FILTER_UNCHECKED => t('G08', 'filter.unchecked_by_me'), STATUS_FILTER_NOT_SUBMITTED => t('G08', 'filter.not_submitted'), STATUS_FILTER_OPEN_COMMENTS => t('G08', 'filter.has_open')];
+$myLabels = [MY_CHECK_STATE_UNCHECKED => t('G08', 'check.unchecked'), MY_CHECK_STATE_UPDATED => t('G08', 'check.updated'), MY_CHECK_STATE_CHECKED => '✓'];
 ?>
 <section class="card">
   <p><a href="<?= h(url(PATH_INDEX)) ?>"><?= h(t('G00', 'back_home_arrow')) ?></a></p>
@@ -32,7 +32,7 @@ $myLabels = ['unchecked' => t('G08', 'check.unchecked'), 'updated' => t('G08', '
         <span>
           <?= report_status_tag_html($memberRow['status']) ?>
           <?php if ($submitted): ?><span class="note">✓<?= (int) $memberRow['checked'] ?>/<?= (int) $memberRow['reviewers'] ?></span><?php endif; ?>
-          <?php if ($memberRow['my_state'] !== '' && $memberRow['my_state'] !== 'checked'): ?><span class="tag tag-open"><?= h($myLabels[$memberRow['my_state']]) ?></span><?php endif; ?>
+          <?php if ($memberRow['my_state'] !== '' && $memberRow['my_state'] !== MY_CHECK_STATE_CHECKED): ?><span class="tag tag-open"><?= h($myLabels[$memberRow['my_state']]) ?></span><?php endif; ?>
           <?php if ((int) $memberRow['open_count'] > 0): ?><span class="tag tag-open"><?= h(t('G00', 'thread.open')) ?> <?= (int) $memberRow['open_count'] ?></span><?php endif; ?>
           <?php if ((int) $memberRow['unchanged'] === 1): ?><span class="tag"><?= h(t('G08', 'unchanged')) ?></span><?php endif; ?>
         </span>

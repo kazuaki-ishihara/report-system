@@ -6,7 +6,7 @@ $user = page_start();
 $uid = (int) $user['id'];
 require_post();
 $action = post_action([ACTION_COMMENT, ACTION_REPLY, ACTION_RESOLVE, ACTION_REOPEN, ACTION_COMMENT_EDIT, ACTION_COMMENT_DELETE, ACTION_CHECK, ACTION_CONFIRM, ACTION_UNCONFIRM]);
-$id = input_id('report_id', 'POST');
+$id = input_id('report_id', HTTP_METHOD_POST);
 $report = report_find($id);
 if ($report === null || !can_view_report($user, $report)) {
     error_page(HTTP_NOT_FOUND);
@@ -54,7 +54,7 @@ switch ($action) {
     case ACTION_REPLY:
     case ACTION_RESOLVE:
     case ACTION_REOPEN:
-        $parentId = input_id('parent_id', 'POST');
+        $parentId = input_id('parent_id', HTTP_METHOD_POST);
         $head = db_one('SELECT * FROM report_field_comments WHERE id = ? AND report_id = ? AND parent_id IS NULL', [$parentId, $id]);
         if ($head === null) {
             error_page(HTTP_NOT_FOUND);
@@ -80,7 +80,7 @@ switch ($action) {
         rk_done($back . '#comment-' . (int) $head['id']);
 
     case ACTION_COMMENT_EDIT:
-        $cid = input_id('comment_id', 'POST');
+        $cid = input_id('comment_id', HTTP_METHOD_POST);
         $comment = comment_own_or_fail($cid, $id, $uid);
         $text = $readComment();
         if ($text === (string) $comment['comment_text']) {
@@ -94,7 +94,7 @@ switch ($action) {
         rk_done($back . '#comment-' . $cid);
 
     case ACTION_COMMENT_DELETE:
-        $cid = input_id('comment_id', 'POST');
+        $cid = input_id('comment_id', HTTP_METHOD_POST);
         comment_own_or_fail($cid, $id, $uid);
         db_exec('UPDATE report_field_comments SET deleted_at = ?, updated_at = ? WHERE id = ?', [now(), now(), $cid]);
         flash(FLASH_SUCCESS, msg('info.comment_deleted'));

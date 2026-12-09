@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-page_start(['auth' => 'none']);
+page_start(['auth' => PAGE_AUTH_NONE]);
 if (setup_is_needed()) {
     redirect(PATH_SETUP);
 }
 housekeeping_daily();
 
-if (($_SESSION['stage'] ?? '') === 'full' && session_user() !== null) {
+if (($_SESSION['stage'] ?? '') === SESSION_STAGE_FULL && session_user() !== null) {
     redirect(PATH_INDEX);
 }
 
@@ -40,7 +40,7 @@ if (is_post()) {
             if (maintenance_blocks($user)) {
                 redirect(PATH_LOGIN);
             }
-            session_login($user, 'full');
+            session_login($user, SESSION_STAGE_FULL);
             redirect($next);
         }
     }
