@@ -1,6 +1,17 @@
+# コミットするのはリリース物（zip に入れるもの）だけ: app・public・handover
+# それ以外（確かめの道具、作業のメモ、出力など）は、置いてもコミットしない
+/*
+!/.gitignore
+!/app/
+!/public/
+!/handover/
+
+# 確かめの道具（監査・動作確認・分岐・監視の画面）
+/tools/
+
+# リリース物の中でも、サーバーで作られるもの・秘密のもの
 /app/data/
 /app/logs/
 /app/config/config.local.php
 *.sqlite
 *.sqlite-*
-/tools/
