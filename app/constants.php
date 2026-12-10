@@ -161,9 +161,6 @@ const FIELD_TYPE_MULTI_TEXT = 'multi_text';
 const FIELD_CONF_NORMAL = 'normal';
 const FIELD_CONF_INTERNAL = 'internal';
 
-const COMMENT_TYPE_REQUEST = 'request';
-const COMMENT_TYPE_CONFIRM = 'confirm';
-const COMMENT_TYPE_NOTE = 'note';
 
 const MENU_GROUP_HOME = 'home';
 const MENU_GROUP_REPORT = 'report';
@@ -259,7 +256,6 @@ const FIELD_TYPES = [
 const FIELD_CONF = [FIELD_CONF_NORMAL => 'field_conf.normal', FIELD_CONF_INTERNAL => 'field_conf.internal'];
 
 const REPORT_COMMENT_MAX_LENGTH = 1000;
-const REPORT_COMMENT_TYPE_LABELS = [COMMENT_TYPE_REQUEST => 'comment_type.request', COMMENT_TYPE_CONFIRM => 'comment_type.confirm', COMMENT_TYPE_NOTE => 'comment_type.note'];
 
 const COMMENT_TEMPLATE_ROLE_TITLES = [ROLE_GENERAL, ROLE_CHIEF];
 const COMMENT_TEMPLATE_MAX_COUNT = 30;
@@ -360,7 +356,6 @@ const COMMENT_TEMPLATE_OPTION_WIDTH = 60;
 const COMMENT_TEMPLATE_EDIT_ROWS = 2;
 const COMMENT_TEMPLATE_NEW_ROWS = 3;
 const HISTORY_VALUE_WIDTH = 40;
-const HOME_OPEN_COMMENT_LIMIT = 5;
 const REPORT_MINE_PAGE_SIZE = 12;
 const REPORT_COPY_SOURCE_LIMIT = 12;
 const ADMIN_HOME_MIN_ITEMS = 2;
@@ -445,10 +440,6 @@ const USER_STATE_FILTER_ACTIVE = 'active';
 const USER_STATE_FILTER_INACTIVE = 'inactive';
 const COMMENT_TAB_SENT = 'sent';
 const COMMENT_TAB_RECEIVED = 'received';
-const COMMENT_FILTER_UNRESOLVED = 'unresolved';
-const COMMENT_FILTER_OPEN = 'open';
-const COMMENT_FILTER_ANSWERED = 'answered';
-const COMMENT_FILTER_RESOLVED = 'resolved';
 const SEARCH_SCOPE_DEPARTMENT = 'department';
 const SEARCH_SCOPE_MINE = 'mine';
 const EXPORT_FORMAT_PRINT = 'print';

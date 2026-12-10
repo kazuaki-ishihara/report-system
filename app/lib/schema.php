@@ -122,7 +122,6 @@ function schema_ensure(PDO $pdo): array
             field_id INTEGER REFERENCES report_fields(id),
             user_id INTEGER NOT NULL REFERENCES users(id),
             parent_id INTEGER REFERENCES report_field_comments(id),
-            comment_type TEXT NOT NULL DEFAULT 'note' CHECK (comment_type IN ('request', 'confirm', 'note')),
             thread_status TEXT CHECK (thread_status IN ('open', 'answered', 'resolved')),
             comment_text TEXT NOT NULL,
             edited_at TEXT,
@@ -167,6 +166,7 @@ function schema_ensure(PDO $pdo): array
     foreach ($statements as $sql) {
         $pdo->exec($sql);
     }
+    $pdo->exec("UPDATE report_field_comments SET thread_status = '" . COMMENT_THREAD_RESOLVED . "' WHERE parent_id IS NULL AND thread_status IS NULL");
 
     $pdo->exec('CREATE UNIQUE INDEX IF NOT EXISTS ux_department_teams_line_no ON department_teams (department_id, line_no)');
     $pdo->exec("CREATE TRIGGER IF NOT EXISTS tr_department_teams_line_no AFTER INSERT ON department_teams

@@ -38,16 +38,12 @@ $readComment = function () use ($back): string {
 switch ($action) {
     case ACTION_COMMENT:
         deny_unless(!$isOwner && $isReviewer);
-        $type = post_str('comment_type');
-        if (!isset(REPORT_COMMENT_TYPE_LABELS[$type])) {
-            error_page(HTTP_BAD_REQUEST);
-        }
         $fid = (int) post_str('field_id');
         if ($fid !== 0 && db_val('SELECT 1 FROM report_record_fields WHERE report_id = ? AND field_id = ?', [$id, $fid]) === null) {
             error_page(HTTP_BAD_REQUEST);
         }
         $text = $readComment();
-        $cid = comment_insert($id, $fid === 0 ? null : $fid, $uid, null, $type, $type === COMMENT_TYPE_NOTE ? null : COMMENT_THREAD_OPEN, $text);
+        $cid = comment_insert($id, $fid === 0 ? null : $fid, $uid, null, COMMENT_THREAD_OPEN, $text);
         flash(FLASH_SUCCESS, msg('info.commented'));
         rk_done($back . '#comment-' . $cid);
 
@@ -62,7 +58,7 @@ switch ($action) {
         if ($action === ACTION_REPLY) {
             $text = $readComment();
             $cid = tx(function () use ($id, $head, $uid, $text, $isOwner): int {
-                $cid = comment_insert($id, $head['field_id'] === null ? null : (int) $head['field_id'], $uid, (int) $head['id'], COMMENT_TYPE_NOTE, null, $text);
+                $cid = comment_insert($id, $head['field_id'] === null ? null : (int) $head['field_id'], $uid, (int) $head['id'], null, $text);
                 if ($isOwner && $head['thread_status'] === COMMENT_THREAD_OPEN) {
                     comment_set_thread_status((int) $head['id'], COMMENT_THREAD_ANSWERED);
                 }
@@ -72,9 +68,6 @@ switch ($action) {
             rk_done($back . '#comment-' . $cid);
         }
         deny_unless((int) $head['user_id'] === $uid || $isFinal);
-        if ($head['thread_status'] === null) {
-            error_page(HTTP_BAD_REQUEST);
-        }
         comment_set_thread_status((int) $head['id'], $action === ACTION_RESOLVE ? COMMENT_THREAD_RESOLVED : COMMENT_THREAD_OPEN);
         flash(FLASH_SUCCESS, $action === ACTION_RESOLVE ? msg('info.resolved') : msg('info.reopened'));
         rk_done($back . '#comment-' . (int) $head['id']);

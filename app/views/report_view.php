@@ -1,7 +1,6 @@
 <?php
 $rid = (int) $report['id'];
 $uid = (int) $user['id'];
-$typeLabels = array_map(function (string $typeItemId): string { return t('G00', $typeItemId); }, REPORT_COMMENT_TYPE_LABELS);
 $stateLabels = ['open' => t('G00', 'thread.open'), 'answered' => t('G00', 'thread.answered'), 'resolved' => t('G00', 'thread.resolved')];
 $fieldLabel = [];
 foreach ($fields as $field) {
@@ -38,7 +37,7 @@ $renderTemplateSelect = function () use ($commentTemplateList): string {
     }
     return $html . '</select>';
 };
-$renderThreads = function (int $fid) use ($threads, $typeLabels, $stateLabels, $rid, $uid, $user, $isOwner, $isReviewer, $isFinal, $canComment, $report, $commentTemplateList, $renderTemplateSelect, $renderCommentEdit): string {
+$renderThreads = function (int $fid) use ($threads, $stateLabels, $rid, $uid, $user, $isOwner, $isReviewer, $isFinal, $canComment, $report, $commentTemplateList, $renderTemplateSelect, $renderCommentEdit): string {
     ob_start();
     foreach ($threads[$fid] ?? [] as $thread) {
         $headComment = $thread['head'];
@@ -46,8 +45,7 @@ $renderThreads = function (int $fid) use ($threads, $typeLabels, $stateLabels, $
         ?>
         <div class="thread" id="comment-<?= (int) $headComment['id'] ?>">
           <div class="comment">
-            <span class="tag"><?= h($typeLabels[$headComment['comment_type']] ?? '') ?></span>
-            <?php if ($headComment['thread_status'] !== null): ?><span class="tag tag-<?= h($headComment['thread_status']) ?>"><?= h($stateLabels[$headComment['thread_status']]) ?></span><?php endif; ?>
+            <span class="tag tag-<?= h($headComment['thread_status']) ?>"><?= h($stateLabels[$headComment['thread_status']]) ?></span>
             <strong><?= h($headComment['author']) ?></strong> <span class="note"><?= h(display_datetime($headComment['created_at'])) ?></span>
             <div class="comment-text"><?= $headComment['text'] === null ? '<span class="muted">' . h(t('G05', 'comment_deleted')) . '</span>' : nl2br(h($headComment['text'])) ?></div>
             <?= $renderCommentEdit($headComment) ?>
@@ -68,7 +66,7 @@ $renderThreads = function (int $fid) use ($threads, $typeLabels, $stateLabels, $
           <?php endforeach; ?>
           <?php if ($report['status'] !== REPORT_STATUS_DRAFT): ?>
           <details class="reply-form">
-            <summary><?= h($canResolve && $headComment['thread_status'] !== null ? t('G05', 'reply_and_resolve') : t('G05', 'reply')) ?></summary>
+            <summary><?= h($canResolve ? t('G05', 'reply_and_resolve') : t('G05', 'reply')) ?></summary>
             <form method="post" action="<?= h(url(PATH_REPORTS_ACT)) ?>" class="form">
               <?= form_hidden() ?><input type="hidden" name="report_id" value="<?= $rid ?>">
               <input type="hidden" name="parent_id" value="<?= (int) $headComment['id'] ?>">
@@ -77,7 +75,7 @@ $renderThreads = function (int $fid) use ($threads, $typeLabels, $stateLabels, $
               <button type="submit" name="action" value="<?= ACTION_REPLY ?>"><?= h(t('G05', 'reply_button')) ?></button>
               <?php if ($canResolve && $headComment['thread_status'] === COMMENT_THREAD_RESOLVED): ?>
                 <button type="submit" name="action" value="<?= ACTION_REOPEN ?>" formnovalidate><?= h(t('G05', 'reopen')) ?></button>
-              <?php elseif ($canResolve && $headComment['thread_status'] !== null): ?>
+              <?php elseif ($canResolve): ?>
                 <button type="submit" name="action" value="<?= ACTION_RESOLVE ?>" formnovalidate><?= h(t('G05', 'resolve')) ?></button>
               <?php endif; ?>
               <?php if ($headComment['text'] !== null && (int) $headComment['user_id'] === $uid): ?>
@@ -97,11 +95,6 @@ $renderThreads = function (int $fid) use ($threads, $typeLabels, $stateLabels, $
           <form method="post" action="<?= h(url(PATH_REPORTS_ACT)) ?>" class="form">
             <?= form_hidden() ?><input type="hidden" name="report_id" value="<?= $rid ?>">
             <input type="hidden" name="field_id" value="<?= $fid ?>">
-            <select name="comment_type" aria-label="<?= h(t('G05', 'comment_type')) ?>">
-              <option value="<?= COMMENT_TYPE_REQUEST ?>"><?= h(t('G05', 'comment_type_request')) ?></option>
-              <option value="<?= COMMENT_TYPE_CONFIRM ?>"><?= h(t('G05', 'comment_type_confirm')) ?></option>
-              <option value="<?= COMMENT_TYPE_NOTE ?>"><?= h(t('G05', 'comment_type_note')) ?></option>
-            </select>
             <?= $renderTemplateSelect() ?>
             <textarea name="comment" maxlength="<?= REPORT_COMMENT_MAX_LENGTH ?>" required aria-label="<?= h(t('G00', 'comment')) ?>"></textarea>
             <button type="submit" name="action" value="<?= ACTION_COMMENT ?>"><?= h(t('G05', 'comment_button')) ?></button>

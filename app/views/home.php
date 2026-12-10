@@ -52,16 +52,12 @@ $editUrl = url(PATH_REPORTS_EDIT . '?period=' . rawurlencode($period));
 </section>
 <?php endif; ?>
 
-<?php if ($openComments): ?>
+<?php if ($newCommentCountByTab): ?>
 <section class="card">
-  <h2><?= h(t('G03', 'open_comments_count', ['label' => t('G03', 'open_comments'), 'count' => count($openComments)])) ?></h2>
-  <ul class="list">
-    <?php foreach (array_slice($openComments, 0, HOME_OPEN_COMMENT_LIMIT) as $openComment): ?>
-      <li><a href="<?= h(url(PATH_REPORTS_VIEW . '?id=' . (int) $openComment['report_id'] . '#comment-' . (int) $openComment['id'])) ?>">
-        <?= h(t('G03', 'comment_target', ['target' => $openComment['field_label'], 'author' => $openComment['author']])) ?></a></li>
-    <?php endforeach; ?>
-  </ul>
-  <a class="button" href="<?= h(url(PATH_REPORTS_COMMENTS . '?tab=' . COMMENT_TAB_RECEIVED . '&status=' . COMMENT_FILTER_OPEN)) ?>"><?= h(t('G03', 'comment_list_link')) ?></a>
+  <h2><?= h(t('G03', 'new_comments')) ?></h2>
+  <?php foreach ($newCommentCountByTab as $commentTabName => $newCommentCount): ?>
+    <a class="button primary" href="<?= h(url(PATH_REPORTS_COMMENTS . '?tab=' . $commentTabName)) ?>"><?= h(t('G03', 'new_comments.' . $commentTabName, ['count' => $newCommentCount])) ?></a>
+  <?php endforeach; ?>
 </section>
 <?php endif; ?>
 
@@ -75,12 +71,12 @@ $editUrl = url(PATH_REPORTS_EDIT . '?period=' . rawurlencode($period));
   <?php endif; ?>
   <a class="button" href="<?= h(url(PATH_STATUS_INDEX . '?period=' . rawurlencode($period))) ?>"><?= h(t('G03', 'status_link')) ?></a>
   <?php if ($reviewSection['answered'] > 0): ?>
-    <a class="button" href="<?= h(url(PATH_REPORTS_COMMENTS . '?tab=' . COMMENT_TAB_SENT . '&status=' . COMMENT_FILTER_ANSWERED)) ?>"><?= h(t('G03', 'answered_comments')) ?></a>
+    <a class="button" href="<?= h(url(PATH_REPORTS_COMMENTS . '?tab=' . COMMENT_TAB_SENT)) ?>"><?= h(t('G03', 'answered_comments')) ?></a>
   <?php endif; ?>
 </section>
 <?php endforeach; ?>
 
-<?php if ($mine !== null && $mine['status'] !== REPORT_STATUS_DRAFT && !$openComments && !$reviewSections): ?>
+<?php if ($mine !== null && $mine['status'] !== REPORT_STATUS_DRAFT && !$newCommentCountByTab && !$reviewSections): ?>
   <p class="note"><?= h(t('G03', 'nothing_to_do')) ?></p>
 <?php endif; ?>
 

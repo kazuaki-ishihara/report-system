@@ -5,9 +5,6 @@ G00	app_name	月次報告
 G00	back_home	ホームへ戻る
 G00	back_home_arrow	← ホーム
 G00	comment	コメント
-G00	comment_type.confirm	認識の確認
-G00	comment_type.note	連絡
-G00	comment_type.request	追加情報の依頼
 G00	delete	削除
 G00	empty_value	（空）
 G00	error_title	エラー
@@ -122,8 +119,6 @@ G02	submit	登録する
 G02	title	最初の課長の登録
 G03	answered_comments	回答ありのコメント
 G03	close_date_label	締め日:
-G03	comment_list_link	コメントの一覧
-G03	comment_target	{target}（{author}さん）
 G03	continue_report	{period}の報告の続きを書く
 G03	continue_writing	続きを書く
 G03	create	作る
@@ -133,8 +128,9 @@ G03	duty_label	担当:
 G03	entrances	画面の入口
 G03	help.home	今月の報告の状態と、回答待ちのコメントを見ます。
 G03	nothing_to_do	いま対応が必要なものはありません。
-G03	open_comments	回答待ちのコメント
-G03	open_comments_count	{label} {count}件
+G03	new_comments	新しいコメントがあります
+G03	new_comments.received	自分の報告へのコメント {count}件
+G03	new_comments.sent	自分が出したコメントへの返信 {count}件
 G03	permission.final_manage	{department}: 報告の確認を完了にする、出力する、課の管理をする
 G03	permission.final_view	{department}: {range}の報告を見る
 G03	permission.own_report	自分の月次報告を作って提出する
@@ -192,10 +188,6 @@ G05	choose_template	定型文を選ぶ
 G05	choose_template_option	定型文を選ぶ（本文に入ります）
 G05	comment_button	コメントする
 G05	comment_deleted	（削除されました）
-G05	comment_type	コメントの種類
-G05	comment_type_confirm	認識の確認（回答を求める）
-G05	comment_type_note	連絡（返答不要）
-G05	comment_type_request	追加情報の依頼（回答を求める）
 G05	confirm_button	確認を完了にする
 G05	edit	直す
 G05	edit_comment	コメントを直す
@@ -397,17 +389,15 @@ G16	password_change	パスワードの変更
 G16	password_changed_at	パスワードを最後に変えた日:
 G16	temp_password_notice	仮のパスワードでログインしています。新しいパスワードを決めてください。
 G16	title	アカウント設定
-G18	filter.unresolved	未解決（回答待ち・回答あり）
 G18	help.comment_list	コメントの一覧です。
 G18	item_heading	{name}さん {period} ／ {target}
-G18	item_meta	{type} ・ {author} {time}
+G18	item_meta	{author} {time}
+G18	new_tag	新しい
 G18	limit_note	新しい 200 件まで出しています。
 G18	no_comments	該当するコメントはありません。
 G18	note.answered	「回答あり」は、返信が来たコメントです。
 G18	note.open	「回答待ち」は、あなたの返信を待っているコメントです。
 G18	reply_count	 ・ 返信 {count}
-G18	show_button	表示
-G18	status	状態
 G18	tab.received	自分の報告へのコメント
 G18	tab.sent	自分が出したコメント
 G18	title	コメント
