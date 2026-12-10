@@ -2,6 +2,7 @@
 $lastTemplateIndex = count($templateList) - 1;
 ?>
 <section class="card">
+  <p><a href="<?= h(url(PATH_INDEX)) ?>"><?= h(t('G00', 'back_home_arrow')) ?></a></p>
   <h1><?= h(t('G19', 'title')) ?></h1>
   <p class="note"><?= h(t('G19', 'limit_note', ['max' => (int) $maxTemplateCount])) ?></p>
 

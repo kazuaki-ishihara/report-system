@@ -2,6 +2,9 @@
 $full = (int) $user['must_change_password'] !== 1;
 ?>
 <section class="card">
+  <?php if ($full): ?>
+    <p><a href="<?= h(url(PATH_INDEX)) ?>"><?= h(t('G00', 'back_home_arrow')) ?></a></p>
+  <?php endif; ?>
   <h1><?= h(t('G16', 'title')) ?></h1>
   <?= error_list_html($errors) ?>
 
