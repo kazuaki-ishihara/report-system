@@ -66,12 +66,12 @@ function comment_head_rows(array $user, string $tabName, int $seenCommentId, int
               JOIN users author ON author.id = c.user_id
               LEFT JOIN report_record_fields rf ON rf.report_id = c.report_id AND rf.field_id = c.field_id
              WHERE c.parent_id IS NULL AND c.deleted_at IS NULL AND r.deleted_at IS NULL
-               AND " . ($tabName === COMMENT_TAB_SENT ? 'c.user_id = ?' : 'r.user_id = ?') . "
+               AND (CASE WHEN ? = ? THEN c.user_id ELSE r.user_id END) = CAST(? AS INTEGER)
            ) head
           WHERE COALESCE(head.other_comment_id, 0) > CAST(? AS INTEGER)
           ORDER BY head.created_at DESC, head.id DESC
-          LIMIT " . $limit,
-        [$userId, $userId, $seenCommentId]
+          LIMIT CAST(? AS INTEGER)",
+        [$userId, $tabName, COMMENT_TAB_SENT, $userId, $seenCommentId, $limit]
     );
     return array_values(array_filter($commentRowList, function (array $commentRow) use ($user): bool {
         return can_view_report($user, ['user_id' => $commentRow['owner_id'], 'department_id' => $commentRow['department_id'], 'period' => $commentRow['period'],
