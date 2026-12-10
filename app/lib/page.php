@@ -77,19 +77,11 @@ function page_start(array $opt = []): ?array
         redirect(PATH_LOGIN);
     }
     $allow = $opt['allow'] ?? [];
-    $stage = $_SESSION['stage'] ?? '';
-    if ($stage !== SESSION_STAGE_FULL) {
-        session_logout();
-        redirect(PATH_LOGIN);
-    }
     if ((int) $user['must_change_password'] === 1 && !in_array('must_change', $allow, true)) {
         redirect(PATH_ACCOUNT);
     }
     if (is_post()) {
         csrf_check();
-        if (maintenance_blocks($user)) {
-            error_page(HTTP_SERVICE_UNAVAILABLE, maintenance_notice_text());
-        }
     }
     return $user;
 }

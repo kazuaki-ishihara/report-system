@@ -44,9 +44,6 @@ if (isset($_POST['copy_from']) && $_POST['copy_from'] !== '') {
 rk_begin(REQUEST_KEY_SCOPE_REPORT . REQUEST_KEY_SCOPE_SEPARATOR . $action, $uid);
 
 $report = $isProxy ? $proxyReport : report_find_own($uid, $period);
-if (cfg('verify_mode') === true && ($_SERVER['HTTP_X_VERIFY_PAUSE'] ?? '') === VERIFY_PAUSE_REPORT_SAVE) {
-    usleep(MICROSECONDS_VERIFY_PAUSE);
-}
 if ($report !== null && $report['status'] === REPORT_STATUS_CONFIRMED && !$isProxy) {
     rk_cancel();
     error_page(HTTP_BAD_REQUEST, msg('error.report_confirmed_locked'));

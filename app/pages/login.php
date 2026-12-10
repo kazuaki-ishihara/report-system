@@ -8,7 +8,7 @@ if (setup_is_needed()) {
 }
 housekeeping_daily();
 
-if (($_SESSION['stage'] ?? '') === SESSION_STAGE_FULL && session_user() !== null) {
+if (session_user() !== null) {
     redirect(PATH_INDEX);
 }
 
@@ -40,7 +40,7 @@ if (is_post()) {
             if (maintenance_blocks($user)) {
                 redirect(PATH_LOGIN);
             }
-            session_login($user, SESSION_STAGE_FULL);
+            session_login($user);
             redirect($next);
         }
     }

@@ -49,7 +49,7 @@ function error_page(int $code, ?string $message = null): void
     while (ob_get_level() > 0) {
         ob_end_clean();
     }
-    view_render(VIEW_ERROR, ['title' => t('G00', 'error_title'), 'message' => $msg, 'code' => $code, 'user' => null]);
+    view_render(VIEW_ERROR, ['title' => t('G00', 'error_title'), 'message' => $msg, 'user' => null]);
 }
 
 function url(string $path): string

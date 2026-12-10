@@ -70,8 +70,7 @@ if (is_post()) {
                 'isFinal'      => $isFinalMember,
                 'isReviewer'   => $isFinalMember || ($postedArrayByName['reviewer'][$memberUserId] ?? '') === '1',
                 'reviewerTeam' => $isFinalMember ? null : $teamIdOrNull((string) ($postedArrayByName['reviewer_team'][$memberUserId] ?? '')),
-                'memberTeam'   => (int) $memberRow['department_id'] === $departmentId ? $teamIdOrNull((string) ($postedArrayByName['member_team'][$memberUserId] ?? '')) : null,
-                'isMember'     => (int) $memberRow['department_id'] === $departmentId,
+                'memberTeam'   => $teamIdOrNull((string) ($postedArrayByName['member_team'][$memberUserId] ?? '')),
                 'wasReviewer'  => (int) $memberRow['is_reviewer'] === 1,
             ];
         }
@@ -88,9 +87,7 @@ if (is_post()) {
                     } elseif ($savePlan['wasReviewer']) {
                         db_exec('DELETE FROM department_reviewers WHERE department_id = ? AND user_id = ? AND is_final = 0', [$departmentId, $memberUserId]);
                     }
-                    if ($savePlan['isMember']) {
-                        db_exec('UPDATE users SET team_id = ?, updated_at = ? WHERE id = ?', [$savePlan['memberTeam'], now(), $memberUserId]);
-                    }
+                    db_exec('UPDATE users SET team_id = ?, updated_at = ? WHERE id = ?', [$savePlan['memberTeam'], now(), $memberUserId]);
                 }
                 team_scope_line_assert($departmentId);
             });

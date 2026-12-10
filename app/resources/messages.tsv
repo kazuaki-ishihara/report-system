@@ -124,7 +124,6 @@ info.logged_out	ログアウトしました。
 info.logged_out_everywhere	すべての端末からログアウトさせました
 info.maintenance_ended	メンテナンスを終えました
 info.maintenance_scheduled_saved	{starts} にメンテナンス中になります（{until} まで）
-info.maintenance_started	メンテナンス中にしました（{until} まで）
 info.no_more_unchecked	未チェックの報告はもうありません
 info.no_teams_yet	まだラインがありません。「ライン」のタブで足してください。
 info.password_changed	パスワードを変更しました。ほかの端末はログアウトしました
@@ -153,5 +152,4 @@ warning.final_role_title_mismatch	{name} さんの役職は「{title}」です�
 warning.line_missing_in_department	ラインが決まっていない人がいます。「確認者と課員」で決めてください。
 warning.maintenance_active_admin	メンテナンス中です。終わったら「メンテナンスを終える」を押してください。
 warning.maintenance_no_login	メンテナンス中です（{until} まで）。この間は、課長のほかはログインできません。終わってからログインしてください。
-warning.maintenance_no_save	メンテナンス中です（{until} まで）。この間は保存などの操作ができません。入力中の内容は、終わってから保存してください。
 warning.no_final	課長がいません（確認を完了にできません）

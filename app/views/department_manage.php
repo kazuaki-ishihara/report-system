@@ -42,12 +42,11 @@ $renderTeamOptions = function (?int $selectedTeamId, string $emptyLabel) use ($a
             $memberUserId = (int) $memberRow['id'];
             $isFinalMember = (int) $memberRow['is_final'] === 1;
             $isReviewerMember = (int) $memberRow['is_reviewer'] === 1;
-            $isSpecialistMember = specialist_title_of($memberUserId) !== '';
-            $isDepartmentMember = (int) $memberRow['department_id'] === $departmentId; ?>
+            $isSpecialistMember = specialist_title_of($memberUserId) !== ''; ?>
           <tr>
             <td><?= h($memberRow['display_name']) ?> <span class="note"><?= h((string) $memberRow['login_id']) ?></span></td>
             <td><?= h(display_role_title($memberUserId, (string) $memberRow['role_title'])) ?></td>
-            <td><?php if ($isDepartmentMember): ?><select name="member_team[<?= $memberUserId ?>]" aria-label="<?= h(t('G23', 'member_team_label', ['name' => $memberRow['display_name']])) ?>"><?= $renderTeamOptions($memberRow['team_id'] === null ? null : (int) $memberRow['team_id'], t('G23', 'no_team')) ?></select><?php else: ?>—<?php endif; ?></td>
+            <td><select name="member_team[<?= $memberUserId ?>]" aria-label="<?= h(t('G23', 'member_team_label', ['name' => $memberRow['display_name']])) ?>"><?= $renderTeamOptions($memberRow['team_id'] === null ? null : (int) $memberRow['team_id'], t('G23', 'no_team')) ?></select></td>
             <td><?php if ($isFinalMember): ?><strong><?= h(t('G00', 'final_reviewer')) ?></strong><?php elseif ($isSpecialistMember): ?>—<?php else: ?><label class="check small"><input type="checkbox" name="reviewer[<?= $memberUserId ?>]" value="1" <?= $isReviewerMember ? 'checked' : '' ?>> <?= h(t('G00', 'reviewer')) ?></label><?php endif; ?></td>
             <td><?php if ($isFinalMember): ?><?= h(t('G23', 'all_teams')) ?><?php elseif ($isSpecialistMember): ?>—<?php else: ?><select name="reviewer_team[<?= $memberUserId ?>]" aria-label="<?= h(t('G23', 'reviewer_team_label', ['name' => $memberRow['display_name']])) ?>"><?= $renderTeamOptions($memberRow['reviewer_team_id'] === null ? null : (int) $memberRow['reviewer_team_id'], t('G23', 'undecided')) ?></select><?php endif; ?></td>
           </tr>

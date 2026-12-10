@@ -32,9 +32,6 @@ $openComments = db_all(
 $reviewSections = [];
 foreach (reviewer_departments($uid) as $deptId => $isFinal) {
     $dept = db_one('SELECT id, name FROM departments WHERE id = ?', [$deptId]);
-    if ($dept === null) {
-        continue;
-    }
     $unchecked = 0;
     foreach (db_all(
         "SELECT r.* FROM report_records r

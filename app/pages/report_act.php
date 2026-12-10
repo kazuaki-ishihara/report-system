@@ -137,7 +137,4 @@ switch ($action) {
         });
         flash(FLASH_SUCCESS, $action === ACTION_CONFIRM ? msg('info.confirmed') : msg('info.unconfirmed'));
         rk_done($back);
-
-    default:
-        error_page(HTTP_BAD_REQUEST);
 }

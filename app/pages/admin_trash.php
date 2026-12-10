@@ -27,7 +27,7 @@ if (is_post()) {
             rk_done(PATH_ADMIN_TRASH);
         }
         db_exec('UPDATE report_records SET deleted_at = NULL, updated_at = ? WHERE id = ?', [now(), $id]);
-    } elseif ($action === ACTION_RESTORE_COMMENT) {
+    } else {
         $comment = db_one('SELECT c.*, r.deleted_at AS report_deleted FROM report_field_comments c JOIN report_records r ON r.id = c.report_id WHERE c.id = ? AND c.deleted_at IS NOT NULL', [$id]);
         if ($comment === null) {
             error_page(HTTP_NOT_FOUND);
@@ -38,8 +38,6 @@ if (is_post()) {
             rk_done(PATH_ADMIN_TRASH);
         }
         db_exec('UPDATE report_field_comments SET deleted_at = NULL, updated_at = ? WHERE id = ?', [now(), $id]);
-    } else {
-        error_page(HTTP_BAD_REQUEST);
     }
     flash(FLASH_SUCCESS, msg('info.restored'));
     rk_done(PATH_ADMIN_TRASH);

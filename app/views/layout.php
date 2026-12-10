@@ -15,7 +15,7 @@ $flashes = take_flashes();
 <body>
 <header class="app-header">
   <a class="app-title" href="<?= h(url(PATH_INDEX)) ?>"><?= h(t('G00', 'app_name')) ?></a>
-  <?php if ($user !== null && ($_SESSION['stage'] ?? '') === SESSION_STAGE_FULL): ?>
+  <?php if ($user !== null): ?>
   <details class="app-menu">
     <summary><?= h(t('G00', 'menu')) ?></summary>
     <nav>
@@ -67,7 +67,7 @@ $flashes = take_flashes();
     </details>
   <?php endif; ?>
   <?php if (($user ?? null) !== null && maintenance_state() !== null): ?>
-    <div class="flash flash-error maintenance-notice" role="alert"><?= h_phrases(can_manage_system($user) ? msg('warning.maintenance_active_admin') : maintenance_notice_text()) ?></div>
+    <div class="flash flash-error maintenance-notice" role="alert"><?= h_phrases(msg('warning.maintenance_active_admin')) ?></div>
   <?php endif; ?>
   <?php foreach ($flashes as $flash): ?>
     <div class="flash flash-<?= h($flash['type']) ?>" role="status"><?= h_phrases($flash['message']) ?></div>

@@ -53,9 +53,6 @@
   </section>
   <section id="dept-members" data-tab-title="<?= h(t('G14', 'section.members')) ?>">
   <p class="note"><?= h_phrases(t('G14', 'members_note')) ?></p>
-  <?php if (!$memberRowList): ?>
-    <p class="note"><?= h_phrases(t('G14', 'no_members')) ?></p>
-  <?php else: ?>
     <table class="table" id="department-member-list">
       <thead><tr><th><?= h(t('G14', 'col.name')) ?></th><th><?= h(t('G14', 'col.login_id')) ?></th><th><?= h(t('G14', 'col.role_title')) ?></th><th><?= h(t('G14', 'col.team')) ?></th><th><?= h(t('G14', 'col.role')) ?></th></tr></thead>
       <tbody>
@@ -70,7 +67,6 @@
       <?php endforeach; ?>
       </tbody>
     </table>
-  <?php endif; ?>
   </section>
   </div>
 

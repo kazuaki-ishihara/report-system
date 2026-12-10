@@ -48,13 +48,14 @@ if (is_post()) {
             );
             $userId = (int) db()->lastInsertId();
             db_exec('INSERT INTO department_reviewers (department_id, user_id, is_final) VALUES (?, ?, 1)', [$departmentId, $userId]);
+            field_seed_defaults();
             return $userId;
         });
         if ($createdUserId === null) {
             redirect(PATH_LOGIN);
         }
         app_log('INFO Erster Abteilungsleiter angelegt: ' . $loginId);
-        session_login(auth_find_user($loginId), SESSION_STAGE_FULL);
+        session_login(auth_find_user($loginId));
         redirect(PATH_INDEX);
     }
 }

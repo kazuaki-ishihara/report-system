@@ -132,9 +132,6 @@ function reviewer_can_see_report(int $viewerUserId, array $report, bool $isFinal
         if (!specialist_viewable_as($ownerSpecialistTitle, $grant['isFinal'])) {
             continue;
         }
-        if (!isset($relevantDepartmentIdSet[$grant['departmentId']])) {
-            continue;
-        }
         if (!reviewer_grant_matches_team($grant, $ownerPlacement['teamId'])) {
             continue;
         }
@@ -163,9 +160,6 @@ function reviewer_can_list_member(int $viewerUserId, int $departmentId, int $mem
 {
     $memberPlacement = user_current_placement($memberUserId);
     foreach (report_view_grants($viewerUserId) as $grant) {
-        if ($grant['departmentId'] !== $departmentId) {
-            continue;
-        }
         if (!reviewer_grant_matches_team($grant, $memberPlacement['teamId'])) {
             continue;
         }

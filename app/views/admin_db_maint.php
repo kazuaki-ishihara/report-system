@@ -13,7 +13,6 @@ $reauthFields = function (string $idPrefix): string {
 <?php if ($migrateLogLineList !== null): ?>
 <section class="card" id="migrate-result">
   <h2><?= h(t('G28', 'migrated_heading')) ?></h2>
-  <?php if (!$migrateLogLineList): ?><p><?= h(t('G28', 'no_changes')) ?></p><?php endif; ?>
   <ul><?php foreach ($migrateLogLineList as $logLine): ?><li><?= h((string) $logLine) ?></li><?php endforeach; ?></ul>
 </section>
 <?php endif; ?>

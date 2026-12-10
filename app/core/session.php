@@ -40,9 +40,6 @@ function session_use_site_dir(): void
 
 function session_boot(): void
 {
-    if (session_status() === PHP_SESSION_ACTIVE) {
-        return;
-    }
     session_name('mr_session');
     session_set_cookie_params([
         'lifetime' => 0,

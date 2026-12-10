@@ -5,10 +5,7 @@ declare(strict_types=1);
 function order_swapped(array $orderedIdList, int $targetId, string $direction): ?array
 {
     $orderedIdList = array_values(array_map('intval', $orderedIdList));
-    $position = array_search($targetId, $orderedIdList, true);
-    if ($position === false) {
-        return null;
-    }
+    $position = (int) array_search($targetId, $orderedIdList, true);
     $swapPosition = $direction === ORDER_DIRECTION_UP ? $position - 1 : $position + 1;
     if (!isset($orderedIdList[$swapPosition])) {
         return null;

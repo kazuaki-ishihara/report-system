@@ -26,7 +26,7 @@ if (is_post()) {
         }
         rk_cancel();
 
-    } elseif ($action === ACTION_FINAL_SAVE) {
+    } else {
         $finalUserIdText = post_str('final_user_id');
         $finalUserId = null;
         if ($finalUserIdText !== '') {
@@ -53,9 +53,6 @@ if (is_post()) {
         });
         flash(FLASH_SUCCESS, $finalUserId === null ? msg('info.final_removed') : msg('info.final_saved'));
         rk_done(PATH_ADMIN_ORG . '?tab=' . ORG_TAB_DEPARTMENT . '#dept-final');
-
-    } else {
-        error_page(HTTP_BAD_REQUEST);
     }
 }
 

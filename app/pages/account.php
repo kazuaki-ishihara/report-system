@@ -32,7 +32,7 @@ if (is_post()) {
             $errors[] = msg('error.password_confirm_mismatch');
         } else {
             auth_set_password($uid, $new);
-            session_login(db_one('SELECT * FROM users WHERE id = ?', [$uid]), SESSION_STAGE_FULL);
+            session_login(db_one('SELECT * FROM users WHERE id = ?', [$uid]));
             flash(FLASH_SUCCESS, msg('info.password_changed'));
             redirect(PATH_INDEX);
         }

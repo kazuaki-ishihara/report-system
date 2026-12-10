@@ -91,6 +91,6 @@ if ($filter === STATUS_FILTER_UNCHECKED && $firstUnchecked !== null && ($_GET['g
 }
 
 render(VIEW_STATUS_INDEX, [
-    'title' => t('G08', 'title'), 'user' => $user, 'deptId' => $deptId, 'period' => $period,
+    'title' => t('G08', 'title'), 'user' => $user, 'period' => $period,
     'filter' => $filter, 'list' => $list, 'stats' => $stats, 'firstUnchecked' => $firstUnchecked,
 ]);

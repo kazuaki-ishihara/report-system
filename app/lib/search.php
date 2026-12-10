@@ -10,9 +10,6 @@ function search_reports(array $viewer, array $condition): array
         $whereSqlList = ['r.user_id = ?', 'r.period >= ?', 'r.period <= ?', 'r.deleted_at IS NULL'];
         $whereParams = [$ownerUserId, $condition['periodFrom'], $condition['periodTo']];
     } else {
-        if (!$condition['departmentIdList']) {
-            return $searchResult;
-        }
         $departmentPlaceholders = implode(', ', array_fill(0, count($condition['departmentIdList']), '?'));
         $whereSqlList = [
             "(r.department_id IN ($departmentPlaceholders) OR u.department_id IN ($departmentPlaceholders))",

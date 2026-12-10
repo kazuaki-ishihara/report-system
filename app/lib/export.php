@@ -51,11 +51,7 @@ function xlsx_text_width(string $text): int
 {
     $maxWidth = 0;
     foreach (explode("\n", str_replace("\r", '', $text)) as $line) {
-        $characterList = preg_split(PATTERN_UTF8, $line, -1, PREG_SPLIT_NO_EMPTY);
-        if ($characterList === false) {
-            $maxWidth = max($maxWidth, strlen($line));
-            continue;
-        }
+        $characterList = (array) preg_split(PATTERN_UTF8, $line, -1, PREG_SPLIT_NO_EMPTY);
         $lineWidth = 0;
         foreach ($characterList as $character) {
             $lineWidth += (strlen($character) === 1 || preg_match(PATTERN_HALF_WIDTH_KATAKANA, $character) === 1) ? TEXT_WIDTH_NARROW : TEXT_WIDTH_WIDE;

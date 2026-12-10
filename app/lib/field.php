@@ -77,10 +77,6 @@ function form_parse_value(array $field, $raw, array &$errors, string $key): stri
         $errors[$key] = msg('error.value_invalid');
         return '';
     }
-    if (!isset(FIELD_TYPES[$field['type']])) {
-        $errors[$key] = msg('error.value_invalid');
-        return $value;
-    }
     $isMultiLine = $field['type'] === FIELD_TYPE_MULTI_TEXT;
     if ($isMultiLine) {
         $value = normalize_newlines($value);
@@ -138,4 +134,25 @@ function field_move(int $fieldId, string $direction): void
     order_move(array_column(db_all('SELECT id FROM report_fields ORDER BY sort_order, id'), 'id'), $fieldId, $direction, function (int $orderedId, int $sortOrder): void {
         db_exec('UPDATE report_fields SET sort_order = ?, updated_at = ? WHERE id = ?', [$sortOrder, now(), $orderedId]);
     });
+}
+
+function field_seed_defaults(): array
+{
+    $insertedCodeList = [];
+    $sortOrder = 0;
+    foreach (array_slice(file(SEED_FIELDS_FILE, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES), 1) as $seedLine) {
+        [$code, $label, $fieldType, $confidentiality, $carryOverFlag, $maxLength, $helpText] = explode("\t", rtrim($seedLine, "\r")) + array_fill(0, SEED_FIELD_COLUMN_COUNT, '');
+        $sortOrder += SORT_ORDER_STEP;
+        if (db_val('SELECT 1 FROM report_fields WHERE code = ?', [$code]) !== null) {
+            continue;
+        }
+        db_exec(
+            'INSERT INTO report_fields (code, label, field_type, confidentiality, sort_order, is_active, help_text, settings_json, carry_over, is_searchable, created_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?, 1, ?, ?)',
+            [$code, $label, $fieldType, $confidentiality, $sortOrder, $helpText, json_encode(['max_length' => (int) $maxLength], JSON_UNESCAPED_UNICODE),
+             $carryOverFlag === '1' ? 1 : 0, now(), now()]
+        );
+        $insertedCodeList[] = $code;
+    }
+    return $insertedCodeList;
 }

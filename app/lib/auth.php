@@ -62,12 +62,11 @@ function auth_set_password(int $userId, string $password): void
     );
 }
 
-function session_login(array $user, string $stage): void
+function session_login(array $user): void
 {
     session_regenerate_id(true);
     $_SESSION['uid'] = (int) $user['id'];
     $_SESSION['sv'] = (int) $user['session_version'];
-    $_SESSION['stage'] = $stage;
 }
 
 function session_user(): ?array

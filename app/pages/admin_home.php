@@ -29,19 +29,14 @@ if (is_post()) {
         $maintenanceErrorTextList[] = msg('error.maintenance_too_long');
     }
     validate_text($maintenanceMessageText, t('G21', 'maintenance_message'), MAINTENANCE_MESSAGE_MAX_LENGTH, false, $maintenanceErrorTextList);
-    $graceSeconds = maintenance_grace_seconds();
+    $graceSeconds = MAINTENANCE_GRACE_SECONDS;
     if (!$maintenanceErrorTextList && $untilDateTime->getTimestamp() <= time() + $graceSeconds) {
         $maintenanceErrorTextList[] = msg('error.maintenance_until_before_start', ['minutes' => (int) ceil($graceSeconds / SECONDS_PER_MINUTE)]);
     }
-    if (!$maintenanceErrorTextList && $graceSeconds > 0) {
+    if (!$maintenanceErrorTextList) {
         maintenance_start($untilDateTime->format(FORMAT_DATETIME), $maintenanceMessageText, (int) $user['id'], $graceSeconds);
         flash(FLASH_SUCCESS, msg('info.maintenance_scheduled_saved', [
             'starts' => display_datetime(date(FORMAT_DATETIME, time() + $graceSeconds)), 'until' => display_datetime($untilDateTime->format(FORMAT_DATETIME))]));
-        rk_done(PATH_ADMIN_INDEX);
-    }
-    if (!$maintenanceErrorTextList) {
-        maintenance_start($untilDateTime->format(FORMAT_DATETIME), $maintenanceMessageText, (int) $user['id']);
-        flash(FLASH_SUCCESS, msg('info.maintenance_started', ['until' => display_datetime($untilDateTime->format(FORMAT_DATETIME))]));
         rk_done(PATH_ADMIN_INDEX);
     }
     rk_cancel();
@@ -77,6 +72,6 @@ render(VIEW_ADMIN_HOME, [
     'canManageSystem'          => $canManageSystem,
     'maintenanceState'         => maintenance_state(),
     'maintenancePendingState'  => maintenance_pending_state(),
-    'maintenanceGraceMinutes'  => (int) ceil(maintenance_grace_seconds() / SECONDS_PER_MINUTE),
+    'maintenanceGraceMinutes'  => (int) ceil(MAINTENANCE_GRACE_SECONDS / SECONDS_PER_MINUTE),
     'maintenanceErrorTextList' => $maintenanceErrorTextList,
 ]);

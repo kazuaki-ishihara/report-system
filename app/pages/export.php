@@ -10,7 +10,7 @@ $mobile = is_mobile_request();
 
 if (!is_post()) {
     render(VIEW_EXPORT_INDEX, [
-        'title' => t('G10', 'title'), 'user' => $user, 'depts' => $depts, 'mobile' => $mobile,
+        'title' => t('G10', 'title'), 'user' => $user, 'mobile' => $mobile,
         'period' => get_str('period', report_target_period($user)),
     ]);
 }

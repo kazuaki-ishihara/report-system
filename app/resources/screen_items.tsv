@@ -128,7 +128,6 @@ G03	continue_report	{period}の報告の続きを書く
 G03	continue_writing	続きを書く
 G03	create	作る
 G03	create_report	{period}の報告を作る
-G03	duty.teamless	担当のライン未定
 G03	duty.text	{department}（{details}）
 G03	duty_label	担当:
 G03	entrances	画面の入口
@@ -136,7 +135,6 @@ G03	help.home	今月の報告の状態と、回答待ちのコメントを見ま
 G03	nothing_to_do	いま対応が必要なものはありません。
 G03	open_comments	回答待ちのコメント
 G03	open_comments_count	{label} {count}件
-G03	permission.everyone	全員
 G03	permission.final_manage	{department}: 報告の確認を完了にする、出力する、課の管理をする
 G03	permission.final_view	{department}: {range}の報告を見る
 G03	permission.own_report	自分の月次報告を作って提出する
@@ -146,7 +144,6 @@ G03	permission.reviewer	{department}: {range}の報告を見る、コメント�
 G03	permission.scope_department	課
 G03	permission.scope_team	担当のライン（{team}）
 G03	permission.system	システムの管理（組織、ユーザー、削除データ、DB の保守など）をする
-G03	permission.teamless	{department}: 担当のラインが決まっていないため、報告を見られない（課長が「課の管理」で決める）
 G03	permissions_heading	できること
 G03	previous_missing	{period}の報告がまだです。
 G03	review.answered	回答あり
@@ -345,7 +342,6 @@ G14	login_id_note	英小文字、数字、. _ - の 3〜32 文字。あとから
 G14	logout_everywhere	すべての端末からログアウト
 G14	members_note	この課の有効な人です。
 G14	no_final_option	（課長なし）
-G14	no_members	この課に所属している人はいません。
 G14	none_option	（なし）
 G14	operations_heading	操作
 G14	password_change_label	パスワードの変更
@@ -497,7 +493,6 @@ G28	migrate_button	DB の形を新しくする
 G28	migrate_heading	DB の形を新しくする
 G28	migrate_note	版を上げたあとに押します。
 G28	migrated_heading	DB の形を新しくしました
-G28	no_changes	変える所はありませんでした（もう新しい形です）。
 G28	title	DB の保守
 G28	your_password	あなたのパスワード
 G31	back_to_system	← システムに戻る

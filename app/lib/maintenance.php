@@ -2,15 +2,6 @@
 
 declare(strict_types=1);
 
-function maintenance_grace_seconds(): int
-{
-    if (cfg('verify_mode') === true) {
-        $headerText = (string) ($_SERVER['HTTP_X_VERIFY_GRACE'] ?? '');
-        return preg_match(PATTERN_MAINTENANCE_GRACE_HEADER, $headerText) === 1 ? (int) $headerText : 0;
-    }
-    return MAINTENANCE_GRACE_SECONDS;
-}
-
 function maintenance_stored_state(): ?array
 {
     $storedValue = db_val("SELECT value FROM app_state WHERE name = 'maintenance'");
@@ -55,17 +46,6 @@ function maintenance_blocks(?array $user): bool
     return maintenance_state() !== null && ($user === null || !can_manage_system($user));
 }
 
-function maintenance_notice_text(): string
-{
-    $state = maintenance_state();
-    if ($state === null) {
-        return '';
-    }
-    $noticeText = msg('warning.maintenance_no_save',
-        ['until' => display_datetime($state['until'])]);
-    return $state['message'] !== '' ? $noticeText . "\n" . $state['message'] : $noticeText;
-}
-
 function maintenance_login_text(): string
 {
     $state = maintenance_state();
@@ -77,12 +57,12 @@ function maintenance_login_text(): string
     return $state['message'] !== '' ? $noticeText . "\n" . $state['message'] : $noticeText;
 }
 
-function maintenance_start(string $untilText, string $messageText, int $userId, int $graceSeconds = 0): void
+function maintenance_start(string $untilText, string $messageText, int $userId, int $graceSeconds): void
 {
     db_exec(
         "INSERT INTO app_state (name, value) VALUES ('maintenance', ?) ON CONFLICT(name) DO UPDATE SET value = excluded.value",
         [json_encode(['until' => $untilText, 'message' => $messageText, 'started_by' => $userId, 'started_at' => now(),
-                      'starts_at' => date(FORMAT_DATETIME, time() + max(0, $graceSeconds))], JSON_UNESCAPED_UNICODE)]
+                      'starts_at' => date(FORMAT_DATETIME, time() + $graceSeconds)], JSON_UNESCAPED_UNICODE)]
     );
 }
 

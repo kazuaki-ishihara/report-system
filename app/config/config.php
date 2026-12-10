@@ -14,19 +14,12 @@ $config = [
     'request_key_hours'     => REQUEST_KEY_HOURS_DEFAULT,
     'trash_days'            => TRASH_DAYS_DEFAULT,
 
-
-    'verify_mode'           => false,
 ];
 
 if (is_file(CONFIG_LOCAL_FILE)) {
     $override = require CONFIG_LOCAL_FILE;
     if (is_array($override)) {
         $config = array_merge($config, $override);
-    }
-    $verifyDatabasePath = getenv(VERIFY_DATABASE_ENV_NAME);
-    if (is_string($verifyDatabasePath) && $verifyDatabasePath !== '' && ($config['allow_dev_seed'] ?? false) === true && ($config['https'] ?? true) === false) {
-        $config['db_path'] = $verifyDatabasePath;
-        $config['verify_mode'] = true;
     }
 }
 

@@ -39,6 +39,6 @@ foreach ($data['rows'] as $dataRow) {
 }
 
 render(VIEW_STATUS_COMPARE, [
-    'title' => t('G09', 'title'), 'user' => $user, 'deptId' => $deptId, 'period' => $period,
+    'title' => t('G09', 'title'), 'user' => $user, 'period' => $period,
     'data' => $data, 'hasFree' => $hasFree,
 ]);
